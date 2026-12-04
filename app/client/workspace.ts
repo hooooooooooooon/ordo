@@ -102,6 +102,7 @@ export function createWorkspaceController(
           'constraints_save',
           'forecast_apply',
           'planned_apply',
+          'planned_reverse',
           'forecast_reverse',
           'wbs_save',
           'wbs_reorder',
@@ -314,6 +315,8 @@ export function createWorkspaceController(
     saveForecast: (name) => command({ op: 'forecast_save', name }),
     applyForecast: (forecast_id) => command({ op: 'forecast_apply', forecast_id, confirmed: true }),
     applyPlanned: () => command({ op: 'planned_apply', confirmed: true }),
+    reversePlanned: (application_id) =>
+      command({ op: 'planned_reverse', application_id, confirmed: true }),
     reverseForecast: (application_id) =>
       command({ op: 'forecast_reverse', application_id, confirmed: true }),
     createBaseline: (name) => command({ op: 'baseline_create', name }),

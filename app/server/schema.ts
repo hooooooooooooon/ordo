@@ -483,3 +483,25 @@ export const forecastReversals = sqliteTable(
     index('forecast_reversals_project').on(t.project_id, t.reversed_revision, t.id),
   ],
 );
+
+export const plannedReversals = sqliteTable(
+  'planned_reversals',
+  {
+    id: id(),
+    project_id: pid(),
+    application_id: text()
+      .notNull()
+      .unique()
+      .references(() => plannedApplications.id, { onDelete: 'cascade' }),
+    source_revision: integer().notNull(),
+    reversed_revision: integer().notNull(),
+    created_at: text().notNull(),
+    payload_json: text().notNull(),
+  },
+  (t) => [
+    check('planned_reversal_source_revision', sql`${t.source_revision} >= 0`),
+    check('planned_reversal_revision', sql`${t.reversed_revision} = ${t.source_revision} + 1`),
+    check('planned_reversal_payload', sql`json_valid(${t.payload_json})`),
+    index('planned_reversals_project').on(t.project_id, t.reversed_revision, t.id),
+  ],
+);

@@ -15,6 +15,7 @@ import { captureBaseline, validateProgress, type ProgressPatch } from '../core/p
 import { validateConstraints, type ConstraintRecord } from '../core/constraints.ts';
 import { captureForecast } from '../core/forecast-revision.ts';
 import { PLANNED_APPLY_POLICY, preparePlannedApply } from '../core/planned-apply.ts';
+import { PLANNED_REVERSAL_POLICY, preparePlannedReversal } from '../core/planned-reversal.ts';
 import { prepareForecastApply } from '../core/forecast-apply.ts';
 import { prepareForecastReversal } from '../core/forecast-reversal.ts';
 import { summarizeWbs, wbsSiblingOrder } from '../core/wbs.ts';
@@ -196,6 +197,7 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       forecastRevisions: repo.forecastRevisions(p),
       forecastApplications: repo.forecastApplications(p),
       plannedApplications: repo.plannedApplications(p),
+      plannedReversals: repo.plannedReversals(p),
       forecastReversals: repo.forecastReversals(p),
       activeBaselineId: repo.activeBaseline(p)?.baseline_id ?? null,
       calendars: repo.calendars(p),
@@ -742,6 +744,42 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       });
     });
   }
+  function reversePlanned(p: string, rev: number, raw: unknown, confirmed: unknown) {
+    if (confirmed !== true) throw Error('Explicit planned reversal confirmation required');
+    const applicationId = nonempty(raw);
+    return mutate(p, rev, () => {
+      const current = snapshot(p);
+      const application = current.plannedApplications?.find((a) => a.id === applicationId);
+      if (!application) throw Error('Planned application not found');
+      const plan = preparePlannedReversal(application, current);
+      if (!plan.allowed) throw Error(plan.reason);
+      const activities = new Map(current.activities.map((a) => [a.id, a]));
+      for (const change of plan.changes) {
+        const before = activities.get(change.id);
+        if (!before) throw Error('Activity not found');
+        const after = { ...before, ...change.after };
+        validateDates(after);
+        if (repo.updateActivity(p, change.id, change.after).changes !== 1)
+          throw Error('Activity update failed');
+        history(p, 'activities', change.id, before, after);
+      }
+      const id = randomUUID();
+      insert('planned_reversals', {
+        id,
+        project_id: p,
+        application_id: applicationId,
+        source_revision: rev,
+        reversed_revision: rev + 1,
+        created_at: new Date().toISOString(),
+        payload_json: JSON.stringify({ policy: PLANNED_REVERSAL_POLICY, changes: plan.changes }),
+      });
+      history(p, 'planned_reversals', id, null, {
+        application_id: applicationId,
+        reversed_revision: rev + 1,
+        policy: PLANNED_REVERSAL_POLICY,
+      });
+    });
+  }
   function applyForecast(p: string, rev: number, raw: unknown, confirmed: unknown) {
     if (confirmed !== true) throw Error('Explicit forecast confirmation required');
     const forecastId = nonempty(raw);
@@ -1033,6 +1071,8 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         return saveProgress(p, rev, o.patch);
       case 'planned_apply':
         return applyPlanned(p, rev, o.confirmed);
+      case 'planned_reverse':
+        return reversePlanned(p, rev, o.application_id, o.confirmed);
       case 'forecast_apply':
         return applyForecast(p, rev, o.forecast_id, o.confirmed);
       case 'forecast_reverse':

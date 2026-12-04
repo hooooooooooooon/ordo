@@ -65,6 +65,7 @@ export function AppShell() {
     saveForecast: (name) => controller.current?.saveForecast(name) ?? Promise.resolve(false),
     applyForecast: (id) => controller.current?.applyForecast(id) ?? Promise.resolve(false),
     applyPlanned: () => controller.current?.applyPlanned() ?? Promise.resolve(false),
+    reversePlanned: (id) => controller.current?.reversePlanned(id) ?? Promise.resolve(false),
     reverseForecast: (id) => controller.current?.reverseForecast(id) ?? Promise.resolve(false),
     createBaseline: (name) => controller.current?.createBaseline(name) ?? Promise.resolve(false),
     selectBaseline: (id) => controller.current?.selectBaseline(id) ?? Promise.resolve(false),
@@ -195,6 +196,7 @@ export function AppShell() {
               onSave={actions.saveDependency}
               onApply={actions.updateActivities}
               onApplyConstrained={actions.applyPlanned}
+              onReversePlanned={actions.reversePlanned}
             />
           )}
           {overview && state.snapshot && (

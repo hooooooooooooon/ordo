@@ -1,5 +1,6 @@
 import type { ConstraintRecord } from './constraints.ts';
 import type { PlannedApplication } from './planned-apply.ts';
+import type { PlannedReversal } from './planned-reversal.ts';
 import type { ForecastApplication } from './forecast-apply.ts';
 import type { ForecastReversal } from './forecast-reversal.ts';
 import type { ForecastRevision } from './forecast-revision.ts';
@@ -151,6 +152,7 @@ export type Snapshot = {
   forecastRevisions?: ForecastRevision[];
   forecastApplications?: ForecastApplication[];
   plannedApplications?: PlannedApplication[];
+  plannedReversals?: PlannedReversal[];
   forecastReversals?: ForecastReversal[];
   activeBaselineId: string | null;
   calendars: ProjectCalendar[];

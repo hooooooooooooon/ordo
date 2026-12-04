@@ -10,6 +10,7 @@ import {
   PLANNED_APPLY_POLICY,
 } from '../app/core/planned-apply.ts';
 import type { Snapshot } from '../app/core/model.ts';
+import { preparePlannedReversal } from '../app/core/planned-reversal.ts';
 
 test('constrained planned apply is authoritative, revision-checked and atomic on disk', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ordo-planned-'));
@@ -111,7 +112,52 @@ test('constrained planned apply is authoritative, revision-checked and atomic on
       readPlannedApplication(store.snapshot(p.project.id).plannedApplications![0]!),
       decoded,
     );
+    const applied = p;
+    const reversal = preparePlannedReversal(record, p);
+    assert.ok(reversal.allowed);
+    assert.throws(() => command('planned_reverse', { application_id: record.id, confirmed: false }));
+    assert.throws(
+      () =>
+        command('planned_reverse', {
+          application_id: record.id,
+          confirmed: true,
+          revision: p.project.revision - 1,
+        }),
+      Conflict,
+    );
+    store.db.exec(
+      "CREATE TRIGGER fail_reverse BEFORE INSERT ON planned_reversals BEGIN SELECT RAISE(ABORT,'rollback reversal'); END",
+    );
+    assert.throws(
+      () => command('planned_reverse', { application_id: record.id, confirmed: true }),
+      /rollback reversal/,
+    );
+    assert.deepEqual(store.snapshot(p.project.id), applied);
+    store.db.exec('DROP TRIGGER fail_reverse');
+    p = command('planned_reverse', { application_id: record.id, confirmed: true });
+    assert.deepEqual(p.activities, before.activities);
+    assert.deepEqual(p.activityProgress, before.activityProgress);
+    assert.deepEqual(p.baselines, before.baselines);
+    assert.deepEqual(p.forecastRevisions, before.forecastRevisions);
+    assert.deepEqual(p.plannedApplications, applied.plannedApplications);
+    assert.equal(p.project.revision, applied.project.revision + 1);
+    assert.equal(p.plannedReversals?.[0]?.application_id, record.id);
+    assert.equal(preparePlannedReversal(record, p).allowed, false);
+    assert.throws(() => command('planned_reverse', { application_id: record.id, confirmed: true }));
+    assert.throws(() =>
+      store.db
+        .prepare('UPDATE planned_reversals SET payload_json=? WHERE id=?')
+        .run('{}', p.plannedReversals![0]!.id),
+    );
+    store.db.close();
+    store = openStore(path);
+    assert.deepEqual(store.snapshot(p.project.id), p);
+    p = command('planned_apply', { confirmed: true });
+    const latest = p.plannedApplications![0]!;
+    assert.equal(preparePlannedReversal(latest, p).allowed, true);
     p = command('target_finish', { target_finish_day: 8 });
+    assert.equal(preparePlannedReversal(latest, p).allowed, false);
+    assert.throws(() => command('planned_reverse', { application_id: latest.id, confirmed: true }));
     assert.equal(preparePlannedApply(p).allowed, false);
     assert.throws(() => command('planned_apply', { confirmed: true }), /infeasible/);
   } finally {

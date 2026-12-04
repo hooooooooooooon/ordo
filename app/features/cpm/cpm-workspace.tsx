@@ -19,6 +19,7 @@ type Props = {
   onSave(patch: DependencyPatch): Promise<boolean>;
   onApply(patches: ActivityPatch[]): Promise<boolean>;
   onApplyConstrained(): Promise<boolean>;
+  onReversePlanned(id: string): Promise<boolean>;
 };
 const columns = [
   '선행 Activity',
@@ -29,7 +30,14 @@ const columns = [
   '편집',
 ].map((label) => ({ key: label, label }));
 
-export function CpmWorkspace({ snapshot, busy, onSave, onApply, onApplyConstrained }: Props) {
+export function CpmWorkspace({
+  snapshot,
+  busy,
+  onSave,
+  onApply,
+  onApplyConstrained,
+  onReversePlanned,
+}: Props) {
   const analysis = useMemo(() => {
     try {
       return { result: analyzeProjectCpm(snapshot), error: '' };
@@ -144,7 +152,12 @@ export function CpmWorkspace({ snapshot, busy, onSave, onApply, onApplyConstrain
           <BoundaryDiagnostics {...boundaryDiagnostics(snapshot, analysis.result)} names={names} />
         </>
       )}
-      <PlannedApplicationHistory key={snapshot.project.id} snapshot={snapshot} />
+      <PlannedApplicationHistory
+        key={snapshot.project.id}
+        snapshot={snapshot}
+        busy={busy}
+        onReverse={onReversePlanned}
+      />
       {confirmation && (
         <ConfirmDialog
           confirmLabel="확인"
