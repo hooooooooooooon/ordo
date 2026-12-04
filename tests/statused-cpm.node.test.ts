@@ -1,5 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { openStore } from '../app/server/store.ts';
+import { prepareForecastApply } from '../app/core/forecast-apply.ts';
+import type { Snapshot } from '../app/core/model.ts';
 import { analyzeStatusedCpm } from '../app/core/statused-cpm.ts';
 import { toDay, type Activity, type Dependency } from '../app/core/model.ts';
 import { MIN_DAY, MAX_DAY } from '../app/core/calendar.ts';
@@ -197,7 +203,7 @@ test('retained logic ALAP places only movable work and rechecks relations', () =
   assert.deepEqual(result.violations, []);
 });
 
-test('mixed actual, retained logic, holidays, relationships and target policies remain independent', () => {
+function mixedInput() {
   const d = toDay('2026-12-04'); // Friday
   const snapshot = input([]);
   snapshot.dataDate = d;
@@ -243,6 +249,11 @@ test('mixed actual, retained logic, holidays, relationships and target policies 
     { project_id: 'p', activity_id: 'm', kind: 'MS', day: d + 8 },
     { project_id: 'p', activity_id: 'm', kind: 'MF', day: d + 8 },
   ];
+  return { d, snapshot };
+}
+
+test('mixed actual, retained logic, holidays, relationships and target policies remain independent', () => {
+  const { d, snapshot } = mixedInput();
   const before = structuredClone(snapshot);
   const legacy = captureForecast(snapshot);
   assert.equal(legacy.policy, FORECAST_POLICY);
@@ -337,5 +348,79 @@ test('statused CPM accepts representable Gregorian boundaries and rejects overfl
       snapshot.dataDate = MAX_DAY;
       assert.equal(analyzeStatusedCpm(snapshot).calculationPossible, false);
     }
+  }
+});
+
+test('mixed statused network persists both policies and protects actuals and baseline on disk', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ordo-mixed-'));
+  const path = join(dir, 'project.sqlite');
+  let store = openStore(path);
+  try {
+    const { d, snapshot } = mixedInput();
+    let p = store.command({ op: 'create', name: 'Mixed network' }) as Snapshot;
+    const command = (op: string, fields: object = {}) =>
+      store.command({
+        op,
+        project: p.project.id,
+        revision: p.project.revision,
+        ...fields,
+      }) as Snapshot;
+    p = command('save', { table: 'activities', patches: snapshot.activities });
+    p = command('save', { table: 'dependencies', patches: snapshot.dependencies });
+    p = command('calendar_save', {
+      patch: {
+        name: 'Weekdays',
+        week_mask: 31,
+        exceptions: [{ day: d + 3, working: false }],
+      },
+    });
+    const week = p.calendars.find((c) => c.name === 'Weekdays')!;
+    p = command('calendar_save', { patch: { name: 'All', week_mask: 127, exceptions: [] } });
+    p = command('calendar_default', { calendar_id: p.calendars.find((c) => c.name === 'All')!.id });
+    for (const activity_id of ['b', 'd']) {
+      p = command('activity_calendar', { patch: { activity_id, calendar_id: week.id } });
+    }
+    p = command('data_date', { data_date: d });
+    for (const patch of snapshot.activityProgress) {
+      p = command('progress_save', { patch });
+    }
+    p = command('constraints_save', {
+      patch: { activity_id: 'm', constraints: snapshot.activityConstraints },
+    });
+    p = command('baseline_create', { name: 'Original plan' });
+    p = command('forecast_save', { name: 'Legacy' });
+    const legacy = p.forecastRevisions![0]!;
+    const old = forecastPayload(legacy);
+    assert.equal(old.policy, FORECAST_POLICY);
+    assert.ok(old.result.calculationPossible);
+    assert.equal(old.result.finish, d + 8);
+    assert.equal(old.result.violations.length, 2);
+    p = command('target_finish', { target_finish_day: d + 1 });
+    p = command('forecast_save', { name: 'Target' });
+    const target = p.forecastRevisions!.find((f) => f.name === 'Target')!;
+    const frozen = forecastPayload(target);
+    assert.equal(frozen.policy, TARGET_FORECAST_POLICY);
+    assert.ok(frozen.result.calculationPossible);
+    assert.equal(frozen.result.targetOverrunDays, 7);
+    assert.equal(frozen.result.rows.find((row) => row.id === 'd')?.targetNegativeFloat, -4);
+    assert.equal(prepareForecastApply(legacy, p).allowed, false);
+    assert.equal(prepareForecastApply(target, p).allowed, false);
+    const before = p;
+    assert.throws(() => command('forecast_apply', { forecast_id: target.id, confirmed: true }));
+    assert.deepEqual(store.snapshot(p.project.id), before);
+    p = command('target_finish', { target_finish_day: d + 12 });
+    store.db.close();
+    store = openStore(path);
+    p = store.snapshot(p.project.id);
+    assert.deepEqual(p.activities, before.activities);
+    assert.deepEqual(p.activityProgress, before.activityProgress);
+    assert.deepEqual(p.baselines, before.baselines);
+    assert.deepEqual(p.forecastRevisions, before.forecastRevisions);
+    assert.deepEqual(forecastPayload(p.forecastRevisions!.find((f) => f.id === legacy.id)!), old);
+    assert.deepEqual(forecastPayload(p.forecastRevisions!.find((f) => f.id === target.id)!), frozen);
+    assert.equal(prepareForecastApply(target, p).allowed, false);
+  } finally {
+    store.db.close();
+    rmSync(dir, { recursive: true, force: true });
   }
 });

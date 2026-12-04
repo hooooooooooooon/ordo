@@ -203,3 +203,64 @@ test('constrained planned apply is authoritative, revision-checked and atomic on
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('planned and forecast applications share revision protection without sharing audit authority', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ordo-cross-apply-'));
+  const path = join(dir, 'project.sqlite');
+  let store = openStore(path);
+  try {
+    let p = store.command({ op: 'create', name: 'Cross application' }) as Snapshot;
+    const command = (op: string, fields: object = {}) =>
+      store.command({
+        op,
+        project: p.project.id,
+        revision: p.project.revision,
+        ...fields,
+      }) as Snapshot;
+    p = command('save', {
+      table: 'activities',
+      patches: [
+        { id: 'a', name: 'A', group_name: '건축', start_day: 4, end_day: 6 },
+        { id: 'b', name: 'B', group_name: '구조', start_day: 6, end_day: 8 },
+      ],
+    });
+    p = command('save', {
+      table: 'dependencies',
+      patches: [{ id: 'ab', predecessor_id: 'a', successor_id: 'b', kind: 'FS', lag_days: 0 }],
+    });
+    p = command('constraints_save', {
+      patch: { activity_id: 'a', constraints: [{ kind: 'SNET', day: 7 }] },
+    });
+    p = command('data_date', { data_date: 9 });
+    p = command('baseline_create', { name: 'Original' });
+    p = command('forecast_save', { name: 'Before planned' });
+    const old = p.forecastRevisions![0]!;
+    p = command('planned_apply', { confirmed: true });
+    const planned = p.plannedApplications![0]!;
+    const afterPlanned = p;
+    assert.throws(() => command('forecast_apply', { forecast_id: old.id, confirmed: true }));
+    assert.throws(() => command('forecast_reverse', { application_id: planned.id, confirmed: true }));
+    assert.deepEqual(store.snapshot(p.project.id), afterPlanned);
+    p = command('forecast_save', { name: 'After planned' });
+    const current = p.forecastRevisions!.find((f) => f.name === 'After planned')!;
+    const beforeForecast = p;
+    p = command('forecast_apply', { forecast_id: current.id, confirmed: true });
+    const applied = p.forecastApplications![0]!;
+    const afterForecast = p;
+    assert.throws(() => command('planned_reverse', { application_id: planned.id, confirmed: true }));
+    assert.throws(() => command('planned_reverse', { application_id: applied.id, confirmed: true }));
+    assert.deepEqual(store.snapshot(p.project.id), afterForecast);
+    p = command('forecast_reverse', { application_id: applied.id, confirmed: true });
+    assert.deepEqual(p.activities, beforeForecast.activities);
+    assert.deepEqual(p.baselines, beforeForecast.baselines);
+    assert.deepEqual(p.forecastRevisions, beforeForecast.forecastRevisions);
+    assert.deepEqual(p.plannedApplications, beforeForecast.plannedApplications);
+    assert.throws(() => command('planned_reverse', { application_id: planned.id, confirmed: true }));
+    store.db.close();
+    store = openStore(path);
+    assert.deepEqual(store.snapshot(p.project.id), p);
+  } finally {
+    store.db.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
