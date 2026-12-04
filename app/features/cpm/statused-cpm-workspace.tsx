@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { analyzeStatusedCpm } from '../../core/statused-cpm.ts';
-import { forecastPayload } from '../../core/forecast-revision.ts';
+import { readForecast } from '../../core/forecast-revision.ts';
 import { fromDay, type Snapshot } from '../../core/model.ts';
 import { DataTable } from '../../components/shared/data-table.tsx';
 import { WorkspaceHeading } from '../../components/layout/workspace-heading.tsx';
@@ -8,6 +8,7 @@ import { ConstraintDiagnostics } from './constraint-diagnostics.tsx';
 import { ForecastRevisions } from './forecast-revisions.tsx';
 import { ForecastApplyPanel } from './forecast-apply-panel.tsx';
 import { ForecastApplicationHistory } from './forecast-application-history.tsx';
+import { ForecastVariance } from './forecast-variance.tsx';
 
 const columns = [
   'Activity',
@@ -38,9 +39,12 @@ type Props = {
 export function StatusedCpmWorkspace({ snapshot, busy, onSave, onApply, onReverse }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = snapshot.forecastRevisions?.find((record) => record.id === selectedId);
-  const saved = useMemo(() => (selected ? forecastPayload(selected) : null), [selected]);
+  const decoded = useMemo(() => (selected ? readForecast(selected) : null), [selected]);
+  const saved = decoded?.ok ? decoded.payload : null;
   const live = useMemo(() => analyzeStatusedCpm(snapshot), [snapshot]);
-  const result = saved?.result ?? live;
+  const result = decoded && !decoded.ok
+    ? { calculationPossible: false as const, reason: decoded.error }
+    : (saved?.result ?? live);
   const inputs = saved?.inputs ?? snapshot;
   const names = new Map(inputs.activities.map((a) => [a.id, a.name]));
   const relationships = new Map(inputs.dependencies.map((d) => [d.id, d]));
@@ -49,7 +53,7 @@ export function StatusedCpmWorkspace({ snapshot, busy, onSave, onApply, onRevers
       <WorkspaceHeading title="Statused CPM" description="Data Date 기반 잔여 작업 계산" />
       <div className="body">
         <p>{selected ? '저장 Forecast: ' + selected.name : '현재 계산'}</p>
-        <p>Data Date: {date(inputs.dataDate)}</p>
+        <p>Data Date: {decoded && !decoded.ok ? '조회 불가' : date(inputs.dataDate)}</p>
         <p className="muted">
           Retained Logic · 실제 착수와 완료는 고정됩니다. 미보고 업무만 계획 근무기간을 추정값으로
           사용합니다. 저장 Forecast는 원본 입력과 계산 결과를 보존하며 명시적 Apply는 별도
@@ -68,7 +72,7 @@ export function StatusedCpmWorkspace({ snapshot, busy, onSave, onApply, onRevers
         onSelect={setSelectedId}
         onSave={onSave}
       />
-      {selected && (
+      {selected && saved && (
         <ForecastApplyPanel
           key={selected.id}
           snapshot={snapshot}
@@ -103,6 +107,7 @@ export function StatusedCpmWorkspace({ snapshot, busy, onSave, onApply, onRevers
               </tr>
             ))}
           </DataTable>
+          <ForecastVariance snapshot={snapshot} rows={result.rows} names={names} />
           <div className="ui-section-heading">
             <h2>실제 진행 관계 위반</h2>
           </div>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Snapshot } from '../../core/model.ts';
 import { fromDay } from '../../core/model.ts';
+import { readForecast } from '../../core/forecast-revision.ts';
 import { applicationPayload, prepareForecastReversal } from '../../core/forecast-reversal.ts';
 import { DataTable } from '../../components/shared/data-table.tsx';
 import { Button } from '../../components/ui/button.tsx';
@@ -39,6 +40,11 @@ export function ForecastApplicationHistory({
     }
   }
   const detail = current ? read(current) : null;
+  const frozen = snapshot.forecastRevisions?.find((r) => r.id === current?.forecast_id);
+  const decoded = frozen ? readForecast(frozen) : null;
+  const frozenNames = new Map(
+    decoded?.ok ? decoded.payload.inputs.activities.map((a) => [a.id, a.name]) : [],
+  );
   return (
     <>
       <div className="ui-section-heading">
@@ -85,7 +91,7 @@ export function ForecastApplicationHistory({
         <DataTable label="Forecast 적용 변경" columns={detailColumns}>
           {detail.changes.map((change) => (
             <tr key={change.id}>
-              <td>{names.get(change.id) ?? change.id}</td>
+              <td>{frozenNames.get(change.id) ?? names.get(change.id) ?? change.id}</td>
               <td>{fromDay(change.before.start_day)}</td>
               <td>{fromDay(change.before.end_day)}</td>
               <td>{fromDay(change.after.start_day)}</td>

@@ -1,7 +1,6 @@
 import type { Snapshot } from '../../core/model.ts';
 import { forecastIsCurrent, forecastPayload } from '../../core/forecast-revision.ts';
 import { analyzeStatusedCpm, type StatusedResult } from '../../core/statused-cpm.ts';
-import { checkDay } from '../../core/calendar.ts';
 
 export type ForecastDisplay = {
   result?: StatusedResult;
@@ -23,28 +22,11 @@ export function forecastDisplay(snapshot: Snapshot, revisionId?: string): Foreca
     const payload = forecastPayload(record);
     const result = payload.result;
     const date = payload.inputs.dataDate;
-    if (date === null) throw Error('Missing saved Data Date');
-    checkDay(date);
     const known = new Set(payload.inputs.activities.map((a) => a.id));
     const live = new Set(snapshot.activities.map((a) => a.id));
-    if (result.calculationPossible) {
-      if (result.dataDate !== date) throw Error('Forecast Data Date mismatch');
-      const seen = new Set<string>();
-      for (const row of result.rows) {
-        if (!known.has(row.id) || seen.has(row.id)) throw Error('Invalid forecast activity');
-        seen.add(row.id);
-        const start = row.remainingStart;
-        const end = row.remainingFinish;
-        if (start !== null && end !== null) {
-          checkDay(start);
-          checkDay(end);
-          if (end < start) throw Error('Invalid forecast interval');
-        } else if (start !== end) throw Error('Incomplete forecast interval');
-      }
-    }
     return {
       result,
-      savedDate: date,
+      savedDate: date ?? undefined,
       name: record.name,
       stale: !forecastIsCurrent(record, snapshot),
       missingActivities: [...known].filter((id) => !live.has(id)).length,

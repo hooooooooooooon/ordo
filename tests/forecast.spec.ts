@@ -98,6 +98,20 @@ test('explicit forecast apply changes plan once and preserves frozen revision', 
   expect(saved.baselines).toEqual(before.baselines);
   expect(saved.forecastRevisions).toEqual(before.forecastRevisions);
   await expect(apply).toBeDisabled();
+  const history = page.getByRole('table', { name: 'Forecast 적용 이력' });
+  await history.getByRole('button', { name: '변경 조회' }).click();
+  await expect(page.getByRole('table', { name: 'Forecast 적용 변경' })).toBeVisible();
+  await history.getByRole('button', { name: '역적용', exact: true }).click();
+  await dialog.getByRole('button', { name: '취소', exact: true }).click();
+  expect((await read()).project.revision).toBe(saved.project.revision);
+  await history.getByRole('button', { name: '역적용', exact: true }).click();
+  await dialog.getByRole('button', { name: '역적용 확인' }).click();
+  await expect.poll(async () => (await read()).forecastReversals?.length).toBe(1);
+  const reversed = await read();
+  expect(reversed.activities).toEqual(before.activities);
+  expect(reversed.forecastApplications).toEqual(saved.forecastApplications);
+  expect(reversed.forecastRevisions).toEqual(saved.forecastRevisions);
+  await expect(history.getByRole('button', { name: '역적용', exact: true })).toBeDisabled();
 });
 
 test('Master Schedule displays saved Forecast dates independently from current Data Date', async ({

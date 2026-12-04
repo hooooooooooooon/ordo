@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { forecastIsCurrent, forecastPayload } from '../../core/forecast-revision.ts';
+import { forecastInputKey, readForecast } from '../../core/forecast-revision.ts';
 import type { Snapshot } from '../../core/model.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { NameDialog } from '../../components/shared/name-dialog.tsx';
@@ -37,24 +37,31 @@ export function ForecastRevisions({ snapshot, busy, selectedId, onSelect, onSave
       </div>
       <DataTable label="저장 Forecast 목록" columns={columns} empty={!records.length}>
         {records.map((record) => {
-          const payload = forecastPayload(record);
-          const current = forecastIsCurrent(record, snapshot);
+          const decoded = readForecast(record);
+          const payload = decoded.ok ? decoded.payload : null;
+          const current =
+            payload !== null &&
+            record.project_id === snapshot.project.id &&
+            forecastInputKey(payload.inputs) === forecastInputKey(snapshot);
           return (
             <tr key={record.id}>
               <td>{record.name}</td>
               <td>{record.created_at}</td>
               <td>{record.source_revision}</td>
-              <td>{current ? '일치' : '입력 변경'}</td>
+              <td>{payload ? (current ? '일치' : '입력 변경') : '조회 불가'}</td>
               <td>
-                {payload.result.calculationPossible
-                  ? payload.result.constraintFeasible === false
+                {!payload
+                  ? '지원하지 않는 저장 데이터'
+                  : payload.result.calculationPossible
+                    ? payload.result.constraintFeasible === false
                     ? '제약조건 충돌'
                     : '계산 완료'
                   : '계산 불가'}
               </td>
               <td>
                 <Button
-                  disabled={busy || selectedId === record.id}
+                  disabled={busy || selectedId === record.id || !decoded.ok}
+                  title={!decoded.ok ? decoded.error : undefined}
                   onClick={() => onSelect(record.id)}
                 >
                   {selectedId === record.id ? '조회 중' : '재개방'}

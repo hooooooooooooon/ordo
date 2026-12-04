@@ -8,6 +8,7 @@ import {
   captureForecast,
   forecastIsCurrent,
   forecastPayload,
+  readForecast,
 } from '../app/core/forecast-revision.ts';
 import type { Snapshot } from '../app/core/model.ts';
 
@@ -71,5 +72,36 @@ test('forecast revisions preserve calculation inputs and results without changin
   } finally {
     store.db.close();
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('historical reader refuses unknown policies and invalid result witnesses', () => {
+  const store = openStore(':memory:');
+  try {
+    let p = store.command({ op: 'create', name: 'Reader', demo: true }) as Snapshot;
+    const command = (op: string, values: object = {}) =>
+      store.command({
+        op,
+        project: p.project.id,
+        revision: p.project.revision,
+        ...values,
+      }) as Snapshot;
+    p = command('data_date', { data_date: p.activities[1]!.start_day });
+    p = command('forecast_save', { name: 'Saved' });
+    const record = p.forecastRevisions![0]!;
+    const payload = forecastPayload(record);
+    assert.equal(readForecast(record).ok, true);
+    const forged = (value: unknown) =>
+      readForecast({ ...record, payload_json: JSON.stringify(value) });
+    assert.equal(forged({ ...payload, policy: 'unknown' }).ok, false);
+    assert.equal(forged({ ...payload, result: { calculationPossible: true } }).ok, false);
+    assert.ok(payload.result.calculationPossible);
+    const result = payload.result;
+    assert.equal(forged({ ...payload, result: { ...result, rows: [] } }).ok, false);
+    const invalid = structuredClone(result);
+    invalid.rows[0]!.remainingFinish = Number.MAX_SAFE_INTEGER;
+    assert.equal(forged({ ...payload, result: invalid }).ok, false);
+  } finally {
+    store.db.close();
   }
 });
