@@ -171,7 +171,10 @@ test('constrained planned apply is authoritative, revision-checked and atomic on
       }),
     ];
     for (const payload_json of invalidPayloads) {
-      assert.equal(readPlannedReversal({ ...restored, payload_json }, record, p.project.id).ok, false);
+      assert.equal(
+        readPlannedReversal({ ...restored, payload_json }, record, p.project.id).ok,
+        false,
+      );
     }
     assert.equal(preparePlannedReversal(record, p).allowed, false);
     assert.throws(() => command('planned_reverse', { application_id: record.id, confirmed: true }));
