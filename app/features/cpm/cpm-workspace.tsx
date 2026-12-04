@@ -154,12 +154,12 @@ export function CpmWorkspace({
         </>
       )}
       <PlannedApplicationHistory
-        key={snapshot.project.id}
+        key={'application:' + snapshot.project.id}
         snapshot={snapshot}
         busy={busy}
         onReverse={onReversePlanned}
       />
-      <PlannedReversalHistory key={snapshot.project.id} snapshot={snapshot} />
+      <PlannedReversalHistory key={'reversal:' + snapshot.project.id} snapshot={snapshot} />
       {confirmation && (
         <ConfirmDialog
           confirmLabel="확인"

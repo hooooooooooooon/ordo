@@ -1,5 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { openStore, Conflict } from '../app/server/store.ts';
 import type { Snapshot } from '../app/core/model.ts';
 import { groupWbsActivities, summarizeWbs } from '../app/core/wbs.ts';
@@ -249,5 +253,65 @@ test('WBS activity ranks swap independently, append on reassignment and reject s
     assert.deepEqual(p.activities, beforeActivities);
   } finally {
     store.db.close();
+  }
+});
+
+test('0012 migrates an existing 0011 file without resetting discipline or project Revision', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ordo-wbs-order-'));
+  const path = join(dir, 'legacy.sqlite');
+  try {
+    const legacy = new DatabaseSync(path);
+    try {
+      legacy.exec(
+        'PRAGMA foreign_keys=ON; CREATE TABLE schema_migrations(name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)',
+      );
+      for (const file of readdirSync('migrations')
+        .filter((name) => /^00(0\d|1[01])_/.test(name))
+        .sort()) {
+        legacy.exec(readFileSync(join('migrations', file), 'utf8'));
+        legacy.prepare('INSERT INTO schema_migrations VALUES(?,?)').run(file, 'legacy');
+      }
+      legacy.exec(`
+        INSERT INTO projects VALUES('project','Legacy',7,'2026-01-01');
+        INSERT INTO wbs_nodes(id,project_id,parent_id,code,name,sort_order)
+          VALUES('package','project',NULL,'01','Package',0);
+        INSERT INTO activities(id,project_id,group_name,name,start_day,end_day,sort_order)
+          VALUES('later','project','기계','Later',10,12,20),
+                ('earlier','project','건축','Earlier',10,12,10),
+                ('unassigned','project','전기','Unassigned',10,12,30);
+        UPDATE activity_controls SET wbs_id='package' WHERE activity_id IN('earlier','later');
+      `);
+    } finally {
+      legacy.close();
+    }
+    let store = openStore(path);
+    try {
+      let p = store.snapshot('project');
+      assert.equal(p.project.revision, 7);
+      assert.deepEqual(p.activities.map((a) => a.sort_order), [10, 20, 30]);
+      assert.equal(p.activityControls.find((c) => c.activity_id === 'earlier')?.wbs_sort_order, 0);
+      assert.equal(p.activityControls.find((c) => c.activity_id === 'later')?.wbs_sort_order, 1);
+      assert.equal(p.activityControls.find((c) => c.activity_id === 'unassigned')?.wbs_sort_order, 0);
+      p = store.command({
+        op: 'wbs_activity_reorder',
+        project: 'project',
+        revision: 7,
+        activity_id: 'later',
+        direction: -1,
+      }) as Snapshot;
+      store.db.close();
+      store = openStore(path);
+      assert.deepEqual(store.snapshot('project'), p);
+      assert.deepEqual(
+        groupWbsActivities(p.activities, p.activityControls)
+          .get('package')!
+          .map((a) => a.id),
+        ['later', 'earlier'],
+      );
+    } finally {
+      store.db.close();
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });

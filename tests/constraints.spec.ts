@@ -151,5 +151,12 @@ test('constrained Planned Apply confirms a separate server audit and rejects an 
         exact: true,
       }),
   ).toBeVisible();
+  const reversals = page.getByRole('table', { name: 'Planned 역적용 이력' });
+  await reversals.getByRole('button', { name: '복원 조회' }).click();
+  const restoration = page.getByRole('table', { name: 'Planned 복원 변경' });
+  await expect(restoration.getByRole('row')).toHaveCount(3);
+  const restoredRow = restoration.getByRole('row').filter({ hasText: a });
+  await expect(restoredRow.getByRole('cell', { name: fromDay(20003), exact: true })).toBeVisible();
+  await expect(restoredRow.getByRole('cell', { name: fromDay(20000), exact: true })).toBeVisible();
   expect((await read()).project.revision).toBe(snapshot.project.revision);
 });

@@ -390,7 +390,7 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
               .prepare(
                 'UPDATE activity_controls SET wbs_id=?,wbs_sort_order=? WHERE project_id=? AND activity_id=?',
               )
-              .run(wbs, wbs === null ? before.wbs_sort_order : nextWbsOrder(p, wbs), p, id)
+              .run(wbs, wbs === null ? Number(before.wbs_sort_order) : nextWbsOrder(p, wbs), p, id)
               .changes !== 1
           )
             throw Error('Activity classification failed');
@@ -562,7 +562,7 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       if (!old || code.length > 80) throw Error('Activity 코드 또는 대상 오류');
       db.prepare(
         'UPDATE activity_controls SET wbs_id=?,activity_code=?,wbs_sort_order=? WHERE project_id=? AND activity_id=?',
-      ).run(wbs, code, old.wbs_id === wbs ? old.wbs_sort_order : nextWbsOrder(p, wbs), p, id);
+      ).run(wbs, code, old.wbs_id === wbs ? Number(old.wbs_sort_order) : nextWbsOrder(p, wbs), p, id);
       history(
         p,
         'activity_controls',

@@ -275,3 +275,82 @@ test('WBS sibling order, collapse and parent move persist without moving activit
   await expect.poll(codes).toEqual(['beta', 'alpha', 'child']);
   expect((await read()).wbs).toEqual(after.wbs);
 });
+
+test('WBS activity order is persisted and shared with the grouped Master Schedule', async ({
+  page,
+  request,
+}) => {
+  const response = await request.post('/api', {
+    data: { op: 'create', name: 'WBS Activity order' },
+  });
+  expect(response.ok()).toBeTruthy();
+  let snapshot: Snapshot = await response.json();
+  const pid = snapshot.project.id;
+  const command = async (op: string, fields: object) => {
+    const r = await request.post('/api', {
+      data: { op, project: pid, revision: snapshot.project.revision, ...fields },
+    });
+    expect(r.ok()).toBeTruthy();
+    snapshot = await r.json();
+  };
+  const group = pid + '-package';
+  await command('wbs_save', {
+    patch: { id: group, parent_id: null, code: '01', name: 'Package', sort_order: 0 },
+  });
+  const a = pid + '-a';
+  const b = pid + '-b';
+  const start = toDay('2026-12-04');
+  await command('save', {
+    table: 'activities',
+    patches: [
+      {
+        id: a,
+        name: 'Order A',
+        group_name: '건축',
+        start_day: start,
+        end_day: start + 3,
+        create_wbs_id: group,
+        sort_order: 10,
+      },
+      {
+        id: b,
+        name: 'Order B',
+        group_name: '기계',
+        start_day: start,
+        end_day: start + 3,
+        create_wbs_id: group,
+        sort_order: 20,
+      },
+    ],
+  });
+  await page.goto('/');
+  await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(pid);
+  const nav = page.getByRole('navigation', { name: '작업공간' });
+  await nav.getByRole('button', { name: 'WBS', exact: true }).click();
+  const table = page.getByRole('table', { name: 'Activity WBS 분류' });
+  const upA = table.getByRole('button', { name: 'Order A Activity 위로' });
+  const upB = table.getByRole('button', { name: 'Order B Activity 위로' });
+  await expect(upA).toBeDisabled();
+  await upB.click();
+  await expect(upB).toBeDisabled();
+  const read = async (): Promise<Snapshot> => {
+    const r = await request.get('/api?project=' + encodeURIComponent(pid));
+    expect(r.ok()).toBeTruthy();
+    return r.json();
+  };
+  const after = await read();
+  expect(after.activities).toEqual(snapshot.activities);
+  expect(after.project.revision).toBe(snapshot.project.revision + 1);
+  const order = () => table.locator('tbody tr td:first-child').allTextContents();
+  await expect.poll(order).toEqual(['Order B기계', 'Order A건축']);
+  await nav.getByRole('button', { name: 'Master Schedule', exact: true }).click();
+  await page.getByRole('combobox', { name: '간트 그룹 기준' }).selectOption('wbs');
+  const bars = page.locator('.gantt [data-id]');
+  await expect
+    .poll(() => bars.evaluateAll((items) => items.map((el) => el.getAttribute('data-id'))))
+    .toEqual([b, a]);
+  await page.reload();
+  await nav.getByRole('button', { name: 'WBS', exact: true }).click();
+  await expect.poll(order).toEqual(['Order B기계', 'Order A건축']);
+  expect(await read()).toEqual(after);
+});
