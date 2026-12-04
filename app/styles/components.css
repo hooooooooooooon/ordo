@@ -176,3 +176,50 @@
 .schedule > .detail[hidden] {
   display: none;
 }
+
+/* Report pages use saved data, not the editable timeline viewport. */
+.report-sheet {
+  font-variant-numeric: tabular-nums;
+}
+.report-sheet td:nth-last-child(-n + 3) {
+  white-space: nowrap;
+}
+.report-sheet td:last-child {
+  text-align: right;
+}
+@media print {
+  @page {
+    size: A3 landscape;
+    margin: 12mm;
+  }
+  .app-root:has(.report-sheet) > .top,
+  .app-root:has(.report-sheet) nav,
+  .app-root:has(.report-sheet) .status,
+  .report-workspace > .heading {
+    display: none;
+  }
+  .app-root:has(.report-sheet),
+  .app-root:has(.report-sheet) .shell,
+  .app-root:has(.report-sheet) main,
+  .report-workspace {
+    display: block;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  .report-sheet {
+    padding: 0;
+    color: var(--text);
+    background: var(--surface);
+  }
+  .report-sheet thead {
+    display: table-header-group;
+  }
+  .report-sheet th {
+    position: static;
+    white-space: normal;
+  }
+  .report-sheet tr {
+    break-inside: avoid;
+  }
+}
