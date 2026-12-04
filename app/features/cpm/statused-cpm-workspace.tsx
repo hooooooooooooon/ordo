@@ -3,6 +3,7 @@ import { analyzeStatusedCpm } from '../../core/statused-cpm.ts';
 import { fromDay, type Snapshot } from '../../core/model.ts';
 import { DataTable } from '../../components/shared/data-table.tsx';
 import { WorkspaceHeading } from '../../components/layout/workspace-heading.tsx';
+import { ConstraintDiagnostics } from './constraint-diagnostics.tsx';
 
 const columns = [
   'Activity',
@@ -33,7 +34,7 @@ export function StatusedCpmWorkspace({ snapshot }: { snapshot: Snapshot }) {
         <p>Data Date: {date(snapshot.dataDate)}</p>
         <p className="muted">
           Retained Logic · 실제 착수와 완료는 고정됩니다. 미보고 업무만 계획 근무기간을 추정값으로
-          사용합니다. 제약조건과 Forecast 저장·Apply는 아직 지원하지 않습니다.
+          사용합니다. 제약조건은 계산에 반영하며 Forecast 저장·Apply는 아직 지원하지 않습니다.
         </p>
         {!result.calculationPossible && (
           <p className="ui-validation" role="alert">
@@ -91,6 +92,13 @@ export function StatusedCpmWorkspace({ snapshot }: { snapshot: Snapshot }) {
             })}
           </DataTable>
           <div className="body muted">미적용 Activity 관계: {result.excludedEdges.length}개</div>
+          {result.constraintFeasible !== undefined && (
+            <ConstraintDiagnostics
+              violations={result.constraintViolations ?? []}
+              names={names}
+              feasible={result.constraintFeasible}
+            />
+          )}
         </>
       )}
     </section>
