@@ -314,9 +314,9 @@ function calculate(snapshot: Inputs): StatusedResult {
           }
           if (row.remainingStart !== null) {
             const target = targetStart
-              ? (row.actualStart !== null && required <= row.actualStart
-                  ? row.actualStart
-                  : row.remainingStart)
+              ? row.actualStart !== null && required <= row.actualStart
+                ? row.actualStart
+                : row.remainingStart
               : row.remainingFinish!;
             if (required > target) throw Error('Placed forecast violates retained logic');
           }
