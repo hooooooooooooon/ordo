@@ -3,13 +3,7 @@ import { buildScheduleReport } from '../../core/schedule-report.ts';
 import { WorkspaceHeading } from '../../components/layout/workspace-heading.tsx';
 import { Button } from '../../components/ui/button.tsx';
 
-export function OutputWorkspace({
-  snapshot,
-  onExport,
-}: {
-  snapshot: Snapshot;
-  onExport(): void;
-}) {
+export function OutputWorkspace({ snapshot, onExport }: { snapshot: Snapshot; onExport(): void }) {
   const report = buildScheduleReport(snapshot);
   return (
     <section className="react-workspace report-workspace">
