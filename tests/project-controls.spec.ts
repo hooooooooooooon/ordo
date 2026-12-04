@@ -28,9 +28,8 @@ test('progress and baseline UI persist independently of the plan and render comp
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Baseline 명칭').fill('Approved');
   await dialog.getByRole('button', { name: '확인', exact: true }).click();
-  const baselineRow = page.getByRole('table', { name: 'Baseline 목록' }).getByRole('row', {
-    name: /Approved/,
-  });
+  const baselineTable = page.getByRole('table', { name: 'Baseline 목록' });
+  const baselineRow = baselineTable.getByRole('row', { name: /Approved/ });
   await baselineRow.getByRole('button', { name: '비교 선택' }).click();
   await expect.poll(async () => (await read()).activeBaselineId).not.toBeNull();
   const before = await read();
@@ -57,7 +56,9 @@ test('progress and baseline UI persist independently of the plan and render comp
   expect(saved.activityProgress[0]?.actual_start).toBe(activity.start_day);
   expect(saved.activityProgress[0]?.progress).toBe(10);
   const actual = page.locator('[data-comparison="actual"][data-activity="' + activity.id + '"]');
-  const baseline = page.locator('[data-comparison="baseline"][data-activity="' + activity.id + '"]');
+  const baseline = page.locator(
+    '[data-comparison="baseline"][data-activity="' + activity.id + '"]',
+  );
   await expect(actual).toBeAttached();
   await expect(baseline).toBeAttached();
   await expect(page.locator('[data-comparison="data-date"]')).toBeAttached();

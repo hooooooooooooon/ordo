@@ -146,6 +146,7 @@ function calculate(snapshot: Inputs): StatusedResult {
         edge.lag_days,
       );
       const fixed = targetStart ? actualStart : actualFinish;
+      const sourceActual = sourceStart ? source.actualStart : source.actualFinish;
       if (fixed !== null && bound > fixed) {
         outOfSequence = true;
         violations.push({
@@ -153,8 +154,7 @@ function calculate(snapshot: Inputs): StatusedResult {
           activityId: id,
           required: bound,
           actual: fixed,
-          source:
-            (sourceStart ? source.actualStart : source.actualFinish) === null ? 'forecast' : 'actual',
+          source: sourceActual === null ? 'forecast' : 'actual',
         });
       }
       if (resume === null) continue;
