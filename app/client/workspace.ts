@@ -1,5 +1,6 @@
 import { groups, fromDay, toDay, today, type Snapshot, type Project, type Activity, type ActivityPatch, type Checklist, type LibraryDefinition } from '../core/model.ts';
 import { dayToX, xToDay, dragDates, dateRange, snapDelta, monthHeaders, yearHeaders, weekHeaders, monday, type DragMode, type Snap, type Scale } from '../core/timeline.ts';
+import { analyzeCpm } from '../core/cpm.ts';
 const ns = 'http://www.w3.org/2000/svg';
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', txt = ''): HTMLElementTagNameMap[K] { const e = document.createElement(tag); if (cls)
     e.className = cls; if (txt)
@@ -18,7 +19,7 @@ function field(label: string, control: HTMLElement) { const l = el('label'); l.a
 function checkbox(text: string, value: boolean, fn: (v: boolean) => void) { const l = el('label', 'checkrow'); const c = input('', 'checkbox'); c.checked = value; c.onchange = () => fn(c.checked); l.append(c, document.createTextNode(text)); return l; }
 async function api<T>(body?: unknown, id?: string): Promise<T> { const r = await fetch('/api' + (id ? '?project=' + encodeURIComponent(id) : ''), body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined); const d = await r.json(); if (!r.ok)
     throw Error(d.error ?? '저장 실패'); return d as T; }
-const menus = ['프로젝트 개요', 'BoD', '공종별 체크리스트', 'Activities', 'Master Schedule', '인허가', '의사결정 및 변경이력', '성과품', '출력', '설정', 'Library'];
+const menus = ['프로젝트 개요', 'BoD', '공종별 체크리스트', 'Activities', 'Master Schedule', 'CPM', '인허가', '의사결정 및 변경이력', '성과품', '출력', '설정', 'Library'];
 type Undo = {
     before: ActivityPatch[];
     after: ActivityPatch[];
@@ -123,6 +124,8 @@ export function mountWorkspace(root: HTMLElement) {
         checklist(menu === '인허가');
     else if (menu === 'Activities')
         activities();
+    else if (menu === 'CPM')
+        cpm();
     else if (menu === 'BoD' || menu === '성과품' || menu === '의사결정 및 변경이력')
         records();
     else {
@@ -308,6 +311,51 @@ export function mountWorkspace(root: HTMLElement) {
         td(tr, btn('일정 편집', () => { selected = a.id; menu = 'Master Schedule'; render(); }));
         body.append(tr);
     } main.append(wrap); }
+    function cpm() {
+        heading('CPM', '저장 일정의 기간으로 계산한 달력일 기준 네트워크 분석');
+        const p = data!;
+        const info = el('div','body');
+        info.append(el('p','muted','프로젝트 시작은 적용 Activity 중 가장 이른 저장 착수일입니다. 계산 일정은 원본을 변경하지 않으며, 근무일 달력과 실제 진척은 아직 반영하지 않습니다. 종료일은 미포함 경계일입니다.'));
+        main.append(info);
+        const names = new Map(p.activities.map(a=>[a.id,a.group_name+' / '+a.name]));
+        const activitySelect = (id:string) => {
+            const control=el('select');
+            const empty=el('option','','선택');empty.value='';control.append(empty);
+            for(const a of p.activities){const o=el('option','',names.get(a.id)!);o.value=a.id;control.append(o);}
+            control.value=id;return control;
+        };
+        const relations = table(['선행 Activity','후행 Activity','유형','Lag (일)','저장 일정 위반','']);
+        let result: ReturnType<typeof analyzeCpm> | undefined;
+        try {result=analyzeCpm(p.activities,p.dependencies);}catch(e){info.append(el('p','status error',String(e)));}
+        const deficits = new Map(result?.violations.map(v=>[v.id,v.deficit])??[]);
+        const excluded = new Set(result?.excludedEdges??[]);
+        function relationRow(id:string,from:string,to:string,kind:string,lag:number){
+            const tr=el('tr'), pred=activitySelect(from),succ=activitySelect(to),k=sel(['FS','SS','FF','SF'],kind,()=>{}),l=input(String(lag),'number');
+            l.step='1'; [pred,succ,k,l].forEach(c=>td(tr,c));
+            td(tr,!id?'—':excluded.has(id)?'미적용':deficits.has(id)?String(deficits.get(id))+'일':'—');
+            const actions=el('div','row');
+            actions.append(btn(id?'저장':'추가',()=>{
+                if(!pred.value||!succ.value||pred.value===succ.value||!l.value.trim()||!Number.isSafeInteger(Number(l.value))){say('선후행 대상과 정수 Lag를 확인하세요.',true);return;}
+                void save('dependencies',[{...(id?{id}:{}),predecessor_id:pred.value,successor_id:succ.value,kind:k.value,lag_days:Number(l.value)}]);
+            }));
+            if(id)actions.append(btn('삭제',()=>void save('dependencies',[{id,deleted:true}])));
+            td(tr,actions);relations.body.append(tr);
+        }
+        for(const d of p.dependencies)relationRow(d.id,d.predecessor_id,d.successor_id,d.kind,d.lag_days);
+        relationRow('','','','FS',0);
+        const relHeading=el('div','body');relHeading.append(el('h2','','선후행 관계'));main.append(relHeading,relations.wrap);
+        if(!result)return;
+        const summaryBox=el('div','body');
+        summaryBox.append(el('h2','','계산 결과'),el('p','',result.start===null||result.finish===null?'적용 Activity 없음':fromDay(result.start)+' ~ '+fromDay(result.finish)+' / '+(result.finish-result.start)+'일'),el('p','muted','저장 일정 위반 '+result.violations.length+'건 / 미적용 관계 '+result.excludedEdges.length+'건'));
+        main.append(summaryBox);
+        const output=table(['Activity','기간','ES','EF','LS','LF','TF','FF','주공정']);
+        for(const row of result.rows){
+            const tr=el('tr');if(row.critical)tr.className='critical-row';
+            [names.get(row.id)??row.id,String(row.duration),fromDay(row.earlyStart),fromDay(row.earlyFinish),fromDay(row.lateStart),fromDay(row.lateFinish),String(row.totalFloat),String(row.freeFloat),row.critical?'Critical':''].forEach(v=>td(tr,v));
+            output.body.append(tr);
+        }
+        main.append(output.wrap);
+    }
     function detail(a: Activity) { const d = el('aside', 'detail'); const title = el('div', 'row'); title.append(el('h2', '', 'Activity 상세'), el('span', 'spacer'), btn('닫기', () => { selected = ''; render(); })); d.append(title); const name = input(a.name), g = sel(groups, a.group_name, () => { }), s = input(fromDay(a.start_day), 'date'), e = input(fromDay(a.end_day), 'date'), m = input('', 'checkbox'), app = input('', 'checkbox'), pr = input('', 'checkbox'), st = sel(['미착수', '진행중', '검토중', '완료', '보류'], a.status, () => { }), note = el('textarea'); m.checked = !!a.milestone; app.checked = !!a.applicable; pr.checked = !!a.printable; note.value = a.note; d.append(field('업무명', name), field('공종', g), field('착수일', s), field('종료 경계일 (당일 미포함)', e), field('마일스톤', m), field('적용', app), field('출력', pr), field('상태', st), field('비고', note), btn('변경 저장', () => { try {
         void activityPatch([{ id: a.id, name: name.value, group_name: g.value, start_day: toDay(s.value), end_day: toDay(m.checked ? s.value : e.value), milestone: +m.checked, applicable: +app.checked, printable: +pr.checked, status: st.value, note: note.value }]);
     }
