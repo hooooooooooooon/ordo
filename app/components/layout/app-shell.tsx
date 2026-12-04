@@ -58,6 +58,7 @@ export function AppShell() {
     report: (message, error) => controller.current?.report(message, error),
     editActivity: (id) => controller.current?.editActivity(id),
     setDataDate: (day) => controller.current?.setDataDate(day) ?? Promise.resolve(false),
+    setTargetFinish: (day) => controller.current?.setTargetFinish(day) ?? Promise.resolve(false),
     saveProgress: (patch) => controller.current?.saveProgress(patch) ?? Promise.resolve(false),
     saveConstraints: (activity, constraints) =>
       controller.current?.saveConstraints(activity, constraints) ?? Promise.resolve(false),

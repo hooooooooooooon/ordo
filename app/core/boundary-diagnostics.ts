@@ -1,4 +1,3 @@
-import type { Snapshot } from './model.ts';
 import type { CpmResult } from './cpm.ts';
 import type { StatusedResult } from './statused-cpm.ts';
 import { compileCalendar } from './calendar.ts';

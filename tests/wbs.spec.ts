@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import type { Snapshot } from '../app/core/model.ts';
+import { toDay, type Snapshot } from '../app/core/model.ts';
 
 test('WBS workspace creates a node, assigns an activity and navigates grouped schedule', async ({
   page,
@@ -109,4 +109,82 @@ test('create directly inside a WBS and retain assignment through schedule undo a
   expect((await read()).activityControls.find((c) => c.activity_id === activity.id)?.wbs_id).toBe(
     'direct-wbs',
   );
+});
+
+test('drag creation in WBS and detail reassignment preserve dates and discipline', async ({
+  page,
+  request,
+}) => {
+  const response = await request.post('/api', {
+    data: { op: 'create', name: 'WBS drag creation', demo: true },
+  });
+  expect(response.ok()).toBeTruthy();
+  let snapshot: Snapshot = await response.json();
+  const pid = snapshot.project.id;
+  for (const [id, code] of [['drag-a', '01'], ['drag-b', '02']]) {
+    const r = await request.post('/api', {
+      data: {
+        op: 'wbs_save',
+        project: pid,
+        revision: snapshot.project.revision,
+        patch: { id, parent_id: null, code, name: id, sort_order: Number(code) },
+      },
+    });
+    expect(r.ok()).toBeTruthy();
+    snapshot = await r.json();
+  }
+  async function read(): Promise<Snapshot> {
+    const r = await request.get('/api?project=' + encodeURIComponent(pid));
+    expect(r.ok()).toBeTruthy();
+    return r.json();
+  }
+  await page.goto('/');
+  await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(pid);
+  await page.getByRole('combobox', { name: '간트 그룹 기준' }).selectOption('wbs');
+  const pane = page.locator('.gantt');
+  const group = pane.locator('[data-group="wbs:drag-a"]');
+  await expect(group).toBeVisible();
+  const bounds = await pane.boundingBox();
+  const row = await group.boundingBox();
+  if (!bounds || !row) throw Error('WBS gesture target missing');
+  const x = Math.max(bounds.x + 350, row.x + 20);
+  const y = row.y + row.height / 2;
+  async function drag() {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 84, y, { steps: 6 });
+    await page.mouse.up();
+  }
+  await drag();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('WBS', { exact: true })).toHaveValue('drag-a');
+  const start = toDay(await dialog.getByLabel('착수일', { exact: true }).inputValue());
+  const finish = toDay(await dialog.getByLabel('종료 경계일 (당일 미포함)').inputValue());
+  expect(finish - start).toBe(7);
+  await dialog.getByRole('button', { name: '취소' }).click();
+  expect((await read()).project.revision).toBe(snapshot.project.revision);
+  await drag();
+  await dialog.getByLabel('업무명').fill('Gesture created');
+  await dialog.getByLabel('공종').selectOption('전기');
+  await dialog.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  const created = await read();
+  const activity = created.activities.find((a) => a.name === 'Gesture created')!;
+  expect(activity).toMatchObject({ start_day: start, end_day: finish, group_name: '전기' });
+  expect(created.activityControls.find((c) => c.activity_id === activity.id)?.wbs_id).toBe('drag-a');
+  expect(created.project.revision).toBe(snapshot.project.revision + 1);
+  const bar = pane.locator('[data-id="' + activity.id + '"] [data-mode="move"]');
+  await expect(bar).toBeVisible();
+  await bar.click();
+  const detail = page.getByRole('complementary', { name: 'Activity 상세' });
+  await expect(detail).toBeVisible();
+  await detail.getByRole('combobox', { name: 'WBS', exact: true }).selectOption('drag-b');
+  await detail.getByRole('button', { name: '분류 저장' }).click();
+  await expect.poll(async () => (await read()).activityControls.find((c) => c.activity_id === activity.id)?.wbs_id).toBe('drag-b');
+  const reassigned = await read();
+  expect(reassigned.activities.find((a) => a.id === activity.id)).toEqual(activity);
+  expect(reassigned.project.revision).toBe(created.project.revision + 1);
+  await page.reload();
+  await expect(page.locator('[data-id="' + activity.id + '"]')).toBeVisible();
+  expect((await read()).activityControls.find((c) => c.activity_id === activity.id)?.wbs_id).toBe('drag-b');
 });
