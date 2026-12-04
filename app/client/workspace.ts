@@ -330,6 +330,8 @@ export function createWorkspaceController(
     reorderWbs: (wbs_id, direction) => command({ op: 'wbs_reorder', wbs_id, direction }),
     reorderWbsActivity: (activity_id, direction) =>
       command({ op: 'wbs_activity_reorder', activity_id, direction }),
+    moveWbsActivity: (activity_id, target_activity_id) =>
+      command({ op: 'wbs_activity_reorder', activity_id, target_activity_id }),
     saveActivityControl: (patch) => command({ op: 'activity_control_save', patch }),
     saveDependency: (patch) => save('dependencies', [patch]),
     saveRecord: (table, patch) => save(table, [patch]),

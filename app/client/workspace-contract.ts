@@ -59,6 +59,7 @@ export type WorkspaceActions = {
   saveWbs(patch: WbsPatch): Promise<boolean>;
   reorderWbs(id: string, direction: -1 | 1): Promise<boolean>;
   reorderWbsActivity(id: string, direction: -1 | 1): Promise<boolean>;
+  moveWbsActivity(id: string, targetId: string): Promise<boolean>;
   saveActivityControl(patch: ActivityControlPatch): Promise<boolean>;
   saveDependency(patch: DependencyPatch): Promise<boolean>;
   saveRecord(table: RecordTable, patch: RecordPatch): Promise<boolean>;

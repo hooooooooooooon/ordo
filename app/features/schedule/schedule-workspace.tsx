@@ -177,6 +177,7 @@ export function ScheduleWorkspace({
           }
           onCreate={onCreate}
           onPatch={actions.updateActivities}
+          onMoveWbsActivity={actions.moveWbsActivity}
           onStatus={actions.report}
         />
         {selected && (

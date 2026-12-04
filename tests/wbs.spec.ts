@@ -349,8 +349,24 @@ test('WBS activity order is persisted and shared with the grouped Master Schedul
   await expect
     .poll(() => bars.evaluateAll((items) => items.map((el) => el.getAttribute('data-id'))))
     .toEqual([b, a]);
+  const source = page.locator('.gantt [data-reorder="' + b + '"]');
+  const target = page.locator('.gantt [data-reorder="' + a + '"]');
+  await expect(source).toBeVisible();
+  const from = await source.boundingBox();
+  const to = await target.boundingBox();
+  if (!from || !to) throw Error('WBS reorder handles missing');
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 6 });
+  await page.mouse.up();
+  await expect
+    .poll(() => bars.evaluateAll((items) => items.map((el) => el.getAttribute('data-id'))))
+    .toEqual([a, b]);
+  const dragged = await read();
+  expect(dragged.project.revision).toBe(after.project.revision + 1);
+  expect(dragged.activities).toEqual(after.activities);
   await page.reload();
   await nav.getByRole('button', { name: 'WBS', exact: true }).click();
-  await expect.poll(order).toEqual(['Order B기계', 'Order A건축']);
-  expect(await read()).toEqual(after);
+  await expect.poll(order).toEqual(['Order A건축', 'Order B기계']);
+  expect(await read()).toEqual(dragged);
 });

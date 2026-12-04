@@ -512,9 +512,17 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
     if (!Number.isSafeInteger(order) || order < 0) throw Error('Invalid WBS activity order');
     return order;
   }
-  function reorderWbsActivity(p: string, rev: number, raw: unknown, direction: unknown) {
+  function reorderWbsActivity(
+    p: string,
+    rev: number,
+    raw: unknown,
+    direction: unknown,
+    rawTarget: unknown,
+  ) {
     const id = nonempty(raw);
-    if (direction !== -1 && direction !== 1) throw Error('Invalid WBS activity direction');
+    const target = rawTarget === undefined ? undefined : nonempty(rawTarget);
+    if (target === undefined ? direction !== -1 && direction !== 1 : direction !== undefined)
+      throw Error('Invalid WBS activity move');
     return mutate(p, rev, () => {
       const controls = repo.activityControls(p);
       const current = controls.find((c) => c.activity_id === id);
@@ -522,30 +530,36 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       const siblings = controls
         .filter((c) => c.wbs_id === current.wbs_id)
         .sort((a, b) => a.wbs_sort_order - b.wbs_sort_order);
-      const index = siblings.findIndex((c) => c.activity_id === id);
-      const other = siblings[index + direction];
-      if (!other) throw Error('WBS activity move outside sibling range');
+      const from = siblings.findIndex((c) => c.activity_id === id);
+      const to =
+        target === undefined
+          ? from + Number(direction)
+          : siblings.findIndex((c) => c.activity_id === target);
+      if (to < 0 || to >= siblings.length || from === to)
+        throw Error('WBS activity move outside sibling range');
       const update = db.prepare(
         'UPDATE activity_controls SET wbs_sort_order=? WHERE project_id=? AND activity_id=?',
       );
-      // A free temporary slot avoids violating the unique group rank during a swap.
-      for (const [order, activity] of [
-        [nextWbsOrder(p, current.wbs_id), current.activity_id],
-        [current.wbs_sort_order, other.activity_id],
-        [other.wbs_sort_order, current.activity_id],
-      ] as const) {
+      const write = (activity: string, order: number) => {
         if (update.run(order, p, activity).changes !== 1)
           throw Error('WBS activity reorder failed');
-      }
-      for (const [before, order] of [
-        [current, other.wbs_sort_order],
-        [other, current.wbs_sort_order],
-      ] as const) {
+      };
+      // Free one rank, then shift only the intervening siblings into the vacant
+      // rank. Preserve sparse ranks, group membership and discipline ordering.
+      write(id, nextWbsOrder(p, current.wbs_id));
+      const step = to > from ? 1 : -1;
+      for (let i = from; i !== to; i += step) {
+        const before = siblings[i + step]!;
+        const order = siblings[i]!.wbs_sort_order;
+        write(before.activity_id, order);
         history(p, 'activity_controls', before.activity_id, before, {
           ...before,
           wbs_sort_order: order,
         });
       }
+      const order = siblings[to]!.wbs_sort_order;
+      write(id, order);
+      history(p, 'activity_controls', id, current, { ...current, wbs_sort_order: order });
     });
   }
   function saveActivityControl(p: string, rev: number, raw: unknown) {
@@ -1159,7 +1173,7 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       case 'wbs_reorder':
         return reorderWbs(p, rev, o.wbs_id, o.direction);
       case 'wbs_activity_reorder':
-        return reorderWbsActivity(p, rev, o.activity_id, o.direction);
+        return reorderWbsActivity(p, rev, o.activity_id, o.direction, o.target_activity_id);
       case 'wbs_save':
         return saveWbs(p, rev, o.patch);
       case 'activity_control_save':

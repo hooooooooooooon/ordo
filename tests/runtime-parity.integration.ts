@@ -173,7 +173,7 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
         project: restored.project.id,
         revision: restored.project.revision,
         activity_id: 'a',
-        direction: -1,
+        target_activity_id: 'b',
       }))!;
       assert.equal(reversed.activityControls.find((c) => c.activity_id === 'a')?.wbs_sort_order, 0);
       assert.deepEqual(reversed.activities, restored.activities);

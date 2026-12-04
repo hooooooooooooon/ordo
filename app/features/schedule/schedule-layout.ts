@@ -14,6 +14,7 @@ export type ScheduleRow = {
   activityCode?: string;
   depth?: number;
   editableGroup?: boolean;
+  wbsOrder?: boolean;
   createWbsId?: string | null;
 };
 export type ScheduleLayout = {
@@ -142,6 +143,7 @@ export function buildScheduleLayout(
             group: false,
             depth: depth + 1,
             editableGroup: false,
+            wbsOrder: true,
             activityCode: codes.get(a.id),
           });
           y += rowH;
@@ -170,6 +172,7 @@ export function buildScheduleLayout(
             group: false,
             depth: 1,
             editableGroup: false,
+            wbsOrder: true,
             activityCode: codes.get(a.id),
           });
           y += rowH;

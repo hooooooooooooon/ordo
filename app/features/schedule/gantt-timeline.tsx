@@ -23,6 +23,7 @@ type Props = {
   onToggle(group: string): void;
   onCreate(seed: ActivitySeed): void;
   onPatch(patches: ActivityPatch[]): Promise<boolean>;
+  onMoveWbsActivity(id: string, targetId: string): Promise<boolean>;
   onStatus(message: string): void;
 };
 export function GanttTimeline(props: Props) {
@@ -95,6 +96,7 @@ export function GanttTimeline(props: Props) {
           wbsId,
         }),
       activityPatch: (patches) => latest.current.onPatch(patches),
+      moveWbsActivity: (id, targetId) => latest.current.onMoveWbsActivity(id, targetId),
       onScroll: (x, y) => {
         props.scroll.current = { x, y };
       },

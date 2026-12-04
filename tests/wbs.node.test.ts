@@ -321,3 +321,77 @@ test('0012 migrates an existing 0011 file without resetting discipline or projec
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('target WBS move shifts intervening ranks once and rolls back partial writes', () => {
+  const store = openStore(':memory:');
+  try {
+    let p = store.command({ op: 'create', name: 'Target order' }) as Snapshot;
+    const command = (op: string, values: object) =>
+      store.command({
+        op,
+        project: p.project.id,
+        revision: p.project.revision,
+        ...values,
+      }) as Snapshot;
+    p = command('wbs_save', {
+      patch: { id: 'other', parent_id: null, code: '01', name: 'Other', sort_order: 0 },
+    });
+    p = command('save', {
+      table: 'activities',
+      patches: ['a', 'b', 'c', 'd', 'e'].map((id, i) => ({
+        id,
+        name: id,
+        group_name: i % 2 ? '건축' : '기계',
+        start_day: 10,
+        end_day: 12,
+        sort_order: i * 10,
+      })),
+    });
+    p = command('activity_control_save', {
+      patch: { activity_id: 'e', activity_code: 'E', wbs_id: 'other' },
+    });
+    const before = p;
+    const move = (activity_id: string, target_activity_id: string) =>
+      command('wbs_activity_reorder', { activity_id, target_activity_id });
+    const order = () =>
+      groupWbsActivities(p.activities, p.activityControls)
+        .get(null)!
+        .map((a) => a.id);
+    assert.deepEqual(order(), ['a', 'b', 'c', 'd']);
+    assert.throws(() => move('a', 'e'));
+    assert.throws(() => move('a', 'missing'));
+    assert.throws(() => move('a', 'a'));
+    assert.throws(() =>
+      command('wbs_activity_reorder', {
+        activity_id: 'a',
+        target_activity_id: 'd',
+        direction: 1,
+      }),
+    );
+    assert.throws(
+      () =>
+        command('wbs_activity_reorder', {
+          activity_id: 'a',
+          target_activity_id: 'd',
+          revision: p.project.revision - 1,
+        }),
+      Conflict,
+    );
+    store.db.exec(
+      "CREATE TRIGGER fail_target_order BEFORE UPDATE OF wbs_sort_order ON activity_controls WHEN OLD.activity_id='c' BEGIN SELECT RAISE(ABORT,'rollback target'); END",
+    );
+    assert.throws(() => move('a', 'd'), /rollback target/);
+    assert.deepEqual(store.snapshot(p.project.id), before);
+    store.db.exec('DROP TRIGGER fail_target_order');
+    p = move('a', 'd');
+    assert.deepEqual(order(), ['b', 'c', 'd', 'a']);
+    assert.equal(p.project.revision, before.project.revision + 1);
+    assert.deepEqual(p.activities, before.activities);
+    p = move('a', 'b');
+    assert.deepEqual(order(), ['a', 'b', 'c', 'd']);
+    assert.deepEqual(p.activityControls, before.activityControls);
+    assert.deepEqual(p.activities, before.activities);
+  } finally {
+    store.db.close();
+  }
+});

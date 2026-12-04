@@ -69,7 +69,7 @@ export function renderRowLabels(layout: ScheduleLayout, options: Options): SVGGE
           a.name.length > maxChars ? a.name.slice(0, maxChars - 1) + '…' : a.name,
         ),
       );
-      if (row.editableGroup !== false)
+      if (row.editableGroup !== false || row.wbsOrder)
         layer.append(
           rect(left - 24, y + 3, 20, rowH - 6, 'transparent', {
             class: 'reorder',

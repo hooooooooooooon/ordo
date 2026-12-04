@@ -25,6 +25,7 @@ type GestureOptions = {
   onSelect(id: string): void;
   newActivity(group: string, start: number, end: number, wbsId?: string | null): void;
   activityPatch(patches: ActivityPatch[]): Promise<boolean>;
+  moveWbsActivity(id: string, targetId: string): Promise<boolean>;
   onScroll(x: number, y: number): void;
 };
 export function bindGanttGestures(options: GestureOptions) {
@@ -42,6 +43,7 @@ export function bindGanttGestures(options: GestureOptions) {
     onSelect,
     newActivity,
     activityPatch,
+    moveWbsActivity,
     onScroll,
   } = options;
   const { all, origin, ppd, left, rowH, w, rows, x } = layout;
@@ -57,6 +59,7 @@ export function bindGanttGestures(options: GestureOptions) {
     a?: Activity;
     g: string;
     wbsId?: string | null;
+    wbsOrder?: boolean;
     rowY: number;
     startX: number;
     startY: number;
@@ -73,11 +76,26 @@ export function bindGanttGestures(options: GestureOptions) {
   let lastFrame = 0;
   const px = (e: PointerEvent) => e.clientX - pane.getBoundingClientRect().left + pane.scrollLeft;
   const py = (e: PointerEvent) => e.clientY - pane.getBoundingClientRect().top + pane.scrollTop;
+  function reorderTarget(t: Gesture) {
+    return rows.find(
+      (r) =>
+        r.a &&
+        r.g === t.g &&
+        r.a.id !== t.a?.id &&
+        t.rowY >= r.y &&
+        t.rowY < r.y + rowH,
+    );
+  }
   function drawPreview(t: Gesture) {
     t.node?.remove();
+    t.node = undefined;
     if (t.mode === 'reorder') {
-      const target = rows.find((r) => t.rowY >= r.y && t.rowY < r.y + rowH);
-      if (target) t.node = line(0, target.y, w, target.y, 'var(--chart-drop)');
+      const target = reorderTarget(t);
+      const source = rows.find((r) => r.a?.id === t.a?.id);
+      if (target && source) {
+        const y = target.y > source.y ? target.y + rowH : target.y;
+        t.node = line(left, y, w, y, 'var(--chart-drop)');
+      }
     } else if (t.preview) {
       if (t.a) {
         t.node = renderActivityShape({ ...t.a, ...t.preview }, t.rowY, x, showLabel, true);
@@ -115,6 +133,7 @@ export function bindGanttGestures(options: GestureOptions) {
       a,
       g: row.g,
       wbsId: row.createWbsId,
+      wbsOrder: row.wbsOrder,
       rowY: row.y,
       startX: px(e),
       startY: py(e),
@@ -215,10 +234,10 @@ export function bindGanttGestures(options: GestureOptions) {
     if (t.mode === 'create' && t.preview)
       newActivity(t.g, t.preview.start_day, t.preview.end_day, t.wbsId);
     else if (t.mode === 'reorder' && t.a) {
-      const target = rows.find(
-        (r) => r.a && r.g === t.g && t.rowY >= r.y && t.rowY < r.y + rowH,
-      )?.a;
-      if (target && target.id !== t.a.id) {
+      const target = reorderTarget(t)?.a;
+      if (target && t.wbsOrder) {
+        void moveWbsActivity(t.a.id, target.id);
+      } else if (target) {
         const ordered = activities.filter((a) => a.group_name === t.g);
         const from = ordered.findIndex((a) => a.id === t.a!.id),
           to = ordered.findIndex((a) => a.id === target.id);
