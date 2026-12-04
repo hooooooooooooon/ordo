@@ -12,10 +12,7 @@ export type ScheduleComparison = {
 
 type Inputs = Pick<Snapshot, 'baselines' | 'activeBaselineId' | 'activityProgress' | 'dataDate'>;
 
-export function scheduleComparison(
-  snapshot: Inputs,
-  result?: StatusedResult,
-): ScheduleComparison {
+export function scheduleComparison(snapshot: Inputs, result?: StatusedResult): ScheduleComparison {
   const active = snapshot.baselines.find((b) => b.id === snapshot.activeBaselineId);
   const baseline = new Map<string, ComparisonSpan>();
   if (active)
