@@ -49,3 +49,53 @@ test('saved forecast reopens frozen calculation after Data Date changes', async 
   await expect(page.getByText('Data Date: ' + fromDay(day + 1), { exact: true })).toBeVisible();
   expect((await read()).forecastRevisions).toEqual(saved.forecastRevisions);
 });
+
+test('explicit forecast apply changes plan once and preserves frozen revision', async ({
+  page,
+  request,
+}) => {
+  const response = await request.post('/api', {
+    data: { op: 'create', name: 'Apply UI', demo: true },
+  });
+  expect(response.ok()).toBeTruthy();
+  let current: Snapshot = await response.json();
+  const pid = current.project.id;
+  const day = current.activities[1]!.start_day + 2;
+  for (const command of [
+    { op: 'data_date', data_date: day },
+    { op: 'forecast_save', name: 'Apply candidate' },
+  ]) {
+    const r = await request.post('/api', {
+      data: { ...command, project: pid, revision: current.project.revision },
+    });
+    expect(r.ok()).toBeTruthy();
+    current = await r.json();
+  }
+  const before = current;
+  async function read(): Promise<Snapshot> {
+    const r = await request.get('/api?project=' + encodeURIComponent(pid));
+    expect(r.ok()).toBeTruthy();
+    return r.json();
+  }
+  await page.goto('/');
+  await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(pid);
+  const nav = page.getByRole('navigation', { name: '작업공간' });
+  await nav.getByRole('button', { name: 'Statused CPM', exact: true }).click();
+  await page.getByRole('button', { name: '재개방', exact: true }).click();
+  const apply = page.getByRole('button', { name: '계획 일정 적용', exact: true });
+  await expect(apply).toBeEnabled();
+  await apply.click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: '취소', exact: true }).click();
+  expect((await read()).project.revision).toBe(before.project.revision);
+  await apply.click();
+  await dialog.getByRole('button', { name: '적용 확인', exact: true }).click();
+  await expect.poll(async () => (await read()).forecastApplications?.length).toBe(1);
+  const saved = await read();
+  expect(saved.project.revision).toBe(before.project.revision + 1);
+  expect(saved.activities).not.toEqual(before.activities);
+  expect(saved.activityProgress).toEqual(before.activityProgress);
+  expect(saved.baselines).toEqual(before.baselines);
+  expect(saved.forecastRevisions).toEqual(before.forecastRevisions);
+  await expect(apply).toBeDisabled();
+});
