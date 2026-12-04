@@ -23,7 +23,7 @@ header -> context breadcrumb/title -> 32px toolbar -> flexible content -> 24~28p
 
 ## 3. Master Schedule
 
-핵심은 보고용 출력과 실시간 편집의 분리다. 기본 좌측 고정 Activity tree 폭 240~300px, splitter로 조정. 최소 정보: WBS/Activity code 선택 표시, 업무명, 펼침/접기; 시작/종료/기간/담당 등은 Activities 표 또는 상세 패널/선택 열로 제공. 기본 타임라인 3단 헤더(연/월/주 또는 일), 실제 Gregorian calendar 사용. 주요사항/설계일정 구획, 공종 group summary 및 WBS summary 의미 구분. 동일 row model과 rowHeight(28~32px), scrollTop 동기화. 헤더/좌측 열 sticky. 오른쪽 detail pane 300~360px, 접기 가능, 필요할 때만 열기. 바 안쪽 중앙 라벨, 좌우 꺾쇠 및 3개 조작 영역(이동/start/end), 마일스톤 diamond. zoom, 날짜 기준점, 스냅, today, fit, 필터, undo/redo. Pointer capture 안정성, 스크롤 중 좌표 보정, Escape/cancel, auto-scroll, 최소 기간, 키보드 대체, 실패 rollback. 드래그 중 in-memory preview, pointerup 1회 SQLite mutation. 실제 진행률/계산 일정/기준 일정은 별도 overlay로 설계, 아직 미구현. CPM 위반 및 critical은 별도 표시 옵션. 선후행 연결은 같은 row coordinate authority에서 계산.
+핵심은 보고용 출력과 실시간 편집의 분리다. 기본 좌측 고정 Activity tree 폭 240~300px, splitter로 조정. 최소 정보: WBS/Activity code 선택 표시, 업무명, 펼침/접기; 시작/종료/기간/담당 등은 Activities 표 또는 상세 패널/선택 열로 제공. 기본 타임라인 3단 헤더(연/월/주 또는 일), 실제 Gregorian calendar 사용. 주요사항/설계일정 구획, 공종 group summary 및 WBS summary 의미 구분. 동일 row model과 rowHeight(28~32px), scrollTop 동기화. 헤더/좌측 열 sticky. 오른쪽 detail pane 300~360px, 접기 가능, 필요할 때만 열기. 바 안쪽 중앙 라벨, 좌우 꺾쇠 및 3개 조작 영역(이동/start/end), 마일스톤 diamond. zoom, 날짜 기준점, 스냅, today, fit, 필터, undo/redo. Pointer capture 안정성, 스크롤 중 좌표 보정, Escape/cancel, auto-scroll, 최소 기간, 키보드 대체, 실패 rollback. 드래그 중 in-memory preview, pointerup 1회 SQLite mutation. 실제 진행률/계산 일정/기준 일정은 별도 overlay로 구현되어 있으며 독립 데이터 권위를 유지한다. CPM 위반 및 critical은 별도 표시 옵션. 선후행 연결은 같은 row coordinate authority에서 계산.
 
 ## 4. Checklist / Activities / WBS
 
@@ -31,7 +31,7 @@ Checklist: 공종 selector 또는 탭, section group, 검토항목, 값/단위, 
 
 ## 5. CPM / Calendar / Baseline
 
-CPM은 계산/저장 날짜와 위반의 차이를 명시하고 산정 기준(달력일/근무일/기준일)을 보여준다. 재계산은 preview -> 변경 목록 -> apply(1 revision transaction), 자동 덮어쓰기 없음. Calendar 편집은 근무요일/예외/공휴일, baseline은 이름 및 snapshot, 실제 진척은 계획과 분리. 현재 CPM 달력일 기본만 구현. WBS, Calendar, baseline은 후속.
+CPM은 계산/저장 날짜와 위반의 차이를 명시하고 산정 기준(달력일/근무일/기준일)을 보여준다. 재계산은 preview -> 변경 목록 -> apply(1 revision transaction), 자동 덮어쓰기 없음. Calendar 편집은 근무요일/예외/공휴일, baseline은 이름 및 snapshot, 실제 진척은 계획과 분리. 현재 WBS, Calendar, Baseline, Actual, Forecast, Target 및 제약조건 기반 CPM은 구현되어 있으며 상세 범위는 엔진 계약과 검증 기록을 따른다.
 
 ## 6. Library / 출력
 
@@ -40,3 +40,7 @@ Library는 표준/사용자/프로젝트 인스턴스 구분, version 및 출처
 ## 7. 상태 및 성능
 
 SQLite snapshot과 revision이 저장 권위. route loader/API는 요청 경계; React local state는 선택/필터/패널/preview 등. 서버 데이터 복제 store를 만들지 않는다. TanStack Table은 복잡한 컬럼/정렬/필터가 필요한 표부터 적용; TanStack Virtual은 실제 행 수/성능 확인 후 도입, Gantt row virtualization은 좌측/우측 단일 row model로 함께 도입. 일반 상태 변경이 SVG 전체를 재생성하거나 drag capture를 끊으면 안 된다. 저장 중 조작 보호, 다른 프로젝트 전환 시 history/selection reset. Offline은 인터넷 없는 runtime이며 build 산출물을 로컬 제공.
+
+## D12 구현 경계
+
+상세 패널은 선택과 편집 draft를 보존하면서 접고 펼칠 수 있다. 좁은 화면에서는 타임라인 위 overlay로 전환하여 기본 조작 폭을 유지한다. 드래그 중 가장자리 자동 스크롤과 고정 헤더/업무명 동기화를 구현했다. WBS의 접기/펼치기는 저장 일정과 독립하며 부모 변경은 새 형제 그룹의 마지막 순서로 배치한다. Planned 적용 이력은 현재 일정과 별개로 과거 변경 전후 날짜를 표시하며 정확한 Revision에서만 명시적 역적용을 제공한다. 500행 초기 측정은 가상화 결정의 기초 자료이며 대량 관계선, 다단계 WBS, 인쇄 및 실제 대상 기기 확인은 남아 있다.

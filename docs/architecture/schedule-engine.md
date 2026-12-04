@@ -70,6 +70,13 @@ Project Controls connects Data Date, actual progress editing, immutable baseline
 ## Outstanding contracts
 
 - Broader constrained network and target boundary witnesses, including mixed calendars, exact holiday boundaries, negative lag, milestones, actual violations and exclusion combinations. Review target-aware plan application guard and historical payload validation.
-- Planned application audit reader and audited reversal design; delayed Forecast reversal policy remains blocked. Frozen Calendar consumers, print, narrow viewport and performance verification.
-- Production SSR/offline parity, file-backed reopen and migration, large network performance, deadline boundary cases and infeasibility diagnostics.
+- Separate reversal-history reader and broader audit payload validation; delayed Forecast and Planned reversal remain blocked. Frozen Calendar consumers, print, narrow viewport and performance verification.
+- Broader production SSR/offline command coverage, old-schema upgrade fixtures, large network performance, deadline boundary cases and infeasibility diagnostics.
 - Extend the engine and apply policy only after these domain contracts are defined. Preserve calendar-day compatibility, existing undo and revisions, and the append-only migration sequence.
+
+## D12 planned audit consumption and reversal
+
+- The frozen Planned Application reader validates policy, source/applied Revision relationship, project ownership of inputs, applicable result rows and the exact before/after change set. Historical dates are consumed without recalculation under a different policy. Invalid or unsupported records are rejected.
+- Migration 0011 stores independent planned_reversals with one reversal per application, same-project and applied-Revision checks, and immutable updates. The exact-head-planned-reversal-v1 policy permits restoration only at the original applied project Revision, with matching endpoints and no started work changes. Restored calculation inputs must match the original frozen inputs. Server-side confirmation and Revision checks are mandatory; writes and new audit commit atomically. Generic Undo/Redo remains independent. Original application, Baseline, Actual and Forecast records are preserved.
+- Restoration intentionally restores the historical plan, including pre-existing violations if any; it is not a new feasibility-certified application. Later project changes and repeat reversal are rejected. Delayed Forecast/Planned reversal is prohibited pending a separately validated conflict policy.
+- Mixed working calendars, exceptions, signed FS/SS/FF/SF lag, milestone MS/MF, excluded relationships, conflicting finish constraints and before/equal/after contractual target have a combined native witness. The existing policy identifiers and natural placement authority are unchanged.

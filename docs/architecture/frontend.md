@@ -74,3 +74,9 @@ README = run/overview; AGENTS = mandatory short contracts; docs/architecture and
 ## D11 increment
 
 Project Controls adds target-finish editing; CPM and Statused CPM display separate natural and target Float and detailed boundary witnesses. Frozen-calendar comparison logic lives in pure core, not in the table. Constrained Planned Apply sends only the explicit operation/confirmation and project Revision, while the server recalculates placement and records an immutable audit. WBS sibling move uses a distinct mutation; UI derives eligible parents and sibling buttons from the current snapshot. Preserve the existing React/Radix/Tailwind ownership and avoid introducing an independent client schedule authority.
+
+## D12 increment
+
+React retains the selected Activity and unsaved detail draft while the detail panel is collapsed. On narrow viewports the detail panel overlays the timeline rather than consuming its width. SVG gesture ownership remains with the existing adapter: a single captured pointer uses requestAnimationFrame edge scrolling, current scroll offsets and frozen layer synchronization. Escape, pointer cancellation and disposal release capture and stop scrolling. WBS collapse is local view state; reparenting selects the end of the new sibling list. No schedule mutation follows from view changes.
+
+The CPM workspace consumes frozen Planned Application evidence through the core reader, and a separate explicit reversal operation is revision-checked by the server. The compiled SSR API now accepts planned_reverse and checks local Host; compiled SSR and standalone offline execute the same Planned commands against a temporary file-backed SQLite database. CI runs a separate post-build runtime witness. A build alone does not establish runtime parity. The initial 500-Activity Chromium measurement does not justify virtualization without further representative workloads.
