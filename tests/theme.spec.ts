@@ -26,6 +26,11 @@ test('system theme, explicit preference, header controls and SVG remain readable
   await expect(root).toHaveCSS('color-scheme', 'light');
   await page.getByRole('button', { name: '화면 테마: 라이트' }).click();
   await expect(root).toHaveCSS('color-scheme', 'dark');
+  await page.emulateMedia({ media: 'print', colorScheme: 'dark' });
+  await expect(root).toHaveCSS('color-scheme', 'light');
+  await expect(page.locator('.gantt svg > rect').first()).toHaveCSS('fill', 'rgb(255, 255, 255)');
+  await page.emulateMedia({ media: 'screen' });
+  await expect(root).toHaveCSS('color-scheme', 'dark');
   await page.getByRole('button', { name: '화면 테마: 다크' }).click();
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(root).toHaveCSS('color-scheme', 'light');

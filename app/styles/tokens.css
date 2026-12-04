@@ -54,58 +54,10 @@
   --chart-critical: #b42318;
 }
 
-:root.dark,
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --page: #161b20;
-  --text: #e1e7ed;
-  --line: #39434d;
-  --muted-text: #aab7c3;
-  --brand-accent: #91c6da;
-  --on-accent: #122c36;
-  --surface: #20272e;
-  --control: #2a343d;
-  --control-line: #657480;
-  --hover: #35434e;
-  --active: #304b59;
-  --active-text: #c1e8f5;
-  --active-line: #759fae;
-  --danger: #ffaaa3;
-  --top: #10161b;
-  --top-text: #edf4f8;
-  --top-muted: #b6c7d3;
-  --nav: #242d35;
-  --nav-active: #334b58;
-  --subsurface: #252f38;
-  --status-bg: #242e36;
-  --status-text: #b8c4ce;
-  --error: #ffb1a9;
-  --error-bg: #482a2a;
-  --focus: #ffc274;
-  --table-head: #2c3740;
-  --group-table: #2e3b45;
-  --chart-text: #dce6ed;
-  --chart-header: #29333c;
-  --chart-group: #29343d;
-  --chart-permit: #34404d;
-  --chart-selected: #314b58;
-  --chart-divider: #657480;
-  --chart-label-bg: #303d47;
-  --chart-today: #ff9a73;
-  --chart-preview: #805217;
-  --chart-permit-bar: #496278;
-  --chart-done: #3e6e48;
-  --chart-bar: #38677c;
-  --chart-bar-text: #fff;
-  --chart-summary: #96adbd;
-  --chart-reorder: #aab7c3;
-  --chart-drop: #ffc274;
-  --chart-dependency: #a5c3d4;
-  --chart-critical: #ffb1a9;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']):not([data-theme='dark']) {
+/* The shared first-paint bootstrap resolves system and explicit themes. */
+@media screen {
+  :root.dark,
+  :root[data-theme='dark'] {
     color-scheme: dark;
     --page: #161b20;
     --text: #e1e7ed;

@@ -3,10 +3,12 @@
 ## Current design and decisions
 
 - [Frontend architecture and code conventions](architecture/frontend.md)
+- [Schedule engine and persistence contract](architecture/schedule-engine.md)
 - [Design system](design/design-system.md)
 - [UX/UI workspaces](design/workspaces.md)
 - [Roadmap and acceptance gates](roadmap.md)
 - [ADR 0001: UI architecture](adr/0001-ui-architecture.md)
+- [D05 continuous verification](verification/2026-12-04-d05-continuous.md)
 - [D04-01A component increment](verification/D04-01A.md)
 - [D04-02B component increment](verification/D04-02B.md)
 - [D04-02C project and record components](verification/D04-02C.md)

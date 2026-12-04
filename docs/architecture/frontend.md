@@ -1,6 +1,6 @@
 # ORDO 프런트엔드 및 코드 아키텍처
 
-상태: 목표 설계. 현재 React shell + imperative workspace에서 단계적으로 전환한다.
+상태: D05 기준 주요 workspace는 React 소유이며 SVG 간트는 별도 imperative adapter로 유지한다. 아래 구조에는 이후 구현할 목표도 포함된다.
 
 ## 1. 기술 결정
 
@@ -36,7 +36,7 @@ app/
   server/                   # store, schema, repository, services, validators
   lib/                      # cn, http, theme (generic only)
   styles/                   # app.css, tokens.css, print.css
-  client/                   # temporary legacy bridge, remove after parity
+  client/                   # workspace controller, API client, shared theme
 library/standard/           # versioned knowledge definitions
 migrations/                 # immutable SQL
 public/                     # local assets
@@ -53,7 +53,7 @@ Existing /api operation contract remains during migration. Root layout owns reso
 
 ## 4. Offline compatibility
 
-Current scripts/offline.ts strips TypeScript and serves shared imperative JS; cannot directly serve React TSX, bare imports, or Tailwind source. Before first React feature replaces legacy, establish one compiled client entry and CSS from normal build (or dedicated Vite build), served locally by offline HTTP; prefer normal production build/start as canonical offline path after parity. Retain START-OFFLINE.cmd behavior or document migration with equivalent local launcher; no CDN/external assets or network at runtime. Verify React Router production route + standalone/offline behavior against same DB file, Host/Origin safeguards, revisions. Do not remove legacy until both supported paths have parity.
+The standalone Vite entry compiles React TSX and Tailwind CSS into build/offline; scripts/offline.ts serves the built assets and local API. The shared theme bootstrap is injected into the offline HTML. Prefer normal production build/start as canonical offline path after parity. Retain START-OFFLINE.cmd behavior or document migration with equivalent local launcher; no CDN/external assets or network at runtime. Verify React Router production route + standalone/offline behavior against same DB file, Host/Origin safeguards, revisions. Do not remove legacy until both supported paths have parity.
 
 ## 5. Coding conventions
 
