@@ -12,6 +12,7 @@ import type { ActivitySeed } from './activity-create-dialog.tsx';
 type Props = {
   snapshot: Snapshot;
   forecast?: StatusedResult;
+  forecastDate?: number;
   view: ScheduleView;
   selected: string;
   collapsed: ReadonlySet<string>;
@@ -30,13 +31,13 @@ export function GanttTimeline(props: Props) {
   useLayoutEffect(() => {
     latest.current = props;
   });
-  const { snapshot, forecast, view, selected, collapsed, resetKey } = props;
+  const { snapshot, forecast, forecastDate, view, selected, collapsed, resetKey } = props;
   useLayoutEffect(() => {
     const pane = host.current;
     if (!pane) return;
     const { activities, dependencies, wbs, activityControls } = snapshot;
     const currentDay = today();
-    const comparison = scheduleComparison(snapshot, forecast);
+    const comparison = scheduleComparison(snapshot, forecast, forecastDate);
     const layout = buildScheduleLayout(activities, {
       ...view,
       collapsed,
@@ -96,6 +97,6 @@ export function GanttTimeline(props: Props) {
       cleanup();
       pane.replaceChildren();
     };
-  }, [snapshot, forecast, view, selected, collapsed, resetKey, props.scroll]);
+  }, [snapshot, forecast, forecastDate, view, selected, collapsed, resetKey, props.scroll]);
   return <div className="gantt" ref={host} />;
 }

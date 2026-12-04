@@ -99,3 +99,48 @@ test('explicit forecast apply changes plan once and preserves frozen revision', 
   expect(saved.forecastRevisions).toEqual(before.forecastRevisions);
   await expect(apply).toBeDisabled();
 });
+
+test('Master Schedule displays saved Forecast dates independently from current Data Date', async ({
+  page,
+  request,
+}) => {
+  const created = await request.post('/api', {
+    data: { op: 'create', name: 'Saved comparison', demo: true },
+  });
+  expect(created.ok()).toBeTruthy();
+  let snapshot: Snapshot = await created.json();
+  const pid = snapshot.project.id;
+  const day = snapshot.activities[1]!.start_day;
+  for (const command of [
+    { op: 'data_date', data_date: day },
+    { op: 'forecast_save', name: 'Frozen comparison' },
+    { op: 'data_date', data_date: day + 7 },
+  ]) {
+    const r = await request.post('/api', {
+      data: { ...command, project: pid, revision: snapshot.project.revision },
+    });
+    expect(r.ok()).toBeTruthy();
+    snapshot = await r.json();
+  }
+  const record = snapshot.forecastRevisions![0]!;
+  await page.goto('/');
+  await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(pid);
+  await page.getByRole('navigation', { name: '작업공간' }).getByRole('button', {
+    name: 'Master Schedule',
+    exact: true,
+  }).click();
+  await page.getByRole('checkbox', { name: '잔여 Forecast' }).check();
+  await page.getByRole('combobox', { name: 'Forecast 비교 기준' }).selectOption(record.id);
+  const legend = page.getByLabel('일정 비교 범례');
+  await expect(legend).toContainText('저장 잔여 Forecast: Frozen comparison');
+  await expect(legend).toContainText('저장 Data Date: ' + fromDay(day));
+  await expect(legend).toContainText('Data Date: ' + fromDay(day + 7));
+  await expect(page.locator('[data-comparison="forecast-date"]')).toHaveCount(1);
+  await expect(page.locator('[data-comparison="forecast"]').first()).toBeAttached();
+  await page.getByRole('combobox', { name: 'Forecast 비교 기준' }).selectOption('');
+  await expect(legend).toContainText('현재 잔여 Forecast');
+  await expect(page.locator('[data-comparison="forecast-date"]')).toHaveCount(0);
+  const after = await request.get('/api?project=' + encodeURIComponent(pid));
+  expect(after.ok()).toBeTruthy();
+  expect(await after.json()).toEqual(snapshot);
+});

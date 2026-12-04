@@ -8,11 +8,16 @@ export type ScheduleComparison = {
   actual: ReadonlyMap<string, ComparisonSpan>;
   dataDate: number | null;
   forecast?: ReadonlyMap<string, ComparisonSpan>;
+  forecastDate?: number;
 };
 
 type Inputs = Pick<Snapshot, 'baselines' | 'activeBaselineId' | 'activityProgress' | 'dataDate'>;
 
-export function scheduleComparison(snapshot: Inputs, result?: StatusedResult): ScheduleComparison {
+export function scheduleComparison(
+  snapshot: Inputs,
+  result?: StatusedResult,
+  forecastDate?: number,
+): ScheduleComparison {
   const active = snapshot.baselines.find((b) => b.id === snapshot.activeBaselineId);
   const baseline = new Map<string, ComparisonSpan>();
   if (active)
@@ -34,5 +39,5 @@ export function scheduleComparison(snapshot: Inputs, result?: StatusedResult): S
     for (const row of result.rows)
       if (row.remainingStart !== null && row.remainingFinish !== null)
         forecast.set(row.id, { start: row.remainingStart, end: row.remainingFinish });
-  return { baseline, actual, forecast, dataDate: snapshot.dataDate };
+  return { baseline, actual, forecast, dataDate: snapshot.dataDate, forecastDate };
 }

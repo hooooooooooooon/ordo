@@ -75,6 +75,11 @@ export function buildScheduleLayout(
     earliest = Math.min(earliest, dataDate);
     latest = Math.max(latest, dataDate);
   }
+  const forecastDate = options.comparison?.forecastDate;
+  if (forecastDate !== undefined) {
+    earliest = Math.min(earliest, forecastDate);
+    latest = Math.max(latest, forecastDate);
+  }
   const origin = originOverride ?? monday(earliest) - 7;
   const end = Math.max(latest + 35, origin + 140, today + 42);
   const ppd = { day: 30, week: 12, month: 4 }[scale] * zoom;

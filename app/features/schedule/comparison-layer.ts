@@ -46,5 +46,25 @@ export function renderComparisonLayer(layout: ScheduleLayout, comparison: Schedu
       }),
     );
   }
+  if (
+    comparison.forecastDate !== undefined &&
+    comparison.forecastDate !== comparison.dataDate &&
+    comparison.forecastDate >= origin &&
+    comparison.forecastDate <= end
+  ) {
+    const dateX = x(comparison.forecastDate);
+    layer.append(
+      svg('line', {
+        x1: dateX,
+        y1: header,
+        x2: dateX,
+        y2: height,
+        stroke: 'var(--chart-forecast)',
+        'stroke-width': 2,
+        'stroke-dasharray': '5 3',
+        'data-comparison': 'forecast-date',
+      }),
+    );
+  }
   return layer;
 }

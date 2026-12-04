@@ -1,3 +1,4 @@
+import type { ForecastRevision } from '../../core/forecast-revision.ts';
 import type { Snap, Scale } from '../../core/timeline.ts';
 import { Toolbar } from '../../components/layout/toolbar.tsx';
 import { Button } from '../../components/ui/button.tsx';
@@ -17,12 +18,14 @@ export type ScheduleView = {
   showDependencies: boolean;
   showCritical: boolean;
   showForecast?: boolean;
+  forecastRevisionId?: string;
   originOverride?: number;
   labelWidth?: number;
   groupBy?: 'discipline' | 'wbs';
 };
 type Props = {
   view: ScheduleView;
+  forecastRevisions: readonly ForecastRevision[];
   busy: boolean;
   canUndo: boolean;
   canRedo: boolean;
@@ -34,6 +37,7 @@ type Props = {
 };
 export function ScheduleToolbar({
   view,
+  forecastRevisions,
   busy,
   canUndo,
   canRedo,
@@ -146,6 +150,21 @@ export function ScheduleToolbar({
         disabled={busy}
         onChange={(e) => onChange({ showForecast: e.target.checked })}
       />
+      {view.showForecast && (
+        <Select
+          aria-label="Forecast 비교 기준"
+          disabled={busy}
+          value={view.forecastRevisionId ?? ''}
+          options={[
+            { value: '', label: '현재 계산' },
+            ...forecastRevisions.map((record) => ({
+              value: record.id,
+              label: record.name + ' · r' + record.source_revision,
+            })),
+          ]}
+          onChange={(e) => onChange({ forecastRevisionId: e.target.value || undefined })}
+        />
+      )}
       <Checkbox
         label="CPM 주공정"
         checked={view.showCritical}
