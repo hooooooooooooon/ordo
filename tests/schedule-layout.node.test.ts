@@ -18,3 +18,13 @@ test('schedule row and coordinate model preserves group order, filters and summa
   assert.equal(collapsed.rows.find(r=>r.g==='건축')?.items?.[0]?.id,'a');
   assert.equal(buildScheduleLayout(data,{...defaults,summary:true}).rows.length,groups.length);
 });
+
+test('adjustable frozen label width preserves the day scale and clamps bounds',()=>{
+  const data=[activity('a','건축',90,120)];
+  for(const [requested,expected] of [[100,180],[320,320],[900,440],[NaN,274]]){
+    const layout=buildScheduleLayout(data,{...defaults,labelWidth:requested});
+    assert.equal(layout.left,expected);
+    assert.equal(layout.x(layout.origin),expected);
+    assert.equal(layout.x(layout.origin+7)-layout.x(layout.origin),84);
+  }
+});

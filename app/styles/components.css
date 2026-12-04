@@ -1,4 +1,4 @@
-/* Shared React primitives. Legacy rules remain in client/style.css. */
+/* Shared React components and workspace-specific styles. */
 .react-workspace { flex: 1; min-height: 0; min-width: 0; overflow: auto; }
 .ui-button, .ui-input, .ui-select { min-height: var(--control-height); border-radius: var(--radius); }
 .ui-button.ghost { background: transparent; border-color: transparent; }
@@ -34,3 +34,8 @@
 .ui-detail-separator { border-top:1px solid var(--border); margin:12px 0; }
 .detail .ui-checkbox { display:flex; }
 .detail .links .ui-checkbox { white-space:normal; }
+
+.ui-resizable-handle { flex: 0 0 6px; cursor: col-resize; touch-action: none; background: var(--subsurface); border-inline: 1px solid var(--border); }
+.ui-resizable-handle:hover, .ui-resizable-handle[data-active='true'] { background: var(--selection); }
+.ui-resizable-handle:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+@media print { .ui-resizable-handle { display: none; } }

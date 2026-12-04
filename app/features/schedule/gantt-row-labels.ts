@@ -20,7 +20,9 @@ export function renderRowLabels(layout:ScheduleLayout,options:Options):SVGGEleme
     }else if(row.a){
       const a=row.a;
       label.onclick=()=>onSelect(a.id);
-      layer.append(label,text(20,y+19,a.name.length>19?a.name.slice(0,19)+'…':a.name),rect(left-24,y+3,20,rowH-6,'transparent',{class:'reorder','data-reorder':a.id}),text(left-13,y+19,'≡',{'text-anchor':'middle',fill:'var(--chart-reorder)'}));
+      const maxChars=Math.max(1,Math.floor((left-54)/12));
+      label.append(svg('title',{},a.name));
+      layer.append(label,text(20,y+19,a.name.length>maxChars?a.name.slice(0,maxChars-1)+'…':a.name),rect(left-24,y+3,20,rowH-6,'transparent',{class:'reorder','data-reorder':a.id}),text(left-13,y+19,'≡',{'text-anchor':'middle',fill:'var(--chart-reorder)'}));
     }
   }
   layer.append(line(left,header,left,height,'var(--chart-divider)'));
