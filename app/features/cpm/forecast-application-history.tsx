@@ -39,9 +39,7 @@ export function ForecastApplicationHistory({
     return saved ? readForecastApplication(record, saved, snapshot.project.id) : null;
   }
   const detail = current ? read(current) : null;
-  const frozenNames = new Map(
-    detail?.ok ? detail.names.map((a) => [a.id, a.name]) : [],
-  );
+  const frozenNames = new Map(detail?.ok ? detail.names.map((a) => [a.id, a.name]) : []);
   const reversal = current ? reversals.get(current.id) : undefined;
   const saved = current ? forecasts.get(current.forecast_id) : undefined;
   const reversedDetail =
