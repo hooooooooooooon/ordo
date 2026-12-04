@@ -54,6 +54,6 @@ export function CalendarWorkspace({snapshot,busy,actions}:Props){
       {snapshot.activities.map(a=><tr key={a.id}><td>{a.group_name} / {a.name}</td><td><Select aria-label={a.name+' Calendar'} disabled={busy} value={assignments.get(a.id)??''} options={[{value:'',label:'프로젝트 기본'},...options]} onChange={e=>void actions.setActivityCalendar(a.id,e.target.value||null)}/></td></tr>)}
     </DataTable>
     {remove&&<ConfirmDialog title="Calendar 삭제" description={remove.name+' (기본 또는 Activity에서 사용 중이면 삭제할 수 없습니다.)'} onClose={()=>setRemove(null)} onConfirm={()=>actions.saveCalendar({id:remove.id,deleted:true})}/>}
-    {pendingDefault!==undefined&&<ConfirmDialog title="프로젝트 기본 Calendar 변경" description="기존 저장 일정은 유지하고 이후 CPM 계산에 적용합니다." onClose={()=>setPendingDefault(undefined)} onConfirm={()=>actions.setDefaultCalendar(pendingDefault)}/>}
+    {pendingDefault!==undefined&&<ConfirmDialog confirmLabel="확인" destructive={false} title="프로젝트 기본 Calendar 변경" description="기존 저장 일정은 유지하고 이후 CPM 계산에 적용합니다." onClose={()=>setPendingDefault(undefined)} onConfirm={()=>actions.setDefaultCalendar(pendingDefault)}/>}
   </section>;
 }

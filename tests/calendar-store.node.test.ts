@@ -20,7 +20,7 @@ test('calendar storage, revision, project isolation, duplication and file reopen
     const cal=p.calendars[0]!;
     p=update('calendar_default',{calendar_id:cal.id});
     p=update('activity_calendar',{patch:{activity_id:p.activities[1]!.id,calendar_id:cal.id}});
-    assert.deepEqual(p.activities,original);
+    assert.deepEqual(p.activities.map(a=>({...a})),original);
     assert.ok(analyzeProjectCpm(p).rows.length);
     assert.throws(()=>update('calendar_save',{patch:{id:cal.id,deleted:true}}));
     assert.throws(()=>store.command({op:'calendar_default',project:other.project.id,revision:other.project.revision,calendar_id:cal.id}));
@@ -34,7 +34,7 @@ test('calendar storage, revision, project isolation, duplication and file reopen
     store=openStore(path);
     const restored=store.snapshot(p.project.id);
     assert.equal(restored.defaultCalendarId,cal.id);
-    assert.deepEqual(restored.activities,original);
+    assert.deepEqual(restored.activities.map(a=>({...a})),original);
     assert.deepEqual(restored.calendarExceptions,p.calendarExceptions);
   }finally{store.db.close();rmSync(dir,{recursive:true,force:true});}
 });

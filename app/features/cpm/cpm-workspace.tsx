@@ -35,7 +35,7 @@ export function CpmWorkspace({ snapshot, busy, onSave, onApply }: Props) {
       </DataTable>
       {applyError&&<p role="alert" className="ui-validation">{applyError}</p>}
       {analysis.result && <CpmResults result={analysis.result} names={names} />}
-      {confirmation&&<ConfirmDialog title="계산 일정 적용" description={confirmation.patches.length+'개 업무의 착수·종료일을 하나의 Revision으로 변경합니다. 실행 취소가 가능합니다.'} onClose={()=>setConfirmation(null)} onConfirm={async()=>{if(snapshot.project.revision!==confirmation.revision||busy){setApplyError('계산 이후 일정이 변경되었습니다. 다시 계산 결과를 확인하세요.');setConfirmation(null);return false;}return onApply(confirmation.patches);}}/>}
+      {confirmation&&<ConfirmDialog confirmLabel="확인" destructive={false} title="계산 일정 적용" description={confirmation.patches.length+'개 업무의 착수·종료일을 하나의 Revision으로 변경합니다. 실행 취소가 가능합니다.'} onClose={()=>setConfirmation(null)} onConfirm={async()=>{if(snapshot.project.revision!==confirmation.revision||busy){setApplyError('계산 이후 일정이 변경되었습니다. 다시 계산 결과를 확인하세요.');setConfirmation(null);return false;}return onApply(confirmation.patches);}}/>}
     </section>
   );
 }

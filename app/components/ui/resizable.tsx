@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 type Props = {
   label: string;
@@ -12,7 +12,7 @@ type Props = {
 export function ResizableHandle({ label, value, min, max, direction = 1, onChange }: Props) {
   const drag = useRef<{ id: number; x: number; initial: number } | null>(null);
   const [active, setActive] = useState(false);
-  const bounded = (n: number) => Math.round(Math.max(min, Math.min(max, n)));
+  const bounded = useCallback((n: number) => Math.round(Math.max(min, Math.min(max, n))), [min,max]);
   useEffect(() => {
     if (!active) return;
     const cancel = (event: KeyboardEvent) => {
@@ -25,7 +25,7 @@ export function ResizableHandle({ label, value, min, max, direction = 1, onChang
     };
     window.addEventListener('keydown', cancel);
     return () => window.removeEventListener('keydown', cancel);
-  }, [active, min, max, onChange]);
+  }, [active, bounded, onChange]);
   return (
     <div
       role="separator"
