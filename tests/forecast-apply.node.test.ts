@@ -80,7 +80,7 @@ test('apply changes only unstarted plan endpoints and records a separate immutab
     assert.deepEqual(p.baselines, before.baselines);
     assert.deepEqual(p.forecastRevisions, before.forecastRevisions);
     for (const a of p.activities) {
-      const expected: (typeof plan.patches)[number] | undefined = plan.patches.find(
+      const expected: { start_day: number; end_day: number } | undefined = plan.patches.find(
         (patch) => patch.id === a.id,
       );
       const old = before.activities.find((item) => item.id === a.id)!;
