@@ -134,3 +134,52 @@ test('changed inputs and conflicting dates cannot be applied', () => {
     store.db.close();
   }
 });
+
+test('forecast reversal restores exact previous plan and preserves all immutable records', () => {
+  const store = openStore(':memory:');
+  try {
+    let p = store.command({ op: 'create', name: 'Reversal', demo: true }) as Snapshot;
+    const command = (op: string, values: object = {}) =>
+      store.command({ op, project: p.project.id, revision: p.project.revision, ...values }) as Snapshot;
+    p = command('data_date', { data_date: p.activities[1]!.start_day + 2 });
+    p = command('baseline_create', { name: 'Original' });
+    p = command('forecast_save', { name: 'Candidate' });
+    const original = p;
+    p = command('forecast_apply', { forecast_id: p.forecastRevisions![0]!.id, confirmed: true });
+    const application = p.forecastApplications![0]!;
+    const applied = p;
+    const reverse = { application_id: application.id, confirmed: true };
+    assert.throws(() => command('forecast_reverse', { ...reverse, confirmed: false }));
+    assert.throws(
+      () => command('forecast_reverse', { ...reverse, revision: p.project.revision - 1 }),
+      Conflict,
+    );
+    store.db.exec(
+      "CREATE TRIGGER fail_reversal BEFORE INSERT ON forecast_reversals BEGIN SELECT RAISE(ABORT,'rollback reversal'); END",
+    );
+    assert.throws(() => command('forecast_reverse', reverse), /rollback reversal/);
+    assert.deepEqual(store.snapshot(p.project.id), applied);
+    store.db.exec('DROP TRIGGER fail_reversal');
+    p = command('forecast_reverse', reverse);
+    assert.equal(p.project.revision, applied.project.revision + 1);
+    assert.deepEqual(p.activities, original.activities);
+    assert.deepEqual(p.activityProgress, original.activityProgress);
+    assert.deepEqual(p.baselines, original.baselines);
+    assert.deepEqual(p.forecastRevisions, original.forecastRevisions);
+    assert.deepEqual(p.forecastApplications, applied.forecastApplications);
+    assert.equal(p.forecastReversals?.[0]?.application_id, application.id);
+    assert.throws(() => command('forecast_reverse', reverse), /already reversed/);
+    assert.throws(() =>
+      store.db.prepare('UPDATE forecast_reversals SET payload_json=? WHERE id=?').run('{}', p.forecastReversals![0]!.id),
+    );
+    p = command('forecast_apply', { forecast_id: p.forecastRevisions![0]!.id, confirmed: true });
+    const second = p.forecastApplications![0]!;
+    p = command('rename', { name: 'Later edit' });
+    assert.throws(() =>
+      command('forecast_reverse', { application_id: second.id, confirmed: true }),
+    /latest project revision/);
+    assert.deepEqual(store.snapshot(p.project.id), p);
+  } finally {
+    store.db.close();
+  }
+});

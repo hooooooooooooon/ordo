@@ -63,6 +63,7 @@ export function AppShell() {
       controller.current?.saveConstraints(activity, constraints) ?? Promise.resolve(false),
     saveForecast: (name) => controller.current?.saveForecast(name) ?? Promise.resolve(false),
     applyForecast: (id) => controller.current?.applyForecast(id) ?? Promise.resolve(false),
+    reverseForecast: (id) => controller.current?.reverseForecast(id) ?? Promise.resolve(false),
     createBaseline: (name) => controller.current?.createBaseline(name) ?? Promise.resolve(false),
     selectBaseline: (id) => controller.current?.selectBaseline(id) ?? Promise.resolve(false),
     saveCalendar: (patch) => controller.current?.saveCalendar(patch) ?? Promise.resolve(false),
@@ -178,6 +179,7 @@ export function AppShell() {
               busy={state.busy}
               onSave={actions.saveForecast}
               onApply={actions.applyForecast}
+              onReverse={actions.reverseForecast}
             />
           )}
           {cpm && state.snapshot && (

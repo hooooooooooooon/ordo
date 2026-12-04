@@ -20,6 +20,7 @@ const input = z
       'constraints_save',
       'forecast_save',
       'forecast_apply',
+      'forecast_reverse',
       'baseline_create',
       'baseline_select',
       'calendar_save',

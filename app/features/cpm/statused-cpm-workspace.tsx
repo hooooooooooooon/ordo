@@ -7,6 +7,7 @@ import { WorkspaceHeading } from '../../components/layout/workspace-heading.tsx'
 import { ConstraintDiagnostics } from './constraint-diagnostics.tsx';
 import { ForecastRevisions } from './forecast-revisions.tsx';
 import { ForecastApplyPanel } from './forecast-apply-panel.tsx';
+import { ForecastApplicationHistory } from './forecast-application-history.tsx';
 
 const columns = [
   'Activity',
@@ -31,9 +32,10 @@ type Props = {
   busy: boolean;
   onSave(name: string): Promise<boolean>;
   onApply(id: string): Promise<boolean>;
+  onReverse(id: string): Promise<boolean>;
 };
 
-export function StatusedCpmWorkspace({ snapshot, busy, onSave, onApply }: Props) {
+export function StatusedCpmWorkspace({ snapshot, busy, onSave, onApply, onReverse }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = snapshot.forecastRevisions?.find((record) => record.id === selectedId);
   const saved = useMemo(() => (selected ? forecastPayload(selected) : null), [selected]);
@@ -75,6 +77,7 @@ export function StatusedCpmWorkspace({ snapshot, busy, onSave, onApply }: Props)
           onApply={onApply}
         />
       )}
+      <ForecastApplicationHistory snapshot={snapshot} busy={busy} onReverse={onReverse} />
       {result.calculationPossible && (
         <>
           <div className="ui-section-heading">
