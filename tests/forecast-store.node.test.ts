@@ -4,7 +4,11 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openStore, Conflict } from '../app/server/store.ts';
-import { captureForecast, forecastIsCurrent, forecastPayload } from '../app/core/forecast-revision.ts';
+import {
+  captureForecast,
+  forecastIsCurrent,
+  forecastPayload,
+} from '../app/core/forecast-revision.ts';
 import type { Snapshot } from '../app/core/model.ts';
 
 test('forecast revisions preserve calculation inputs and results without changing the plan', () => {
