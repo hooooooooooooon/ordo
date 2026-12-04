@@ -36,8 +36,15 @@ function textCell(ref: string, text: string, style = 0) {
   // Inline strings are never executable formulas. Escape Excel's own literal
   // escape marker as well as XML characters in user-authored text.
   const value = xml(text.replace(/_x[0-9a-fA-F]{4}_/g, (match) => '_x005F_' + match.slice(1)));
-  return '<c r="' + ref + '" s="' + style + '" t="inlineStr"><is><t xml:space="preserve">' +
-    value + '</t></is></c>';
+  return (
+    '<c r="' +
+    ref +
+    '" s="' +
+    style +
+    '" t="inlineStr"><is><t xml:space="preserve">' +
+    value +
+    '</t></is></c>'
+  );
 }
 
 function numericCell(ref: string, value: number, style = 0) {
@@ -55,11 +62,29 @@ function row(index: number, cells: string[]) {
 }
 
 function columns(widths: number[], slots = 0) {
-  return '<cols>' + widths.map((width, i) =>
-    '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + width + '" customWidth="1"/>',
-  ).join('') + (slots
-    ? '<col min="' + (widths.length + 1) + '" max="' + (widths.length + slots) + '" width="5.5" customWidth="1"/>'
-    : '') + '</cols>';
+  return (
+    '<cols>' +
+    widths
+      .map(
+        (width, i) =>
+          '<col min="' +
+          (i + 1) +
+          '" max="' +
+          (i + 1) +
+          '" width="' +
+          width +
+          '" customWidth="1"/>',
+      )
+      .join('') +
+    (slots
+      ? '<col min="' +
+        (widths.length + 1) +
+        '" max="' +
+        (widths.length + slots) +
+        '" width="5.5" customWidth="1"/>'
+      : '') +
+    '</cols>'
+  );
 }
 
 function worksheet(options: {
@@ -74,27 +99,55 @@ function worksheet(options: {
   const { rows, lastColumn, lastRow, merges, freezeColumns, freezeRows } = options;
   const topLeft = col(freezeColumns) + (freezeRows + 1);
   const pane = freezeColumns ? 'bottomRight' : 'bottomLeft';
-  return declaration +
-    '<worksheet xmlns="' + ns + '">' +
+  return (
+    declaration +
+    '<worksheet xmlns="' +
+    ns +
+    '">' +
     '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' +
-    '<dimension ref="A1:' + lastColumn + lastRow + '"/>' +
+    '<dimension ref="A1:' +
+    lastColumn +
+    lastRow +
+    '"/>' +
     '<sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane xSplit="' +
-    freezeColumns + '" ySplit="' + freezeRows + '" topLeftCell="' + topLeft +
-    '" activePane="' + pane + '" state="frozen"/><selection pane="' + pane +
-    '" activeCell="' + topLeft + '" sqref="' + topLeft + '"/></sheetView></sheetViews>' +
-    '<sheetFormatPr defaultRowHeight="18"/>' + options.columns +
-    '<sheetData>' + rows.join('') + '</sheetData>' +
+    freezeColumns +
+    '" ySplit="' +
+    freezeRows +
+    '" topLeftCell="' +
+    topLeft +
+    '" activePane="' +
+    pane +
+    '" state="frozen"/><selection pane="' +
+    pane +
+    '" activeCell="' +
+    topLeft +
+    '" sqref="' +
+    topLeft +
+    '"/></sheetView></sheetViews>' +
+    '<sheetFormatPr defaultRowHeight="18"/>' +
+    options.columns +
+    '<sheetData>' +
+    rows.join('') +
+    '</sheetData>' +
     (merges.length
-      ? '<mergeCells count="' + merges.length + '">' +
-        merges.map((ref) => '<mergeCell ref="' + ref + '"/>').join('') + '</mergeCells>'
+      ? '<mergeCells count="' +
+        merges.length +
+        '">' +
+        merges.map((ref) => '<mergeCell ref="' + ref + '"/>').join('') +
+        '</mergeCells>'
       : '') +
     '<printOptions horizontalCentered="1"/>' +
     '<pageMargins left="0.25" right="0.25" top="0.35" bottom="0.35" header="0.15" footer="0.15"/>' +
     '<pageSetup paperSize="8" orientation="landscape" fitToWidth="1" fitToHeight="0"/>' +
-    '</worksheet>';
+    '</worksheet>'
+  );
 }
 
-const styles = declaration + '<styleSheet xmlns="' + ns + '">' +
+const styles =
+  declaration +
+  '<styleSheet xmlns="' +
+  ns +
+  '">' +
   '<numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/></numFmts>' +
   '<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font>' +
   '<font><b/><sz val="11"/><name val="Calibri"/></font>' +
@@ -146,29 +199,47 @@ export function buildScheduleWorkbook(report: ScheduleReport) {
     }
     for (let i = 0; i < 8; i++) {
       const slot = timeline.slots[month.firstSlot + i]!;
-      const label = Number(fromDay(slot.start).slice(-2)) + '–' +
-        Number(fromDay(slot.end - 1).slice(-2));
+      const label =
+        Number(fromDay(slot.start).slice(-2)) + '–' + Number(fromDay(slot.end - 1).slice(-2));
       slotCells.push(textCell(col(first + i) + '6', label, 1));
     }
   }
   const rows = [
     row(1, [textCell('A1', report.projectName + ' — Master Schedule', 4)]),
-    row(2, [textCell('A2', 'Revision ' + report.revision + ' / Data Date ' +
-      (report.dataDate === null ? '미지정' : fromDay(report.dataDate)), 5)]),
-    row(3, [textCell('A3', '월 8칸 압축 / 겹치는 칸 표시 / 정확한 날짜는 Schedule Register 참조', 5)]),
+    row(2, [
+      textCell(
+        'A2',
+        'Revision ' +
+          report.revision +
+          ' / Data Date ' +
+          (report.dataDate === null ? '미지정' : fromDay(report.dataDate)),
+        5,
+      ),
+    ]),
+    row(3, [
+      textCell('A3', '월 8칸 압축 / 겹치는 칸 표시 / 정확한 날짜는 Schedule Register 참조', 5),
+    ]),
     row(4, monthCells),
     row(5, weekCells),
     row(6, slotCells),
   ];
   const register = [
-    row(1, [...labels, '계획 착수', '계획 종료 경계', '달력일 기간', '구분'].map((label, i) =>
-      textCell(col(i) + '1', label, 1),
-    )),
+    row(
+      1,
+      [...labels, '계획 착수', '계획 종료 경계', '달력일 기간', '구분'].map((label, i) =>
+        textCell(col(i) + '1', label, 1),
+      ),
+    ),
   ];
   let occupiedCells = 0;
   for (const [i, activity] of report.rows.entries()) {
     const n = i + 7;
-    const values = [activity.wbsCode ?? '', activity.activityCode ?? '', activity.discipline, activity.name];
+    const values = [
+      activity.wbsCode ?? '',
+      activity.activityCode ?? '',
+      activity.discipline,
+      activity.name,
+    ];
     const cells = values.map((value, j) => textCell(col(j) + n, value));
     const occupied = reportOccupiedSlots(timeline, activity);
     occupiedCells += occupied.end - occupied.first + 12;
@@ -178,35 +249,50 @@ export function buildScheduleWorkbook(report: ScheduleReport) {
     const last = 4 + occupied.end - 1;
     for (let j = first; j <= last; j++) {
       const ref = col(j) + n;
-      cells.push(j === first
-        ? textCell(ref, activity.milestone ? '◆' : activity.name, activity.milestone ? 3 : 2)
-        : '<c r="' + ref + '" s="2"/>');
+      cells.push(
+        j === first
+          ? textCell(ref, activity.milestone ? '◆' : activity.name, activity.milestone ? 3 : 2)
+          : '<c r="' + ref + '" s="2"/>',
+      );
     }
     if (!activity.milestone && last > first) merges.push(col(first) + n + ':' + col(last) + n);
     rows.push(row(n, cells));
     const rn = i + 2;
-    register.push(row(rn, [
-      ...values.map((value, j) => textCell(col(j) + rn, value)),
-      dateCell('E' + rn, activity.start),
-      dateCell('F' + rn, activity.end),
-      numericCell('G' + rn, activity.end - activity.start),
-      textCell('H' + rn, activity.milestone ? 'Milestone' : 'Activity'),
-    ]));
+    register.push(
+      row(rn, [
+        ...values.map((value, j) => textCell(col(j) + rn, value)),
+        dateCell('E' + rn, activity.start),
+        dateCell('F' + rn, activity.end),
+        numericCell('G' + rn, activity.end - activity.start),
+        textCell('H' + rn, activity.milestone ? 'Milestone' : 'Activity'),
+      ]),
+    );
   }
   const registerLast = report.rows.length + 1;
-  const workbook = declaration + '<workbook xmlns="' + ns + '" xmlns:r="' + rel + '">' +
+  const workbook =
+    declaration +
+    '<workbook xmlns="' +
+    ns +
+    '" xmlns:r="' +
+    rel +
+    '">' +
     '<bookViews><workbookView activeTab="0"/></bookViews><sheets>' +
     '<sheet name="Master Schedule" sheetId="1" r:id="rId1"/>' +
     '<sheet name="Schedule Register" sheetId="2" r:id="rId2"/></sheets><definedNames>' +
     '<definedName name="_xlnm.Print_Area" localSheetId="0">\'Master Schedule\'!$A$1:$' +
-    lastColumn + '$' + lastRow + '</definedName>' +
+    lastColumn +
+    '$' +
+    lastRow +
+    '</definedName>' +
     '<definedName name="_xlnm.Print_Titles" localSheetId="0">\'Master Schedule\'!$1:$6</definedName>' +
     '<definedName name="_xlnm.Print_Area" localSheetId="1">\'Schedule Register\'!$A$1:$H$' +
-    registerLast + '</definedName>' +
+    registerLast +
+    '</definedName>' +
     '<definedName name="_xlnm.Print_Titles" localSheetId="1">\'Schedule Register\'!$1:$1</definedName>' +
     '</definedNames></workbook>';
   return createStoredZip({
-    '[Content_Types].xml': declaration +
+    '[Content_Types].xml':
+      declaration +
       '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
       '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
       '<Default Extension="xml" ContentType="application/xml"/>' +
@@ -214,13 +300,29 @@ export function buildScheduleWorkbook(report: ScheduleReport) {
       '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
       '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
       '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
-    '_rels/.rels': declaration + '<Relationships xmlns="' + pkg + '">' +
-      '<Relationship Id="rId1" Type="' + rel + '/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+    '_rels/.rels':
+      declaration +
+      '<Relationships xmlns="' +
+      pkg +
+      '">' +
+      '<Relationship Id="rId1" Type="' +
+      rel +
+      '/officeDocument" Target="xl/workbook.xml"/></Relationships>',
     'xl/workbook.xml': workbook,
-    'xl/_rels/workbook.xml.rels': declaration + '<Relationships xmlns="' + pkg + '">' +
-      '<Relationship Id="rId1" Type="' + rel + '/worksheet" Target="worksheets/sheet1.xml"/>' +
-      '<Relationship Id="rId2" Type="' + rel + '/worksheet" Target="worksheets/sheet2.xml"/>' +
-      '<Relationship Id="rId3" Type="' + rel + '/styles" Target="styles.xml"/></Relationships>',
+    'xl/_rels/workbook.xml.rels':
+      declaration +
+      '<Relationships xmlns="' +
+      pkg +
+      '">' +
+      '<Relationship Id="rId1" Type="' +
+      rel +
+      '/worksheet" Target="worksheets/sheet1.xml"/>' +
+      '<Relationship Id="rId2" Type="' +
+      rel +
+      '/worksheet" Target="worksheets/sheet2.xml"/>' +
+      '<Relationship Id="rId3" Type="' +
+      rel +
+      '/styles" Target="styles.xml"/></Relationships>',
     'xl/styles.xml': styles,
     'xl/worksheets/sheet1.xml': worksheet({
       rows,
