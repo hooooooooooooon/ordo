@@ -4,6 +4,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -73,7 +74,7 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
       body: JSON.stringify(body),
     });
     const text = await response.text();
-    assert.equal(response.status, status, text);
+    assert.equal(response.status, status, text.slice(0, 500));
     return status === 200 ? (JSON.parse(text) as Snapshot) : undefined;
   }
   async function read(base: string, id: string): Promise<Snapshot> {
@@ -91,7 +92,23 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
     };
     await post(base, command, 403, { origin: 'https://foreign.invalid' });
     await post(base, { ...command, revision: p.project.revision - 1 }, 409, { origin: base });
-    await post(base, command, 403, { host: 'foreign.invalid' });
+    // Fetch may normalize Host. Exercise the actual HTTP wire header instead.
+    const status = await new Promise<number | undefined>((resolve, reject) => {
+      const req = request(
+        base + '/api',
+        {
+          method: 'POST',
+          headers: { host: 'foreign.invalid', 'content-type': 'application/json' },
+        },
+        (res) => {
+          res.resume();
+          res.on('end', () => resolve(res.statusCode));
+        },
+      );
+      req.on('error', reject);
+      req.end(JSON.stringify(command));
+    });
+    assert.equal(status, 403);
   }
   try {
     await runServer('scripts/start.mjs', db, async (base) => {
