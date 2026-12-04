@@ -11,7 +11,7 @@ Status: NOT GREEN. No main merge, force push or deployment.
 - Forecast domain: `b4e0647df682a5595632f3b4549906c1d7e058d42d2b5f19faa3ce6021f2cefd`. Migration 0006, typed repository, snapshot, server save, controller and frozen reopen follow.
 - Forecast apply domain: `7c0b9ba682a5d7d67a6434b5eaeab84091dc2b0eecfebcf2e6ce35a5b2b85a6c`. Migration 0007, separate immutable audit, transaction and confirmation UI follow. Only unstarted work can change plan endpoints; actuals, completed and in-progress plan intervals, Baselines and saved Forecast remain unchanged.
 - Transaction rollback and isolation tests, explicit confirmation/cancel browser test, and simultaneous mandatory start/finish witness added. No existing tests removed.
-- Latest functional/type fix head at document drafting: `888ba8c76a8be1da42b3cc98b3de4af7d282bfd7a83e4b653bee56a63ae63894`. Subsequent documentation commits are not an independent pass.
+- Earlier functional/type fix head at initial document drafting: `888ba8c76a8be1da42b3cc98b3de4af7d282bfd7a83e4b653bee56a63ae63894`. Subsequent documentation commits are not an independent pass.
 
 ## Observed CI
 
@@ -23,7 +23,7 @@ Status: NOT GREEN. No main merge, force push or deployment.
 | [47295117225](https://github.com/hooooooooooooon/ordo/actions/runs/47295117225) | Browser/Security pass; Core format failure. |
 | [47295241201](https://github.com/hooooooooooooon/ordo/actions/runs/47295241201) | Browser 14/14 pass including Apply confirmation/cancel, change and stale refusal; Security pass. Core format failure, exact diffs subsequently applied. |
 | [47295432510](https://github.com/hooooooooooooon/ordo/actions/runs/47295432510) | Format and Lint pass, Typecheck fails TS7022 for inferred expected in forecast apply test. Explicit annotation committed at functional/type fix head. Browser and Security pass. Core tests/build skipped. |
-| [47295550594](https://github.com/hooooooooooooon/ordo/actions/runs/47295550594) | Functional/type fix head; last observed in progress. Do not infer pass. |
+| [47295550594](https://github.com/hooooooooooooon/ordo/actions/runs/47295550594) | Format/Lint/Security pass; Typecheck fails TS2502 (recursive typeof annotation). Browser cancelled by subsequent commit. Direct structural type fix committed at `3fa3641c311ddaeaf1762a4ebce8b7fe338a1da9d1d41d8fcf89def600d3cdf5`; rerun required. |
 
 ## Remaining acceptance
 
