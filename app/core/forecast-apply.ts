@@ -3,6 +3,16 @@ import { analyzeProjectCpm } from './project-cpm.ts';
 import { analyzeStatusedCpm } from './statused-cpm.ts';
 import { forecastIsCurrent, forecastPayload, type ForecastRevision } from './forecast-revision.ts';
 
+export type ForecastApplication = {
+  id: string;
+  project_id: string;
+  forecast_id: string;
+  source_revision: number;
+  applied_revision: number;
+  created_at: string;
+  payload_json: string;
+};
+
 type Exclusion = {
   id: string;
   reason: 'not-applicable' | 'complete' | 'in-progress';
