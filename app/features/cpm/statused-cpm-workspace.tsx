@@ -6,6 +6,7 @@ import { DataTable } from '../../components/shared/data-table.tsx';
 import { WorkspaceHeading } from '../../components/layout/workspace-heading.tsx';
 import { ConstraintDiagnostics } from './constraint-diagnostics.tsx';
 import { ForecastRevisions } from './forecast-revisions.tsx';
+import { ForecastApplyPanel } from './forecast-apply-panel.tsx';
 
 const columns = [
   'Activity',
@@ -29,9 +30,10 @@ type Props = {
   snapshot: Snapshot;
   busy: boolean;
   onSave(name: string): Promise<boolean>;
+  onApply(id: string): Promise<boolean>;
 };
 
-export function StatusedCpmWorkspace({ snapshot, busy, onSave }: Props) {
+export function StatusedCpmWorkspace({ snapshot, busy, onSave, onApply }: Props) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = snapshot.forecastRevisions?.find((record) => record.id === selectedId);
   const saved = useMemo(() => (selected ? forecastPayload(selected) : null), [selected]);
@@ -48,7 +50,7 @@ export function StatusedCpmWorkspace({ snapshot, busy, onSave }: Props) {
         <p>Data Date: {date(inputs.dataDate)}</p>
         <p className="muted">
           Retained Logic · 실제 착수와 완료는 고정됩니다. 미보고 업무만 계획 근무기간을 추정값으로
-          사용합니다. 저장 Forecast는 원본 입력과 계산 결과를 보존하며 Apply는 제한됩니다.
+          사용합니다. 저장 Forecast는 원본 입력과 계산 결과를 보존하며 명시적 Apply는 별도 검증합니다.
         </p>
         {!result.calculationPossible && (
           <p className="ui-validation" role="alert">
@@ -63,6 +65,15 @@ export function StatusedCpmWorkspace({ snapshot, busy, onSave }: Props) {
         onSelect={setSelectedId}
         onSave={onSave}
       />
+      {selected && (
+        <ForecastApplyPanel
+          key={selected.id}
+          snapshot={snapshot}
+          record={selected}
+          busy={busy}
+          onApply={onApply}
+        />
+      )}
       {result.calculationPossible && (
         <>
           <div className="ui-section-heading">
