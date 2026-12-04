@@ -1,5 +1,5 @@
 {
-  "name": "design-pm-local",
+  "name": "ordo",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -17,9 +17,10 @@
     "db:migrate": "node --experimental-strip-types scripts/migrate.ts",
     "build:offline": "tsc -p tsconfig.offline.json",
     "offline": "node --experimental-strip-types scripts/offline.ts",
-    "test:offline": "node --experimental-strip-types --test tests/core.node.test.ts",
+    "test:offline": "node --experimental-strip-types --test tests/core.node.test.ts tests/library.node.test.ts",
     "db:backup": "node --experimental-strip-types scripts/backup.ts backup",
-    "db:restore": "node --experimental-strip-types scripts/backup.ts restore"
+    "db:restore": "node --experimental-strip-types scripts/backup.ts restore",
+    "test:library": "node --experimental-strip-types --test tests/library.node.test.ts"
   },
   "dependencies": {
     "@react-router/node": "^7.9.0",

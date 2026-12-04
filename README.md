@@ -21,3 +21,8 @@ React Router Framework Mode, strict TypeScript, SQLite, Drizzle schema, Zod, SVG
 Standard library: library/standard/*.json. User knowledge and independent project instances reside in SQLite; see library/README.md. D01 baseline and owner-reported build succeeded; new library changes, browser E2E and dependency remediation require actual verification. NOT GREEN.
 
 See AGENTS.md and docs/.
+
+## Knowledge library
+Use Library to search standard or local user items, import a chosen version, create a new user definition or revise an existing user definition. Project checklist rows can be edited, added, removed or copied to the user library; their execution fields never enter the standard library. Metadata editing of existing project definitions and profile automation are not yet provided.
+
+Offline server: npm run offline (Node 24, no npm dependencies required for this route). It strips types from canonical client source; generated public/offline assets are not authoritative.

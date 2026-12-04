@@ -9,3 +9,4 @@ drizzle-generated/
 .env
 .env.*
 !.env.example
+public/offline/
