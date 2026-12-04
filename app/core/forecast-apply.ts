@@ -83,7 +83,11 @@ function prepare(record: ForecastRevision, snapshot: Snapshot): ForecastApplyPla
     )
       throw Error('Forecast endpoints cannot be represented in the plan');
     if (activity.start_day !== row.remainingStart || activity.end_day !== row.remainingFinish)
-      patches.push({ id: activity.id, start_day: row.remainingStart, end_day: row.remainingFinish });
+      patches.push({
+        id: activity.id,
+        start_day: row.remainingStart,
+        end_day: row.remainingFinish,
+      });
   }
   if (rows.size) throw Error('Unknown forecast activity');
   if (!patches.length) throw Error('No plan changes');
