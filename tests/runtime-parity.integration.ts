@@ -61,7 +61,12 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
   const db = join(dir, 'project.sqlite');
   let applied: Snapshot | undefined;
   let reversed: Snapshot | undefined;
-  async function post(base: string, body: object, status = 200, headers: Record<string, string> = {}) {
+  async function post(
+    base: string,
+    body: object,
+    status = 200,
+    headers: Record<string, string> = {},
+  ) {
     const response = await fetch(base + '/api', {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...headers },
@@ -92,7 +97,12 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
     await runServer('scripts/start.mjs', db, async (base) => {
       let p = (await post(base, { op: 'create', name: 'Parity' }))!;
       async function command(op: string, fields: object = {}) {
-        p = (await post(base, { op, project: p.project.id, revision: p.project.revision, ...fields }))!;
+        p = (await post(base, {
+          op,
+          project: p.project.id,
+          revision: p.project.revision,
+          ...fields,
+        }))!;
       }
       await command('save', {
         table: 'activities',
