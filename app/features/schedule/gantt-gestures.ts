@@ -2,6 +2,7 @@ import {fromDay,type Activity,type ActivityPatch} from '../../core/model.ts';
 import {dateRange,dragDates,snapDelta,xToDay,type DragMode,type Snap} from '../../core/timeline.ts';
 import type {ScheduleLayout} from './schedule-layout.ts';
 import {line,rect,renderActivityShape} from './gantt-svg.ts';
+import {syncFrozenLayers} from './calendar-header.ts';
 
 type GestureOptions={
   pane:HTMLElement;s:SVGSVGElement;layout:ScheduleLayout;activities:readonly Activity[];
@@ -49,7 +50,7 @@ export function bindGanttGestures(options:GestureOptions){
                 t.node = rect(x(t.preview.start_day), t.rowY + 6, Math.max(2, x(t.preview.end_day) - x(t.preview.start_day)), 18, 'var(--chart-preview)', { 'pointer-events': 'none' });
         } if (t.node) {
             t.node.setAttribute('pointer-events', 'none');
-            s.append(t.node);
+            s.insertBefore(t.node,s.querySelector('[data-frozen-layer]'));
         } }
         listen('pointerdown', e => { if (e.button !== 0 || isBusy() || gesture)
             return; const target = e.target as SVGElement; const id = target.closest('[data-id]')?.getAttribute('data-id') ?? target.getAttribute('data-reorder'); const a = all.find(a => a.id === id); const g = target.getAttribute('data-group'); const mode = target.getAttribute('data-mode') as DragMode | null; if (!g && !a)
@@ -116,7 +117,9 @@ export function bindGanttGestures(options:GestureOptions){
         } const n = (e.key === 'ArrowLeft' ? -1 : 1) * (snap === 'week' ? 7 : snap === 'half-week' ? 3 : 1); const mode = e.shiftKey ? 'end' : e.altKey ? 'start' : 'move'; void activityPatch([{ id: a.id, ...dragDates(a, mode, n, 'day') }]).then(() => { requestAnimationFrame(()=>{ const target = getHost().querySelector<SVGElement>(`[data-id="${a.id}"] [data-mode="move"]`); target?.focus(); }); }); });
         pane.scrollLeft = scrollX;
         pane.scrollTop = scrollY;
-        pane.addEventListener('scroll', () => onScroll(pane.scrollLeft,pane.scrollTop),{signal:abort.signal});
+        function syncScroll(){syncFrozenLayers(s,pane.scrollLeft,pane.scrollTop);onScroll(pane.scrollLeft,pane.scrollTop);}
+        syncScroll();
+        pane.addEventListener('scroll',syncScroll,{signal:abort.signal});
   return ()=>{abort.abort();clear();};
 
 }

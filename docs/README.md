@@ -12,6 +12,8 @@
 - [D04-04A schedule extraction](verification/D04-04A.md)
 - [D04-04B React schedule shell](verification/D04-04B.md)
 - [D04-04C dependency overlays](verification/D04-04C.md)
+- [D04-04D frozen Gantt layers](verification/D04-04D.md)
+- [Schedule and CI verification](verification/2026-12-04-schedule-and-ci.md)
 ## Historical evidence / handoff (not current instructions)
 - [D01 verification](archive/D01-VERIFICATION.md)
 - [D02 next](archive/D02-NEXT.md)
