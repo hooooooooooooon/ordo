@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { fromDay, toDay, type Activity } from '../../core/model.ts';
-import { validateProgress, type ProgressRecord, type ProgressStatus } from '../../core/project-controls.ts';
+import {
+  validateProgress,
+  type ProgressRecord,
+  type ProgressStatus,
+} from '../../core/project-controls.ts';
 import type { WorkspaceActions } from '../../client/workspace-contract.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Input } from '../../components/ui/input.tsx';
@@ -23,7 +27,9 @@ const statuses = [
 
 export function ProgressEditor({ activity, record, dataDate, busy, actions }: Props) {
   const [status, setStatus] = useState<ProgressStatus>(record?.activity_status ?? 'not_started');
-  const [start, setStart] = useState(record?.actual_start == null ? '' : fromDay(record.actual_start));
+  const [start, setStart] = useState(
+    record?.actual_start == null ? '' : fromDay(record.actual_start),
+  );
   const [finish, setFinish] = useState(
     record?.actual_finish == null ? '' : fromDay(record.actual_finish),
   );

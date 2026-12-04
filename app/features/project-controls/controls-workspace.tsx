@@ -68,23 +68,28 @@ export function ControlsWorkspace({ snapshot, busy, actions }: Props) {
         title="Project Controls"
         description="Data Date · Actual Progress · Baseline"
       />
-      <DataDateEditor key={snapshot.dataDate ?? 'none'} snapshot={snapshot} busy={busy} actions={actions} />
+      <DataDateEditor
+        key={snapshot.dataDate ?? 'none'}
+        snapshot={snapshot}
+        busy={busy}
+        actions={actions}
+      />
       <div className="ui-section-heading row">
         <h2>Baseline</h2>
         <span className="spacer" />
         <Button variant="primary" disabled={busy} onClick={() => setCreate(true)}>
           + Baseline
         </Button>
-        <Button
-          disabled={busy || !active}
-          onClick={() => void actions.selectBaseline(null)}
-        >
+        <Button disabled={busy || !active} onClick={() => void actions.selectBaseline(null)}>
           비교 해제
         </Button>
       </div>
       <DataTable
         label="Baseline 목록"
-        columns={['명칭', '확정 시점', '원본 Revision', '비교'].map((label) => ({ key: label, label }))}
+        columns={['명칭', '확정 시점', '원본 Revision', '비교'].map((label) => ({
+          key: label,
+          label,
+        }))}
         empty={!snapshot.baselines.length}
       >
         {snapshot.baselines.map((b) => (
@@ -109,10 +114,9 @@ export function ControlsWorkspace({ snapshot, busy, actions }: Props) {
       </div>
       <DataTable
         label="진행 및 편차"
-        columns={['Activity', '실제 진행', '착수 편차 (일)', '완료 편차 (일)', '편집'].map((label) => ({
-          key: label,
-          label,
-        }))}
+        columns={['Activity', '실제 진행', '착수 편차 (일)', '완료 편차 (일)', '편집'].map(
+          (label) => ({ key: label, label }),
+        )}
         empty={!snapshot.activities.length && !prior.length}
       >
         {snapshot.activities.map((a) => {
@@ -121,7 +125,9 @@ export function ControlsWorkspace({ snapshot, busy, actions }: Props) {
           return (
             <tr key={a.id}>
               <td>{a.name}</td>
-              <td>{progress ? progress.activity_status + ' · ' + progress.progress + '%' : '미보고'}</td>
+              <td>
+                {progress ? progress.activity_status + ' · ' + progress.progress + '%' : '미보고'}
+              </td>
               <td>{variance?.start ?? (active ? '신규' : '—')}</td>
               <td>{variance?.finish ?? (active ? '신규' : '—')}</td>
               <td>
@@ -132,15 +138,17 @@ export function ControlsWorkspace({ snapshot, busy, actions }: Props) {
             </tr>
           );
         })}
-        {prior.filter((a) => !currentById.has(a.id)).map((a) => (
-          <tr key={a.id}>
-            <td>{a.name}</td>
-            <td>현재 계획에서 삭제됨</td>
-            <td>{fromDay(a.start_day)}</td>
-            <td>{fromDay(a.end_day)}</td>
-            <td>Baseline 기록</td>
-          </tr>
-        ))}
+        {prior
+          .filter((a) => !currentById.has(a.id))
+          .map((a) => (
+            <tr key={a.id}>
+              <td>{a.name}</td>
+              <td>현재 계획에서 삭제됨</td>
+              <td>{fromDay(a.start_day)}</td>
+              <td>{fromDay(a.end_day)}</td>
+              <td>Baseline 기록</td>
+            </tr>
+          ))}
       </DataTable>
       {create && (
         <NameDialog
