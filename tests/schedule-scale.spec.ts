@@ -58,13 +58,18 @@ test('measure 500 real SVG rows and persist a keyboard move near the end', async
     })
     .toEqual({
       revision: snapshot.project.revision + 1,
-      start: patches[499]!.start_day + 1,
+      start: patches[499]!.start_day + 3,
     });
   await expect(page.locator('.top .muted').filter({ hasText: /^SQLite · r\d+$/ })).toHaveText(
     'SQLite · r' + (snapshot.project.revision + 1),
   );
   console.log(
     'SCHEDULE_SCALE_WITNESS ' +
-      JSON.stringify({ rows: 500, mountedMs, moveMs: Math.round(performance.now() - movedAt), ...geometry }),
+      JSON.stringify({
+        rows: 500,
+        mountedMs,
+        moveMs: Math.round(performance.now() - movedAt),
+        ...geometry,
+      }),
   );
 });
