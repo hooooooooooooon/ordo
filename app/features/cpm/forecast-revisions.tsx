@@ -54,9 +54,9 @@ export function ForecastRevisions({ snapshot, busy, selectedId, onSelect, onSave
                   ? '지원하지 않는 저장 데이터'
                   : payload.result.calculationPossible
                     ? payload.result.constraintFeasible === false
-                    ? '제약조건 충돌'
-                    : '계산 완료'
-                  : '계산 불가'}
+                      ? '제약조건 충돌'
+                      : '계산 완료'
+                    : '계산 불가'}
               </td>
               <td>
                 <Button

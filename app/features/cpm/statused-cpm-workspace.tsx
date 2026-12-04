@@ -42,9 +42,10 @@ export function StatusedCpmWorkspace({ snapshot, busy, onSave, onApply, onRevers
   const decoded = useMemo(() => (selected ? readForecast(selected) : null), [selected]);
   const saved = decoded?.ok ? decoded.payload : null;
   const live = useMemo(() => analyzeStatusedCpm(snapshot), [snapshot]);
-  const result = decoded && !decoded.ok
-    ? { calculationPossible: false as const, reason: decoded.error }
-    : (saved?.result ?? live);
+  const result =
+    decoded && !decoded.ok
+      ? { calculationPossible: false as const, reason: decoded.error }
+      : (saved?.result ?? live);
   const inputs = saved?.inputs ?? snapshot;
   const names = new Map(inputs.activities.map((a) => [a.id, a.name]));
   const relationships = new Map(inputs.dependencies.map((d) => [d.id, d]));
