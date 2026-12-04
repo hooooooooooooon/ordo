@@ -6,8 +6,8 @@
   --page:#f5f6f7;
   --text:#252b32;
   --line:#dce0e4;
-  --muted:#69747e;
-  --accent:#285d72;
+  --muted-text:#69747e;
+  --brand-accent:#285d72;
   --on-accent:#fff;
   --surface:#fff;
   --control:#fff;
@@ -50,13 +50,13 @@
   --chart-critical:#b42318
 }
 
-:root[data-theme="dark"] {
+:root.dark, :root[data-theme="dark"] {
   color-scheme:dark;
   --page:#161b20;
   --text:#e1e7ed;
   --line:#39434d;
-  --muted:#aab7c3;
-  --accent:#91c6da;
+  --muted-text:#aab7c3;
+  --brand-accent:#91c6da;
   --on-accent:#122c36;
   --surface:#20272e;
   --control:#2a343d;
@@ -105,8 +105,8 @@
     --page:#161b20;
     --text:#e1e7ed;
     --line:#39434d;
-    --muted:#aab7c3;
-    --accent:#91c6da;
+    --muted-text:#aab7c3;
+    --brand-accent:#91c6da;
     --on-accent:#122c36;
     --surface:#20272e;
     --control:#2a343d;
@@ -158,12 +158,17 @@
   --card-foreground: var(--text);
   --popover: var(--surface);
   --popover-foreground: var(--text);
-  --primary: var(--accent);
+  --primary: var(--brand-accent);
   --primary-foreground: var(--on-accent);
   --secondary: var(--subsurface);
   --secondary-foreground: var(--text);
   --muted-surface: var(--subsurface);
-  --muted-foreground: var(--muted);
+  --muted: var(--muted-surface);
+  --muted-foreground: var(--muted-text);
+  --accent: var(--hover);
+  --accent-foreground: var(--text);
+  --selection: var(--active);
+  --selection-foreground: var(--active-text);
   --destructive: var(--error);
   --border: var(--line);
   --input: var(--control-line);

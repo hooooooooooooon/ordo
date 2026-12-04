@@ -1,6 +1,5 @@
 /* Shared React primitives. Legacy rules remain in client/style.css. */
 .react-workspace { flex: 1; min-height: 0; min-width: 0; overflow: auto; }
-.legacy-workspace[hidden] { display: none; }
 .ui-button, .ui-input, .ui-select { min-height: var(--control-height); border-radius: var(--radius); }
 .ui-button.ghost { background: transparent; border-color: transparent; }
 .ui-button.ghost:hover { background: var(--hover); }
@@ -24,7 +23,6 @@
 .ui-inline-actions { display: flex; align-items: center; gap: 4px; }
 
 .ui-dialog { width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; border: 1px solid var(--border); border-radius: 6px; background: var(--popover); color: var(--popover-foreground); padding: 16px; }
-.ui-dialog::backdrop { background: rgb(0 0 0 / .35); }
 .ui-dialog h2 { font-size: 14px; }
 .ui-dialog-form { display: grid; gap: 12px; }
 .ui-dialog-form label { display: grid; gap: 4px; }

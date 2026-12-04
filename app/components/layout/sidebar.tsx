@@ -19,7 +19,7 @@ export function Sidebar({ current, busy, onNavigate }: Props) {
         <section key={group.title} className="nav-group">
           <div className="nav-group-label">{group.title}</div>
           {group.items.map(item => (
-            <Button key={item} disabled={busy} className={current === item ? 'active' : ''} aria-current={current === item ? 'page' : undefined} onClick={() => onNavigate(item)}>{item}</Button>
+            <Button key={item} variant="ghost" disabled={busy} className={current === item ? 'active justify-start bg-selection text-selection-foreground hover:bg-selection' : 'justify-start'} aria-current={current === item ? 'page' : undefined} onClick={() => onNavigate(item)}>{item}</Button>
           ))}
         </section>
       ))}

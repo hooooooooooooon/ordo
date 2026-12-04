@@ -1,9 +1,9 @@
 # ORDO 개발 로드맵
 기준 2026-12-04, 원격 cc69d21 (설계 착수 직전). 마지막 사용자 전체 실행 증거 c59395b: typecheck, native 6, Vitest 3, E2E 1, build 통과. 이후 ORM, CPM, theme 전체 통합 검증 미완료. NOT GREEN.
 ## D04-00 설계 및 정리 (이번 단계)
-디자인 시스템, 작업공간 UX, 모듈 경계, conventional docs, EditorConfig, 안전한 theme 모듈 분리 및 설정 파일 정렬. Tailwind/shadcn 미설치.
+디자인 시스템, 작업공간 UX, 모듈 경계, conventional docs, EditorConfig, 안전한 theme 모듈 분리 및 설정 파일 정렬. Tailwind/shadcn 설계 선행, D04-01B에서 실제 패키지 및 adapted primitives 연결.
 ## D04-01 foundation
-D04-01A compiled offline bridge and D04-02A React component shell are committed; dependency install is blocked by registry DNS. See verification/D04-01A.md.
+D04-01A compiled offline bridge and D04-02A React component shell are committed; local DNS unavailable, but actual npm-generated UI candidate resolved remotely and imported in D04-01B; fresh CI pending. See verification/D04-01A.md.
 공식 호환성 확인, Tailwind v4 + Vite plugin, shadcn Radix registry / components.json (rsc false, tsx true, CSS vars true), semantic token mapping, cn, Lucide, formatter/lint. 실제 lockfile npm 생성, audit 및 build 검증. root theme SSR/CSR bridge; legacy styles isolate. 먼저 compiled offline entry 확인. Acceptance: system/light/dark, FOUC/hydration, same SQLite, offline no network, 기존 E2E.
 ## D04-02 shell
 Initial AppShell, ProjectHeader/Picker, ThemeToggle, Sidebar and StatusBar implemented. Feature view controller is still imperative.
