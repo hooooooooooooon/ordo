@@ -4,6 +4,7 @@ import {
   integer,
   primaryKey,
   unique,
+  uniqueIndex,
   foreignKey,
   index,
   check,
@@ -361,5 +362,34 @@ export const activeBaselines = sqliteTable(
       columns: [t.project_id, t.baseline_id],
       foreignColumns: [scheduleBaselines.project_id, scheduleBaselines.id],
     }).onDelete('cascade'),
+  ],
+);
+
+export const activityConstraints = sqliteTable(
+  'activity_constraints',
+  {
+    project_id: pid(),
+    activity_id: text().notNull(),
+    kind: text({ enum: ['ASAP', 'ALAP', 'SNET', 'SNLT', 'FNET', 'FNLT', 'MS', 'MF'] }).notNull(),
+    day: integer(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.project_id, t.activity_id, t.kind] }),
+    foreignKey({
+      columns: [t.project_id, t.activity_id],
+      foreignColumns: [activities.project_id, activities.id],
+    }).onDelete('cascade'),
+    check(
+      'constraint_kind',
+      sql`${t.kind} IN ('ASAP','ALAP','SNET','SNLT','FNET','FNLT','MS','MF')`,
+    ),
+    check(
+      'constraint_date',
+      sql`(${t.kind} IN ('ASAP','ALAP') AND ${t.day} IS NULL)
+        OR (${t.kind} NOT IN ('ASAP','ALAP') AND ${t.day} IS NOT NULL AND typeof(${t.day})='integer' AND ${t.day} BETWEEN -719162 AND 2932896)`,
+    ),
+    uniqueIndex('activity_constraints_placement')
+      .on(t.project_id, t.activity_id)
+      .where(sql`${t.kind} IN ('ASAP','ALAP')`),
   ],
 );
