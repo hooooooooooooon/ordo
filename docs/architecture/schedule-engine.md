@@ -20,6 +20,14 @@
 - Civil-day variance is current saved endpoint minus frozen endpoint; positive means later. Unmatched activities have no variance. Forecast and actual variance are distinct future consumers.
 - Planned CPM is unchanged. The future statused forecast must preserve fixed actual endpoints, calculate residual work from Data Date using the activity calendar and successor-calendar lag, and report out-of-sequence relationships rather than moving actuals. Retained logic is the initial proposed policy: unresolved predecessor bounds constrain remaining work; actual violations are separately reported. Until that algorithm and its apply contract are implemented, do not present planned CPM as a statused forecast.
 
+## D07 statused forecast design
+
+Statused CPM is a separate, read-only calculation; a Data Date is required. Use the same project and activity calendars as planned CPM. A missing progress record uses the planned working duration only as an explicitly unreported estimate. A reported unstarted activity uses its remaining duration, not its original duration. A completed activity has fixed actual endpoints and no remaining work or float.
+
+For in-progress activities, the actual start is immutable; remaining work begins no earlier than Data Date on the activity calendar. Compute predecessor endpoint bounds in topological order. FS/SS bounds on a historical start that exceed that start delay the remaining segment under retained logic; FF/SF bounds on an unfinished finish constrain the remaining segment finish. Fixed actual endpoints remain unchanged, even if a relationship is violated. Lag uses the successor calendar. If a fixed target precedes its required bound, retain a relationship diagnostic and distinguish a known actual source from a forecast source. Negative lag is allowed and an actual target is not a violation solely because its predecessor is unfinished.
+
+The backward pass operates on remaining work. A fixed source endpoint does not constrain movable remaining work through that link; a completed target is historical and cannot constrain future work. Incoming start relations to in-progress successors constrain their remaining restart when the source is movable. Float is measured in working days for unfinished segments; completed activities have no float. This first increment has no constraint solver and no forecast persistence/apply. It must return an explicit calculation failure for missing Data Date or invalid/cyclic inputs, and always disallow Apply. Planned CPM, actuals, plan and Baselines are not mutated.
+
 ## Outstanding contracts
 
 - Connect Data Date and explicit actual progress to the statused forecast and UI; implement retained logic and out-of-sequence diagnostics.

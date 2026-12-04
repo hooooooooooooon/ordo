@@ -11,7 +11,7 @@ type Inputs = Pick<
   | 'defaultCalendarId'
   | 'activityCalendars'
 >;
-export function analyzeProjectCpm(snapshot: Inputs) {
+export function projectCalendarOptions(snapshot: Inputs) {
   const calendars = new Map<string, CalendarPattern>();
   for (const calendar of snapshot.calendars) {
     calendars.set(calendar.id, {
@@ -24,11 +24,19 @@ export function analyzeProjectCpm(snapshot: Inputs) {
   const defaultCalendar =
     snapshot.defaultCalendarId === null ? ALL_DAYS : calendars.get(snapshot.defaultCalendarId);
   if (!defaultCalendar) throw Error('Unknown default calendar');
-  return analyzeWorkingCpm(snapshot.activities, snapshot.dependencies, {
+  return {
     defaultCalendar,
     calendars,
     activityCalendarIds: new Map(
       snapshot.activityCalendars.map((a) => [a.activity_id, a.calendar_id]),
     ),
-  });
+  };
+}
+
+export function analyzeProjectCpm(snapshot: Inputs) {
+  return analyzeWorkingCpm(
+    snapshot.activities,
+    snapshot.dependencies,
+    projectCalendarOptions(snapshot),
+  );
 }
