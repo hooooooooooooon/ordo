@@ -1,4 +1,5 @@
 import type { ConstraintRecord } from './constraints.ts';
+import type { ForecastRevision } from './forecast-revision.ts';
 import type { BaselineRecord, ProgressRecord } from './project-controls.ts';
 
 export type Activity = {
@@ -141,6 +142,8 @@ export type Snapshot = {
   activityConstraints?: ConstraintRecord[];
   activityProgress: ProgressRecord[];
   baselines: BaselineRecord[];
+  // Older exported snapshots may predate forecast revision storage.
+  forecastRevisions?: ForecastRevision[];
   activeBaselineId: string | null;
   calendars: ProjectCalendar[];
   calendarExceptions: CalendarExceptionRecord[];
