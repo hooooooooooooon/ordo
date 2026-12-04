@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { readWorkbookPackage } from './workbook-package.ts';
 import type { Snapshot } from '../app/core/model.ts';
 
 test('report uses saved printable rows and excludes editor chrome in multipage print', async ({
@@ -36,6 +38,19 @@ test('report uses saved printable rows and excludes editor chrome in multipage p
   await expect(report.locator('[data-report-activity]')).toHaveCount(118);
   await expect(report.getByText('Print activity 1', { exact: true })).toHaveCount(0);
   await expect(report.getByText('Print activity 2', { exact: true })).toHaveCount(0);
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Excel 일정표 내보내기' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('ORDO-schedule-r' + persisted.project.revision + '.xlsx');
+  const parts = readWorkbookPackage(await readFile(await download.path()));
+  const register = parts.get('xl/worksheets/sheet2.xml')!;
+  expect(register).toContain('<dimension ref="A1:H119"/>');
+  expect(register).toContain('Print activity 0</t>');
+  expect(register).not.toContain('Print activity 1</t>');
+  expect(register).not.toContain('Print activity 2</t>');
+  expect(register).toContain('Print activity 119</t>');
+  expect(parts.get('xl/workbook.xml')).toContain("'Schedule Register'!$A$1:$H$119");
   await page.emulateMedia({ media: 'print' });
   await expect(nav).toBeHidden();
   await expect(report).toBeVisible();
