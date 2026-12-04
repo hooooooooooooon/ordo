@@ -106,15 +106,38 @@ test('constrained Planned Apply confirms a separate server audit and rejects an 
   expect(snapshot.baselines).toEqual(original.baselines);
   expect(snapshot.forecastApplications).toEqual(original.forecastApplications);
   await expect(apply).toBeDisabled();
+  const applicationTable = page.getByRole('table', { name: 'Planned 적용 이력' });
+  const reverse = applicationTable.getByRole('button', { name: '역적용', exact: true });
+  await expect(reverse).toBeEnabled();
+  await reverse.click();
+  await page.getByRole('dialog').getByRole('button', { name: '취소' }).click();
+  expect(await read()).toEqual(snapshot);
+  await reverse.click();
+  await page.getByRole('dialog').getByRole('button', { name: '역적용 확인' }).click();
+  await expect.poll(async () => (await read()).plannedReversals?.length).toBe(1);
+  const restored = await read();
+  expect(restored.activities).toEqual(original.activities);
+  expect(restored.baselines).toEqual(original.baselines);
+  expect(restored.plannedApplications).toEqual(snapshot.plannedApplications);
+  expect(restored.project.revision).toBe(snapshot.project.revision + 1);
+  await expect(reverse).toBeDisabled();
+  await expect(apply).toBeEnabled();
+  await apply.click();
+  await page.getByRole('dialog').getByRole('button', { name: '확인' }).click();
+  await expect.poll(async () => (await read()).plannedApplications?.length).toBe(2);
+  snapshot = await read();
   await command('target_finish', { target_finish_day: 20004 });
   await page.reload();
   await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(pid);
   await page.getByRole('button', { name: 'CPM', exact: true }).click();
   await expect(apply).toBeDisabled();
-  expect((await read()).plannedApplications?.length).toBe(1);
+  expect((await read()).plannedApplications?.length).toBe(2);
+  await expect(reverse).toHaveCount(2);
+  for (const button of await reverse.all()) await expect(button).toBeDisabled();
   await page
     .getByRole('table', { name: 'Planned 적용 이력' })
     .getByRole('button', { name: '변경 조회' })
+    .first()
     .click();
   const history = page.getByRole('table', { name: 'Planned 적용 변경' });
   await expect(history.getByRole('row')).toHaveCount(3);
