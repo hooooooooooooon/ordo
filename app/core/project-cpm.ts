@@ -1,4 +1,5 @@
 import type { Snapshot } from './model.ts';
+import type { ConstraintInput } from './constraints.ts';
 import { ALL_DAYS, type CalendarPattern } from './calendar.ts';
 import { analyzeWorkingCpm } from './working-cpm.ts';
 
@@ -10,6 +11,7 @@ type Inputs = Pick<
   | 'calendarExceptions'
   | 'defaultCalendarId'
   | 'activityCalendars'
+  | 'activityConstraints'
 >;
 export function projectCalendarOptions(snapshot: Inputs) {
   const calendars = new Map<string, CalendarPattern>();
@@ -34,9 +36,17 @@ export function projectCalendarOptions(snapshot: Inputs) {
 }
 
 export function analyzeProjectCpm(snapshot: Inputs) {
-  return analyzeWorkingCpm(
-    snapshot.activities,
-    snapshot.dependencies,
-    projectCalendarOptions(snapshot),
-  );
+  const constraints = new Map<string, ConstraintInput[]>();
+  const activities = new Map(snapshot.activities.map((item) => [item.id, item]));
+  for (const item of snapshot.activityConstraints ?? []) {
+    if (activities.get(item.activity_id)?.project_id !== item.project_id)
+      throw Error('Invalid constraint project or activity');
+    const list = constraints.get(item.activity_id) ?? [];
+    list.push(item);
+    constraints.set(item.activity_id, list);
+  }
+  return analyzeWorkingCpm(snapshot.activities, snapshot.dependencies, {
+    ...projectCalendarOptions(snapshot),
+    constraints,
+  });
 }
