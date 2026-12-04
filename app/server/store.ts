@@ -1,0 +1,147 @@
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { groups, today, type Activity, type Snapshot, type Project } from '../core/model.ts';
+import { validateDates } from '../core/timeline.ts';
+import { template } from './template.ts';
+const tables = ['activities', 'checklists', 'bod', 'decisions', 'deliverables', 'dependencies'] as const;
+type Table = typeof tables[number];
+type Row = Record<string, SQLInputValue>;
+const keys: Record<Table, string[]> = { activities: ['group_name', 'name', 'start_day', 'end_day', 'milestone', 'sort_order', 'applicable', 'printable', 'status', 'note'], checklists: ['applicable', 'value', 'unit', 'owner', 'status', 'evidence', 'target_day'], bod: ['title', 'value', 'unit', 'owner', 'status', 'evidence', 'target_day'], decisions: ['title', 'value', 'owner', 'evidence', 'status'], deliverables: ['title', 'owner', 'status', 'evidence', 'target_day'], dependencies: ['predecessor_id', 'successor_id', 'kind', 'lag_days'] };
+export class Conflict extends Error {
+}
+export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/design-pm.sqlite')) {
+    if (path !== ':memory:')
+        mkdirSync(dirname(path), { recursive: true });
+    const db = new DatabaseSync(path);
+    db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS schema_migrations(name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)');
+    const tx = <T>(fn: () => T): T => { db.exec('BEGIN IMMEDIATE'); try {
+        const v = fn();
+        db.exec('COMMIT');
+        return v;
+    }
+    catch (e) {
+        db.exec('ROLLBACK');
+        throw e;
+    } };
+    for (const file of readdirSync(resolve('migrations')).filter(x => x.endsWith('.sql')).sort()) {
+        if (!db.prepare('SELECT 1 FROM schema_migrations WHERE name=?').get(file))
+            tx(() => { db.exec(readFileSync(resolve('migrations', file), 'utf8')); db.prepare('INSERT INTO schema_migrations VALUES(?,?)').run(file, new Date().toISOString()); });
+    }
+    tx(() => { const stmt = db.prepare('INSERT OR IGNORE INTO template_items VALUES(:template_key,:version,:group_name,:section,:title)'); for (const item of template)
+        stmt.run(item); });
+    const all = (sql: string, ...p: SQLInputValue[]) => db.prepare(sql).all(...p) as Row[];
+    const get = (sql: string, ...p: SQLInputValue[]) => db.prepare(sql).get(...p) as Row | undefined;
+    const insert = (table: string, row: Row) => { const k = Object.keys(row); db.prepare(`INSERT INTO ${table} (${k.join(',')}) VALUES (${k.map(() => '?').join(',')})`).run(...k.map(x => row[x] ?? null)); };
+    const history = (p: string, entity: string, id: string, before: unknown, after: unknown) => insert('history', { project_id: p, entity, entity_id: id, before_json: before == null ? null : JSON.stringify(before), after_json: after == null ? null : JSON.stringify(after), created_at: new Date().toISOString() });
+    const list = () => all('SELECT * FROM projects ORDER BY created_at DESC') as unknown as Project[];
+    const snapshot = (p: string): Snapshot => { const project = get('SELECT * FROM projects WHERE id=?', p); if (!project)
+        throw Error('프로젝트 없음'); const data = Object.fromEntries(tables.map(t => [t, all(`SELECT * FROM ${t} WHERE project_id=?${t === 'activities' ? ' ORDER BY sort_order,id' : ''}`, p)])); return { ...data, project, links: all('SELECT activity_id,checklist_id FROM activity_checklists WHERE project_id=?', p), history: all('SELECT id,entity,entity_id,before_json,after_json,created_at FROM history WHERE project_id=? ORDER BY id DESC', p) } as unknown as Snapshot; };
+    function create(name: string, demo = false) { return tx(() => { const p = randomUUID(); insert('projects', { id: p, name: nonempty(name), revision: 0, created_at: new Date().toISOString() }); for (const t of all('SELECT * FROM template_items ORDER BY template_key'))
+        insert('checklists', { id: randomUUID(), project_id: p, template_key: t.template_key!, group_name: t.group_name!, section: t.section!, title: t.title! }); for (const [title, unit] of [['수전 용량', 'MW'], ['IT Load', 'MW'], ['PUE 목표', ''], ['랙 밀도', 'kW/rack'], ['이중화 기준', ''], ['냉각 방식', '']])
+        insert('bod', { id: randomUUID(), project_id: p, title: title!, unit: unit! }); if (demo) {
+        const d = today();
+        const examples = [['설계 총괄', '설계 착수', 0, 0, 1], ['DC 기본계획', 'BoD 및 시스템 확정', 0, 21, 0], ['건축', '기본계획 및 배치 검토', 7, 35, 0], ['구조', '구조 기본계획', 14, 42, 0], ['전기', '수전·전력계통 검토', 7, 35, 0], ['기계', '냉각 시스템 검토', 7, 35, 0], ['인허가', '건축심의', 35, 63, 0], ['인허가', '건축허가', 63, 91, 0], ['성과품 납품', '실시설계 납품', 112, 112, 1]] as const;
+        examples.forEach(([group_name, name, s, e, m], i) => insert('activities', { id: randomUUID(), project_id: p, group_name, name, start_day: d + s, end_day: d + e, milestone: m, sort_order: i * 10 }));
+    } return snapshot(p); }); }
+    function mutate(p: string, rev: number, fn: () => void) { return tx(() => { const cur = get('SELECT revision FROM projects WHERE id=?', p); if (!cur || cur.revision !== rev)
+        throw new Conflict('다른 변경이 저장되었습니다. 새로고침 후 다시 시도하세요.'); fn(); db.prepare('UPDATE projects SET revision=revision+1 WHERE id=?').run(p); return snapshot(p); }); }
+    function saveEntity(p: string, rev: number, table: Table, patches: unknown[]) { if (!tables.includes(table) || !Array.isArray(patches) || patches.length < 1 || patches.length > 1000)
+        throw Error('변경 형식 오류'); return mutate(p, rev, () => { for (const raw of patches) {
+        const input = object(raw);
+        const id = typeof input.id === 'string' && input.id ? input.id : randomUUID();
+        const old = get(`SELECT * FROM ${table} WHERE id=? AND project_id=?`, id, p);
+        const fields: Row = {};
+        for (const k of keys[table])
+            if (Object.hasOwn(input, k))
+                fields[k] = validateField(k, input[k]);
+        if (input.deleted === true) {
+            if (!old)
+                throw Error('삭제 대상 없음');
+            db.prepare(`DELETE FROM ${table} WHERE id=? AND project_id=?`).run(id, p);
+            history(p, table, id, old, null);
+            continue;
+        }
+        if (table === 'checklists' && !old)
+            throw Error('표준 체크리스트 생성은 프로젝트 생성 단계에서 수행합니다.');
+        if (table === 'activities') {
+            const a = { milestone: 0, sort_order: 0, applicable: 1, printable: 1, status: '미착수', note: '', ...old, ...fields } as unknown as Activity;
+            if (!groups.includes(a.group_name as typeof groups[number]))
+                throw Error('공종 오류');
+            nonempty(a.name);
+            validateDates(a);
+            if (!old)
+                Object.assign(fields, a);
+        }
+        if (table === 'decisions' && !old)
+            fields.created_at = new Date().toISOString();
+        if (old) {
+            const k = Object.keys(fields);
+            if (k.length)
+                db.prepare(`UPDATE ${table} SET ${k.map(x => x + '=?').join(',')} WHERE id=? AND project_id=?`).run(...k.map(x => fields[x] ?? null), id, p);
+        }
+        else
+            insert(table, { ...fields, id, project_id: p });
+        history(p, table, id, old ?? null, get(`SELECT * FROM ${table} WHERE id=?`, id) ?? null);
+    } if (table === 'dependencies') {
+        const edges = all('SELECT predecessor_id,successor_id FROM dependencies WHERE project_id=?', p);
+        const next = new Map<string, string[]>();
+        for (const e of edges) {
+            const a = String(e.predecessor_id), b = String(e.successor_id);
+            next.set(a, [...(next.get(a) ?? []), b]);
+        }
+        const active = new Set<string>(), done = new Set<string>();
+        function visit(a: string) { if (active.has(a))
+            throw Error('순환 의존관계'); if (done.has(a))
+            return; active.add(a); for (const b of next.get(a) ?? [])
+            visit(b); active.delete(a); done.add(a); }
+        for (const a of next.keys())
+            visit(a);
+    } }); }
+    function link(p: string, rev: number, a: string, c: string, on: boolean) { return mutate(p, rev, () => { if (!get('SELECT 1 FROM activities WHERE project_id=? AND id=?', p, a) || !get('SELECT 1 FROM checklists WHERE project_id=? AND id=?', p, c))
+        throw Error('연결 대상 오류'); if (on)
+        db.prepare('INSERT OR IGNORE INTO activity_checklists VALUES(?,?,?)').run(p, a, c);
+    else
+        db.prepare('DELETE FROM activity_checklists WHERE project_id=? AND activity_id=? AND checklist_id=?').run(p, a, c); history(p, 'link', a + ':' + c, !on, on); }); }
+    function duplicate(p: string, name: string) { return tx(() => { const s = snapshot(p), id = randomUUID(), map = new Map<string, string>(); insert('projects', { id, name: nonempty(name), revision: 0, created_at: new Date().toISOString() }); for (const t of tables) {
+        for (const r of s[t]) {
+            const rid = randomUUID();
+            map.set(r.id, rid);
+            const row = { ...r, id: rid, project_id: id } as Row;
+            if (t === 'dependencies') {
+                row.predecessor_id = map.get(String(row.predecessor_id))!;
+                row.successor_id = map.get(String(row.successor_id))!;
+            }
+            insert(t, row);
+        }
+    } for (const l of s.links)
+        insert('activity_checklists', { project_id: id, activity_id: map.get(l.activity_id)!, checklist_id: map.get(l.checklist_id)! }); return snapshot(id); }); }
+    function command(raw: unknown): unknown { const o = object(raw); const p = String(o.project ?? ''), rev = Number(o.revision); switch (o.op) {
+        case 'create': return create(nonempty(o.name), o.demo === true);
+        case 'duplicate': return duplicate(p, nonempty(o.name));
+        case 'rename': return mutate(p, rev, () => { db.prepare('UPDATE projects SET name=? WHERE id=?').run(nonempty(o.name), p); });
+        case 'delete': return tx(() => { if (db.prepare('DELETE FROM projects WHERE id=? AND revision=?').run(p, rev).changes !== 1)
+            throw new Conflict('프로젝트 변경 충돌'); return { deleted: true }; });
+        case 'save': return saveEntity(p, rev, o.table as Table, o.patches as unknown[]);
+        case 'link': return link(p, rev, String(o.activity), String(o.checklist), o.on === true);
+        default: throw Error('지원하지 않는 작업');
+    } }
+    return { db, list, snapshot, command };
+}
+function object(v: unknown): Record<string, unknown> { if (!v || typeof v !== 'object' || Array.isArray(v))
+    throw Error('객체 필요'); return v as Record<string, unknown>; }
+function nonempty(v: unknown): string { if (typeof v !== 'string' || !v.trim() || v.length > 300)
+    throw Error('이름을 입력하세요 (300자 이하).'); return v.trim(); }
+function validateField(k: string, v: unknown): SQLInputValue { if (['start_day', 'end_day', 'target_day', 'sort_order', 'lag_days', 'milestone', 'applicable', 'printable'].includes(k)) {
+    if (k === 'target_day' && v === null)
+        return null;
+    if (typeof v !== 'number' || !Number.isSafeInteger(v))
+        throw Error('정수 필드 오류: ' + k);
+    if (['milestone', 'applicable', 'printable'].includes(k) && v !== 0 && v !== 1)
+        throw Error('플래그 오류');
+    return v;
+} if (typeof v !== 'string' || v.length > 10000)
+    throw Error('문자 필드 오류: ' + k); return ['title', 'name'].includes(k) ? nonempty(v) : v; }
+let singleton: ReturnType<typeof openStore> | undefined;
+export const store = () => singleton ??= openStore();
