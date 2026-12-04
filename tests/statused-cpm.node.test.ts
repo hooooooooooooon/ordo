@@ -512,14 +512,11 @@ test('feasible mixed v2 forecast applies and reverses only unstarted plan on a r
         ['d', d + 7, d + 11],
       ],
     );
-    assert.deepEqual(
-      plan.excluded.map((item) => [item.id, item.reason]).sort(),
-      [
-        ['a', 'complete'],
-        ['b', 'in-progress'],
-        ['excluded', 'not-applicable'],
-      ],
-    );
+    assert.deepEqual(plan.excluded.map((item) => [item.id, item.reason]).sort(), [
+      ['a', 'complete'],
+      ['b', 'in-progress'],
+      ['excluded', 'not-applicable'],
+    ]);
     const original = p;
     const apply = { forecast_id: record.id, confirmed: true };
     store.db.exec(
