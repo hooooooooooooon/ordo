@@ -370,3 +370,101 @@ test('WBS activity order is persisted and shared with the grouped Master Schedul
   await expect.poll(order).toEqual(['Order A건축', 'Order B기계']);
   expect(await read()).toEqual(dragged);
 });
+
+test('WBS reorder scrolls vertically, cancels hidden drops, and commits one visible target', async ({
+  page,
+  request,
+}) => {
+  const response = await request.post('/api', {
+    data: { op: 'create', name: 'WBS vertical reorder' },
+  });
+  expect(response.ok()).toBeTruthy();
+  let snapshot: Snapshot = await response.json();
+  const pid = snapshot.project.id;
+  const command = async (op: string, fields: object) => {
+    const r = await request.post('/api', {
+      data: { op, project: pid, revision: snapshot.project.revision, ...fields },
+    });
+    expect(r.ok()).toBeTruthy();
+    snapshot = await r.json();
+  };
+  const read = async (): Promise<Snapshot> => {
+    const r = await request.get('/api?project=' + encodeURIComponent(pid));
+    expect(r.ok()).toBeTruthy();
+    return r.json();
+  };
+  const group = pid + '-scroll';
+  await command('wbs_save', {
+    patch: { id: group, parent_id: null, code: '01', name: 'Scroll package', sort_order: 0 },
+  });
+  const start = toDay('2026-12-04');
+  const ids = Array.from({ length: 80 }, (_, i) => pid + '-scroll-' + i);
+  await command('save', {
+    table: 'activities',
+    patches: ids.map((id, i) => ({
+      id,
+      name: 'Scroll activity ' + i,
+      group_name: '건축',
+      start_day: start,
+      end_day: start + 3,
+      create_wbs_id: group,
+      sort_order: i * 10,
+    })),
+  });
+  await page.goto('/');
+  await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(pid);
+  await page.getByRole('combobox', { name: '간트 그룹 기준' }).selectOption('wbs');
+  const pane = page.locator('.gantt');
+  const handles = pane.locator('[data-reorder]');
+  const source = pane.locator('[data-reorder="' + ids[0] + '"]');
+  await expect(handles).toHaveCount(ids.length);
+  const begin = async () => {
+    await pane.evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    const from = await source.boundingBox();
+    const bounds = await pane.boundingBox();
+    if (!from || !bounds) throw Error('Missing reorder geometry');
+    const x = from.x + from.width / 2;
+    const y = from.y + from.height / 2;
+    const clientHeight = await pane.evaluate((el) => el.clientHeight);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, bounds.y + clientHeight - 8, { steps: 6 });
+    await expect.poll(() => pane.evaluate((el) => el.scrollTop)).toBeGreaterThan(180);
+    return { x, bounds, clientHeight };
+  };
+  await begin();
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  expect(await read()).toEqual(snapshot);
+
+  const hidden = await begin();
+  await page.mouse.move(hidden.x, hidden.bounds.y + 20);
+  await page.mouse.up();
+  expect(await read()).toEqual(snapshot);
+
+  const drag = await begin();
+  const y = drag.bounds.y + drag.clientHeight / 2;
+  await page.mouse.move(drag.x, y);
+  const target = await handles.evaluateAll((elements, clientY) => {
+    const element = elements.find((el) => el.getBoundingClientRect().top >= clientY);
+    if (!element) return null;
+    const box = element.getBoundingClientRect();
+    return { id: element.getAttribute('data-reorder'), y: box.top + box.height / 2 };
+  }, y);
+  if (!target?.id) throw Error('Missing visible drop target');
+  await page.mouse.move(drag.x, target.y);
+  const targetId = target.id;
+  expect(targetId).toBeTruthy();
+  expect(targetId).not.toBe(ids[0]);
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await read()).project.revision)
+    .toBe(snapshot.project.revision + 1);
+  const after = await read();
+  const rank = (p: Snapshot, id: string) =>
+    p.activityControls.find((c) => c.activity_id === id)?.wbs_sort_order;
+  expect(rank(after, ids[0]!)).toBe(rank(snapshot, targetId!));
+  expect(after.activities).toEqual(snapshot.activities);
+});
