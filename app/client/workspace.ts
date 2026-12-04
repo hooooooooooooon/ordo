@@ -1,8 +1,8 @@
 import { type Snapshot, type Project, type Activity, type ActivityPatch, type LibraryDefinition } from '../core/model.ts';
 import type { WorkspaceActions, WorkspaceState, ActivityDraft } from './workspace-contract.ts';
 
-async function api<T>(body?: unknown, id?: string): Promise<T> { const r = await fetch('/api' + (id ? '?project=' + encodeURIComponent(id) : ''), body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined); const d = await r.json(); if (!r.ok)
-    throw Error(d.error ?? '저장 실패'); return d as T; }
+import { api } from './api-client.ts';
+
 type Undo = {
     before: ActivityPatch[];
     after: ActivityPatch[];
