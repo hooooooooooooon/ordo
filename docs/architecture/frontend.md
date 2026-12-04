@@ -88,3 +88,9 @@ The CPM workspace consumes frozen Planned Application evidence through the core 
 - Historical Forecast application and reversal readers consume frozen evidence. Their tables do not derive dates or names from the current plan.
 - The Output workspace receives the saved Snapshot and projects it to ScheduleReport. A report-specific A3 print page and read-only register exclude editor chrome; no database writes occur. Browser printing is not the future native PDF or Excel Bake engine.
 - Large-row comparison remains fully rendered. D14 adds two SVG elements per WBS Activity for the reorder handle and glyph. Repeat measurements and investigate render cost before introducing virtualization.
+
+## D15 increment
+
+- WBS direct reorder resolves the destination by uniform layout row index, checks the usable pane bounds including the frozen header, and reuses the preview for the same target. Existing pointer capture, cancellation, independent rank and single-revision mutation are retained. The timeline exposes aria-busy for pending saves; a subsequent keyboard gesture must follow completion of the previous save.
+- Forecast application and reversal history consume application-time names from immutable application evidence when available. Legacy evidence identifies its name source as the frozen Forecast, not the current plan.
+- Output workspace builds a deterministic native OOXML workbook in memory from ScheduleReport. Pure report timeline and workbook builders are shared independently of React and the editable SVG. The client downloads a Blob without writing project data. ZIP storage, CRC, package parts, merged cells and exact dates have native witnesses; Chromium tests actual download. No application dependency was added. Dedicated graphical PDF, desktop Excel rendering and additional report selections remain outstanding.
