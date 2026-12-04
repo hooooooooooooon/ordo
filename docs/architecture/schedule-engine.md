@@ -28,9 +28,20 @@ For in-progress activities, the actual start is immutable; remaining work begins
 
 The backward pass operates on remaining work. A fixed source endpoint does not constrain movable remaining work through that link; a completed target is historical and cannot constrain future work. Incoming start relations to in-progress successors constrain their remaining restart when the source is movable. Float is measured in working days for unfinished segments; completed activities have no float. This first increment has no constraint solver and no forecast persistence/apply. It must return an explicit calculation failure for missing Data Date or invalid/cyclic inputs, and always disallow Apply. Planned CPM, actuals, plan and Baselines are not mutated.
 
+## D07 product consumers
+
+Project Controls connects Data Date, actual progress editing, immutable baseline selection and saved-plan variance. Master Schedule overlays the active baseline, actual elapsed reporting interval and optional residual forecast as pointer-transparent layers. Actual elapsed reporting is not proof of uninterrupted work. Statused CPM is separately readable and does not apply its result to the plan.
+
+## Constraint design for the next increment (not implemented)
+
+- Persist constraints independently of the plan and actual records. Append a new migration after 0004. ASAP/ALAP have no date; other types require a valid civil-day boundary.
+- Fixed actual endpoints prevail. Data Date and calendars govern movable work. Lower bounds feed the forward pass; upper bounds feed the backward pass. Mandatory dates require exact feasible endpoints, without shifting actuals or silently snapping.
+- Historical violations, future infeasibility and signed working-day float are separate from civil-day baseline variance. Establish deadline authority and revalidate all links for ALAP placement.
+- Forecast persistence must be separate from plan updates. Do not enable Apply before validating input revision, constraints, calendars, progress, Data Date and forecast policy atomically.
+
 ## Outstanding contracts
 
-- Connect Data Date and explicit actual progress to the statused forecast and UI; implement retained logic and out-of-sequence diagnostics.
-- Connect active Baseline to Master Schedule and display duration/variance using frozen inputs.
+- Additional statused witnesses and constraint calculation, persistence, UI and tests.
+- Frozen calendar duration and actual/forecast variance; print, narrow viewport and performance verification.
 - Constraints require a documented forward/backward pass policy and infeasibility diagnostics. Never silently discard a constraint.
 - Extend the engine and apply policy only after these domain contracts are defined. Preserve calendar-day compatibility, existing undo and revisions, and the append-only migration sequence.

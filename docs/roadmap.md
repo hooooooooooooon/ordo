@@ -1,6 +1,6 @@
 # ORDO 개발 로드맵
 
-기준: 2026-12-04, D06-CONTINUOUS. 실제 실행 증거는 [D05 검증 기록](verification/2026-12-04-d05-continuous.md) 참조. 제품 전체 판정은 NOT GREEN.
+기준: 2026-12-04, D07-CONTINUOUS. 실제 실행 증거는 [D07 검증 기록](verification/2026-12-04-d07-continuous.md) 참조. 제품 전체 판정은 NOT GREEN.
 
 ## 구현된 기반
 
@@ -16,7 +16,7 @@ Lint와 format 검증을 유지한다. Workspace Controller를 기능별로 분�
 
 ## P2 — Master Schedule
 
-고정 헤더/업무명 영역, 폭 조절, 공종/WBS 그룹 및 접기, 바 이동과 Resize, 관계선과 주공정을 유지한다. 상세 패널 접기, 중앙 라벨/좌우 꺾쇠 및 조작 hit area 개선, 좁은 화면, 드래그 중 Auto-scroll 필요성 검토, 대량 행 실측 후 가상화가 남아 있다.
+고정 헤더/업무명 영역, 폭 조절, 공종/WBS 그룹 및 접기, 바 이동과 Resize, 관계선과 주공정을 유지한다. D07에서 Baseline·Actual·Data Date 및 선택형 잔여 Forecast 표시를 추가했다. 상세 패널 접기, 중앙 라벨/좌우 꺾쇠 및 조작 hit area 개선, 좁은 화면, 드래그 중 Auto-scroll 필요성 검토, 대량 행 실측 후 가상화가 남아 있다.
 
 ## P3 — WBS
 
@@ -24,7 +24,7 @@ Lint와 format 검증을 유지한다. Workspace Controller를 기능별로 분�
 
 ## P4 — Calendar and project controls
 
-프로젝트/Activity Calendar, 예외일, 근무일 기간/Lag/CPM/Float, 일정 미리보기 및 적용을 구현했다. D06에서 Data Date·Actual Progress·복수 Baseline 저장 명령과 별도 권위를 추가했다. 신규 CI 검증, UI 연결, Data Date 기준 잔여 일정, 제약조건, 비정상 진행 처리, 재계산 권위와 통합 검증이 남아 있다. 저장 일정 자동 변경 금지. [엔진 계약](architecture/schedule-engine.md)을 따른다.
+프로젝트/Activity Calendar, 예외일, 근무일 기간/Lag/CPM/Float, 일정 미리보기 및 적용을 구현했다. D06에서 Data Date·Actual Progress·복수 Baseline 저장 명령과 별도 권위를 추가했다. D07에서 실제 진행 및 Baseline UI, Retained Logic 기반 독립 Statused CPM, 관계 위반 진단, 잔여기간·Float, 읽기 전용 Forecast 작업공간 및 간트 비교를 구현했다. Constraint 전체 유형, Negative Float, Forecast 저장·명시적 Apply, 추가 통합 검증이 남아 있다. 저장 일정 자동 변경 금지. [엔진 계약](architecture/schedule-engine.md)을 따른다.
 
 ## Integration and later scope
 
