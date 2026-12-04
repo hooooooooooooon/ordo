@@ -36,8 +36,8 @@ test('saved schedule report preserves WBS rank, dates and print eligibility with
         ['a', '건축', 4, 6],
       ],
     );
-    assert.deepEqual(p, before);
-    assert.deepEqual(store.snapshot(p.project.id), before);
+    assert.deepEqual(structuredClone(p), before);
+    assert.deepEqual(structuredClone(store.snapshot(p.project.id)), before);
   } finally {
     store.db.close();
   }
