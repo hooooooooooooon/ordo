@@ -46,6 +46,7 @@ export type WorkspaceActions = {
   saveProgress(patch: ProgressPatch | { activity_id: string; deleted: true }): Promise<boolean>;
   saveConstraints(activity: string, constraints: ConstraintInput[]): Promise<boolean>;
   saveForecast(name: string): Promise<boolean>;
+  applyForecast(id: string): Promise<boolean>;
   createBaseline(name: string): Promise<boolean>;
   selectBaseline(id: string | null): Promise<boolean>;
   saveCalendar(patch: CalendarPatch): Promise<boolean>;
