@@ -85,7 +85,8 @@ function ConstraintEditor({ snapshot, busy, actions, activityId }: Props & { act
         </div>
       ))}
       <p className="muted">
-        날짜 미입력은 제약조건 없음입니다. 저장 일정 및 실제 진행은 변경하지 않습니다. 충족 여부는 CPM 계산 결과에서 확인합니다.
+        날짜 미입력은 제약조건 없음입니다. 저장 일정 및 실제 진행은 변경하지 않습니다. 충족 여부는
+        CPM 계산 결과에서 확인합니다.
       </p>
       <Button variant="primary" disabled={busy} onClick={() => void save()}>
         제약조건 저장
