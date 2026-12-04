@@ -85,8 +85,7 @@ function ConstraintEditor({ snapshot, busy, actions, activityId }: Props & { act
         </div>
       ))}
       <p className="muted">
-        날짜 미입력은 제약조건 없음입니다. 저장 일정 및 실제 진행은 변경하지 않습니다. 계산 엔진
-        연결 전까지 제약조건의 충족 여부는 확정하지 않습니다.
+        날짜 미입력은 제약조건 없음입니다. 저장 일정 및 실제 진행은 변경하지 않습니다. 충족 여부는 CPM 계산 결과에서 확인합니다.
       </p>
       <Button variant="primary" disabled={busy} onClick={() => void save()}>
         제약조건 저장
@@ -114,7 +113,12 @@ export function ConstraintWorkspace(props: Props) {
       <div className="body">
         <label className="row">
           Activity
-          <select value={activityId} disabled={busy} onChange={(e) => setSelected(e.target.value)}>
+          <select
+            aria-label="Activity"
+            value={activityId}
+            disabled={busy}
+            onChange={(e) => setSelected(e.target.value)}
+          >
             {!activityId && <option value="">Activity 없음</option>}
             {snapshot.activities.map((item) => (
               <option key={item.id} value={item.id}>
