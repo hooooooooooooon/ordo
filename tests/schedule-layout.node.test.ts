@@ -122,3 +122,21 @@ test('WBS grouping preserves discipline, shows unassigned activities and hides c
   );
   assert.equal(collapsed.rows[0]?.items?.length, 1);
 });
+
+test('comparison dates expand fit bounds without replacing editable plan rows', () => {
+  const a = activity('a', '건축', 90, 120);
+  const layout = buildScheduleLayout([a], {
+    ...defaults,
+    comparison: {
+      baseline: new Map([['a', { start: -30, end: 200 }]]),
+      actual: new Map([['a', { start: 85, end: 110, ongoing: true }]]),
+      dataDate: 110,
+    },
+  });
+  assert.ok(layout.origin <= -30);
+  assert.ok(layout.end >= 200);
+  assert.equal(layout.rowH, 30);
+  assert.equal(layout.rows.find((row) => row.a?.id === 'a')?.a, a);
+  assert.equal(a.start_day, 90);
+  assert.equal(a.end_day, 120);
+});

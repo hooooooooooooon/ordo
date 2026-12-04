@@ -2,6 +2,8 @@ import { summarizeWbs } from '../../core/wbs.ts';
 import { groups, type Activity, type WbsNode, type ActivityControl } from '../../core/model.ts';
 import { dayToX, monday, type Scale } from '../../core/timeline.ts';
 
+import type { ScheduleComparison } from './schedule-comparison.ts';
+
 export type ScheduleRow = {
   g: string;
   a?: Activity;
@@ -38,6 +40,7 @@ export type LayoutOptions = {
   groupBy?: 'discipline' | 'wbs';
   wbs?: readonly WbsNode[];
   activityControls?: readonly ActivityControl[];
+  comparison?: ScheduleComparison;
 };
 
 export const LABEL_WIDTH = { min: 180, max: 440, initial: 274 } as const;
@@ -53,9 +56,26 @@ export function buildScheduleLayout(
 ): ScheduleLayout {
   const { hideNA, printOnly, summary, collapsed, scale, zoom, originOverride, today } = options;
   const all = activities.filter((a) => (!hideNA || a.applicable) && (!printOnly || a.printable));
-  const origin =
-    originOverride ?? monday(all.reduce((n, a) => Math.min(n, a.start_day), today)) - 7;
-  const end = all.reduce((n, a) => Math.max(n, a.end_day + 35), Math.max(origin + 140, today + 42));
+  let earliest = today;
+  let latest = today;
+  for (const a of all) {
+    earliest = Math.min(earliest, a.start_day);
+    latest = Math.max(latest, a.end_day);
+    const baseline = options.comparison?.baseline.get(a.id);
+    const actual = options.comparison?.actual.get(a.id);
+    for (const span of [baseline, actual]) {
+      if (!span) continue;
+      earliest = Math.min(earliest, span.start);
+      latest = Math.max(latest, span.end);
+    }
+  }
+  const dataDate = options.comparison?.dataDate;
+  if (dataDate != null) {
+    earliest = Math.min(earliest, dataDate);
+    latest = Math.max(latest, dataDate);
+  }
+  const origin = originOverride ?? monday(earliest) - 7;
+  const end = Math.max(latest + 35, origin + 140, today + 42);
   const ppd = { day: 30, week: 12, month: 4 }[scale] * zoom;
   const left = clampLabelWidth(options.labelWidth),
     header = 66,

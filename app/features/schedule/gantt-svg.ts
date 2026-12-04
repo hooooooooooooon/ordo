@@ -3,6 +3,8 @@ import type { Scale } from '../../core/timeline.ts';
 import type { ScheduleLayout } from './schedule-layout.ts';
 
 import { svg, rect, line, text } from './svg-primitives.ts';
+import type { ScheduleComparison } from './schedule-comparison.ts';
+import { renderComparisonLayer } from './comparison-layer.ts';
 import { renderDependencyLayer } from './dependency-layer.ts';
 import { renderCalendarHeader, renderCorner, renderTimelineGrid } from './calendar-header.ts';
 import { renderRowLabels, rowFill } from './gantt-row-labels.ts';
@@ -79,6 +81,7 @@ type RenderOptions = {
   currentDay: number;
   dependencies?: readonly Dependency[];
   criticalIds?: ReadonlySet<string>;
+  comparison?: ScheduleComparison;
   onToggleGroup(group: string): void;
   onSelect(id: string): void;
 };
@@ -125,6 +128,7 @@ export function renderGanttSvg(layout: ScheduleLayout, options: RenderOptions): 
       );
     }
   }
+  if (options.comparison) root.append(renderComparisonLayer(layout, options.comparison));
   root.append(
     renderRowLabels(layout, options),
     renderCalendarHeader(layout, scale),

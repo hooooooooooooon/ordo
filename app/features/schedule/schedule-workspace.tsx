@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, type RefObject } from 'react';
-import { today, type Snapshot } from '../../core/model.ts';
+import { fromDay, today, type Snapshot } from '../../core/model.ts';
 import { monday } from '../../core/timeline.ts';
 import type { WorkspaceState, WorkspaceActions } from '../../client/workspace-contract.ts';
 import { WorkspaceHeading } from '../../components/layout/workspace-heading.tsx';
@@ -95,6 +95,14 @@ export function ScheduleWorkspace({
         onToday={() => reset(monday(today()) - 7)}
         onFit={() => reset()}
       />
+      <div className="row px-2 py-1 muted" aria-label="일정 비교 범례">
+        <span>계획</span>
+        <span className="inline-block h-1 w-5 bg-[var(--chart-baseline)]" />
+        <span>Baseline</span>
+        <span className="inline-block h-1 w-5 bg-[var(--chart-actual)]" />
+        <span>Actual (진행 중: Data Date까지의 보고 구간)</span>
+        <span>Data Date: {snapshot.dataDate === null ? '미설정' : fromDay(snapshot.dataDate)}</span>
+      </div>
       <div className="schedule">
         <GanttTimeline
           snapshot={snapshot}

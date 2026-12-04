@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { today, type ActivityPatch, type Snapshot } from '../../core/model.ts';
 import { analyzeProjectCpm } from '../../core/project-cpm.ts';
+import { scheduleComparison } from './schedule-comparison.ts';
 import { buildScheduleLayout } from './schedule-layout.ts';
 import { renderGanttSvg } from './gantt-svg.ts';
 import { bindGanttGestures } from './gantt-gestures.ts';
@@ -33,12 +34,14 @@ export function GanttTimeline(props: Props) {
     if (!pane) return;
     const { activities, dependencies, wbs, activityControls } = snapshot;
     const currentDay = today();
+    const comparison = scheduleComparison(snapshot);
     const layout = buildScheduleLayout(activities, {
       ...view,
       collapsed,
       today: currentDay,
       wbs,
       activityControls,
+      comparison,
     });
     let criticalIds: ReadonlySet<string> | undefined;
     if (view.showCritical) {
@@ -57,6 +60,7 @@ export function GanttTimeline(props: Props) {
       selected,
       collapsed,
       currentDay,
+      comparison,
       dependencies: view.showDependencies ? dependencies : undefined,
       criticalIds,
       onToggleGroup: (g) => {
