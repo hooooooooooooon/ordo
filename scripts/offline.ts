@@ -4,8 +4,8 @@ import { stripTypeScriptTypes } from 'node:module';
 import { resolve, extname } from 'node:path';
 import { Conflict, store } from '../app/server/store.ts';
 const port = Number(process.env.PORT ?? 4173);
-const html = '<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ORDO</title><link rel="stylesheet" href="/style.css"><div id="root"></div><script type="module">import {mountWorkspace} from "/offline/client/workspace.js";mountWorkspace(document.getElementById("root"));</script></html>';
-const server = createServer(async (req, res) => { const send = (code: number, content: string, type = 'application/json; charset=utf-8') => { res.writeHead(code, { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' }); res.end(content); }; try {
+const html = '<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ORDO</title><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="stylesheet" href="/style.css"><div id="root"></div><script type="module">import {mountWorkspace} from "/offline/client/workspace.js";mountWorkspace(document.getElementById("root"));</script></html>';
+const server = createServer(async (req, res) => { const send = (code: number, content: string | Buffer, type = 'application/json; charset=utf-8') => { res.writeHead(code, { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' }); res.end(content); }; try {
     if (!['127.0.0.1:' + port, 'localhost:' + port].includes(req.headers.host ?? ''))
         return send(403, 'Forbidden', 'text/plain');
     const url = new URL(req.url ?? '/', `http://127.0.0.1:${port}`);
@@ -33,6 +33,8 @@ const server = createServer(async (req, res) => { const send = (code: number, co
         return send(405, 'Method not allowed', 'text/plain');
     if (url.pathname === '/')
         return send(200, html, 'text/html; charset=utf-8');
+    if (url.pathname === '/favicon.svg') return send(200, readFileSync('public/favicon.svg'), 'image/svg+xml');
+    if (url.pathname === '/favicon.ico') return send(200, readFileSync('public/favicon.ico'), 'image/x-icon');
     if (url.pathname === '/style.css')
         return send(200, readFileSync('app/client/style.css', 'utf8'), 'text/css; charset=utf-8');
     if (/^\/offline\/(client|core)\/[a-z-]+\.js$/.test(url.pathname)) {

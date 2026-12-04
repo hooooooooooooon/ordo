@@ -24,7 +24,18 @@ type Undo = {
     before: ActivityPatch[];
     after: ActivityPatch[];
 };
+type ThemePreference = 'system' | 'light' | 'dark';
+const themeLabels: Record<ThemePreference,string> = {system:'시스템',light:'라이트',dark:'다크'};
+function readTheme(): ThemePreference {
+    try { const v=localStorage.getItem('ordo-theme'); return v==='light'||v==='dark'?v:'system'; } catch { return 'system'; }
+}
+function applyTheme(value: ThemePreference) {
+    if(value==='system')delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme=value;
+    try {localStorage.setItem('ordo-theme',value);} catch { /* preference is optional */ }
+}
 export function mountWorkspace(root: HTMLElement) {
+    let theme=readTheme();applyTheme(theme);
     let projects: Project[] = [], data: Snapshot | undefined, menu = 'Master Schedule', selected = '', groupFilter = '전체', scale: Scale = 'week', snap: Snap = 'half-week', zoom = 1, hideNA = true, printOnly = false, summary = false, showLabel = true, collapsed = new Set<string>(), busy = false, disposed = false, undo: Undo[] = [], redo: Undo[] = [], msg = '준비', err = false, scrollX = 0, scrollY = 0, originOverride: number | undefined;
     let libraryItems: LibraryDefinition[] = [], libraryFilter = '전체', librarySource = '전체', librarySearch = '', libraryLoaded = false;
     const top = el('header', 'top'), shell = el('div', 'shell'), nav = el('nav'), main = el('main'), status = el('footer', 'status');
@@ -109,7 +120,7 @@ export function mountWorkspace(root: HTMLElement) {
         o.value = p.id;
         picker.append(o);
     } picker.value = data?.project.id ?? ''; picker.onchange = () => { if (picker.value)
-        void open(picker.value); }; top.append(picker, btn('+ 프로젝트', () => void createProject()), el('span', 'spacer'), el('span', 'muted', data ? 'SQLite · r' + data.project.revision : '로컬 작업공간')); nav.replaceChildren(); for (const m of menus)
+        void open(picker.value); }; const themeButton=btn(themeLabels[theme],()=>{theme=theme==='system'?'light':theme==='light'?'dark':'system';applyTheme(theme);themeButton.textContent=themeLabels[theme];themeButton.setAttribute('aria-label','화면 테마: '+themeLabels[theme]);},'theme-toggle'); themeButton.setAttribute('aria-label','화면 테마: '+themeLabels[theme]);themeButton.title='시스템 / 라이트 / 다크 전환'; top.append(picker, btn('+ 프로젝트', () => void createProject()), el('span', 'spacer'), themeButton, el('span', 'muted', data ? 'SQLite · r' + data.project.revision : '로컬 작업공간')); nav.replaceChildren(); for (const m of menus)
         nav.append(btn(m, () => navigate(m), menu === m ? 'active' : '')); main.replaceChildren(); if (menu === 'Library') library(); else if (!data) {
         heading('프로젝트 시작', '데이터센터 설계관리');
         const b = el('div', 'body');
@@ -415,11 +426,11 @@ export function mountWorkspace(root: HTMLElement) {
         pane.append(s);
         const x = (day: number) => left + dayToX(day, origin, ppd);
         const rect = (x: number, y: number, width: number, height: number, fill: string, extra: Record<string, string | number> = {}) => svg('rect', { x, y, width, height, fill, ...extra });
-        const line = (x1: number, y1: number, x2: number, y2: number, stroke = '#dce0e4') => svg('line', { x1, y1, x2, y2, stroke, 'stroke-width': 1 });
-        const text = (x: number, y: number, t: string, extra: Record<string, string | number> = {}) => svg('text', { x, y, fill: '#35434c', ...extra }, t);
-        s.append(rect(0, 0, w, height, '#fff'), rect(0, 0, w, header, '#f0f2f4'));
+        const line = (x1: number, y1: number, x2: number, y2: number, stroke = 'var(--line)') => svg('line', { x1, y1, x2, y2, stroke, 'stroke-width': 1 });
+        const text = (x: number, y: number, t: string, extra: Record<string, string | number> = {}) => svg('text', { x, y, fill: 'var(--chart-text)', ...extra }, t);
+        s.append(rect(0, 0, w, height, 'var(--surface)'), rect(0, 0, w, header, 'var(--chart-header)'));
         for (const row of rows)
-            s.append(rect(0, row.y, w, rowH, row.group ? (row.g === '인허가' ? '#e4eaf0' : '#f0f3f4') : (row.a?.id === selected ? '#edf5f7' : '#fff')), line(0, row.y + rowH, w, row.y + rowH));
+            s.append(rect(0, row.y, w, rowH, row.group ? (row.g === '인허가' ? 'var(--chart-permit)' : 'var(--chart-group)') : (row.a?.id === selected ? 'var(--chart-selected)' : 'var(--surface)')), line(0, row.y + rowH, w, row.y + rowH));
         for (const [i, heads] of [yearHeaders(origin, end), monthHeaders(origin, end), weekHeaders(origin, end, scale)].entries()) {
             const yy = i * 22;
             for (const v of heads) {
@@ -428,9 +439,9 @@ export function mountWorkspace(root: HTMLElement) {
             s.append(line(left, yy + 22, w, yy + 22));
         }
         const now = x(today());
-        s.append(svg('line', { x1: now, y1: header, x2: now, y2: height, stroke: '#cc6a42', 'stroke-dasharray': '4 3' }));
-        s.append(rect(0, 0, left, header, '#e8ecee'), text(12, 18, '공종 / Activity'), text(12, 44, '주요일정 · 설계일정'), line(left, 0, left, height, '#aab6bf'));
-        function shape(a: Activity, y: number, preview = false) { const start = x(a.start_day), finish = x(a.end_day), mid = y + 15; const g = svg('g', { 'data-id': a.id }); const color = preview ? '#b37a35' : a.group_name === '인허가' ? '#627b93' : a.status === '완료' ? '#67896e' : '#38677c'; if (a.milestone) {
+        s.append(svg('line', { x1: now, y1: header, x2: now, y2: height, stroke: 'var(--chart-today)', 'stroke-dasharray': '4 3' }));
+        s.append(rect(0, 0, left, header, 'var(--chart-label-bg)'), text(12, 18, '공종 / Activity'), text(12, 44, '주요일정 · 설계일정'), line(left, 0, left, height, 'var(--chart-divider)'));
+        function shape(a: Activity, y: number, preview = false) { const start = x(a.start_day), finish = x(a.end_day), mid = y + 15; const g = svg('g', { 'data-id': a.id }); const color = preview ? 'var(--chart-preview)' : a.group_name === '인허가' ? 'var(--chart-permit-bar)' : a.status === '완료' ? 'var(--chart-done)' : 'var(--chart-bar)'; if (a.milestone) {
             const p = svg('polygon', { points: `${start},${mid - 8} ${start + 8},${mid} ${start},${mid + 8} ${start - 8},${mid}`, fill: color, class: 'milestone', tabindex: 0, 'aria-label': a.name, 'data-mode': 'move' });
             g.append(p);
             if (showLabel)
@@ -445,7 +456,7 @@ export function mountWorkspace(root: HTMLElement) {
             if (showLabel && ww > 25) {
                 const max = Math.floor((ww - 12) / 12);
                 const label = a.name.length > max ? a.name.slice(0, Math.max(1, max - 1)) + '…' : a.name;
-                g.append(text(start + ww / 2, mid + 4, label, { 'text-anchor': 'middle', fill: '#fff' }));
+                g.append(text(start + ww / 2, mid + 4, label, { 'text-anchor': 'middle', fill: 'var(--chart-bar-text)' }));
             }
         } return g; }
         for (const row of rows) {
@@ -455,7 +466,7 @@ export function mountWorkspace(root: HTMLElement) {
                 s.append(bg);
                 if ((summary || collapsed.has(row.g)) && row.items?.length) {
                     const lo = Math.min(...row.items.map(a => a.start_day)), hi = Math.max(...row.items.map(a => a.end_day));
-                    s.append(rect(x(lo), yy + 11, Math.max(4, x(hi) - x(lo)), 8, '#8799a4', { 'pointer-events': 'none' }));
+                    s.append(rect(x(lo), yy + 11, Math.max(4, x(hi) - x(lo)), 8, 'var(--chart-summary)', { 'pointer-events': 'none' }));
                 }
                 const label = rect(0, yy, left, rowH, 'transparent', { class: 'row-label' });
                 label.onclick = () => { collapsed.has(row.g) ? collapsed.delete(row.g) : collapsed.add(row.g); render(); };
@@ -464,7 +475,7 @@ export function mountWorkspace(root: HTMLElement) {
             else if (row.a) {
                 const a = row.a, lab = rect(0, yy, left, rowH, 'transparent', { class: 'row-label' });
                 lab.onclick = () => { selected = a.id; render(); };
-                s.append(lab, text(20, yy + 19, a.name.length > 19 ? a.name.slice(0, 19) + '…' : a.name), rect(left - 24, yy + 3, 20, rowH - 6, 'transparent', { class: 'reorder', 'data-reorder': a.id }), text(left - 13, yy + 19, '≡', { 'text-anchor': 'middle', fill: '#83919b' }), shape(a, yy));
+                s.append(lab, text(20, yy + 19, a.name.length > 19 ? a.name.slice(0, 19) + '…' : a.name), rect(left - 24, yy + 3, 20, rowH - 6, 'transparent', { class: 'reorder', 'data-reorder': a.id }), text(left - 13, yy + 19, '≡', { 'text-anchor': 'middle', fill: 'var(--chart-reorder)' }), shape(a, yy));
             }
         }
         // Single pointer gesture: preview only; server mutation occurs at pointerup.
@@ -489,7 +500,7 @@ export function mountWorkspace(root: HTMLElement) {
         function drawPreview(t: Gesture) { t.node?.remove(); if (t.mode === 'reorder') {
             const target = rows.find(r => t.rowY >= r.y && t.rowY < r.y + rowH);
             if (target)
-                t.node = line(0, target.y, w, target.y, '#ba7626');
+                t.node = line(0, target.y, w, target.y, 'var(--chart-drop)');
         }
         else if (t.preview) {
             if (t.a) {
@@ -497,7 +508,7 @@ export function mountWorkspace(root: HTMLElement) {
                 t.old?.setAttribute('opacity', '.2');
             }
             else
-                t.node = rect(x(t.preview.start_day), t.rowY + 6, Math.max(2, x(t.preview.end_day) - x(t.preview.start_day)), 18, '#b37a35', { 'pointer-events': 'none' });
+                t.node = rect(x(t.preview.start_day), t.rowY + 6, Math.max(2, x(t.preview.end_day) - x(t.preview.start_day)), 18, 'var(--chart-preview)', { 'pointer-events': 'none' });
         } if (t.node) {
             t.node.setAttribute('pointer-events', 'none');
             s.append(t.node);
