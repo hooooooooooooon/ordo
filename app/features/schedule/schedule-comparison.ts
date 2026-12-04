@@ -30,7 +30,7 @@ export function scheduleComparison(snapshot: Inputs, result?: StatusedResult): S
     });
   }
   const forecast = new Map<string, ComparisonSpan>();
-  if (result?.calculationPossible)
+  if (result?.calculationPossible && result.constraintFeasible !== false)
     for (const row of result.rows)
       if (row.remainingStart !== null && row.remainingFinish !== null)
         forecast.set(row.id, { start: row.remainingStart, end: row.remainingFinish });
