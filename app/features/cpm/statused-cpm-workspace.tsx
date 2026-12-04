@@ -57,7 +57,8 @@ export function StatusedCpmWorkspace({ snapshot }: { snapshot: Snapshot }) {
                 <td>{date(row.remainingStart)}</td>
                 <td>{date(row.remainingFinish)}</td>
                 <td>
-                  {row.remainingDuration}일{row.durationSource === 'unreported-plan' ? ' (추정)' : ''}
+                  {row.remainingDuration}일
+                  {row.durationSource === 'unreported-plan' ? ' (추정)' : ''}
                 </td>
                 <td>{row.totalFloat ?? '—'}</td>
                 <td>{row.freeFloat ?? '—'}</td>
@@ -75,11 +76,12 @@ export function StatusedCpmWorkspace({ snapshot }: { snapshot: Snapshot }) {
           >
             {result.violations.map((v) => {
               const edge = relationships.get(v.relationshipId);
+              const name = edge
+                ? names.get(edge.predecessor_id) + ' · ' + edge.kind
+                : v.relationshipId;
               return (
                 <tr key={v.relationshipId}>
-                  <td>
-                    {edge ? names.get(edge.predecessor_id) + ' · ' + edge.kind : v.relationshipId}
-                  </td>
+                  <td>{name}</td>
                   <td>{names.get(v.activityId)}</td>
                   <td>{date(v.required)}</td>
                   <td>{date(v.actual)}</td>
