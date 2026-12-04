@@ -503,6 +503,7 @@ test('feasible mixed v2 forecast applies and reverses only unstarted plan on a r
     assert.equal(frozen.result.targetOverrunDays, 0);
     assert.equal(frozen.result.finish, d + 20);
     assert.equal(prepareForecastApply(legacy, p).allowed, false);
+    p = command('save', { table: 'activities', patches: [{ id: 'c', name: 'At application' }] });
     const plan = prepareForecastApply(record, p);
     assert.ok(plan.allowed, !plan.allowed ? plan.reason : '');
     assert.deepEqual(
@@ -563,7 +564,34 @@ test('feasible mixed v2 forecast applies and reverses only unstarted plan on a r
     const audit = readForecastApplication(application, record, p.project.id);
     assert.ok(audit.ok);
     assert.equal(audit.frozen.inputs.activities.find((activity) => activity.id === 'c')?.name, 'c');
-    assert.equal(readForecastReversal(reversal, application, record, p.project.id).ok, true);
+    assert.equal(audit.nameSource, 'application');
+    assert.equal(audit.names.find((item) => item.id === 'c')?.name, 'At application');
+    const reversed = readForecastReversal(reversal, application, record, p.project.id);
+    assert.ok(reversed.ok);
+    assert.deepEqual(reversed.names, audit.names);
+    assert.equal(reversed.nameSource, 'application');
+    const { changes, excluded } = audit.payload;
+    const legacyApplication = {
+      ...application,
+      payload_json: JSON.stringify({ changes, excluded }),
+    };
+    const legacyAudit = readForecastApplication(legacyApplication, record, p.project.id);
+    assert.ok(legacyAudit.ok);
+    assert.equal(legacyAudit.nameSource, 'forecast');
+    assert.equal(legacyAudit.names.find((item) => item.id === 'c')?.name, 'c');
+    for (const activity_names of [
+      audit.names.slice(1),
+      [...audit.names.slice(1), audit.names[1]!],
+      audit.names.map((item) => ({ ...item, id: 'foreign' })),
+      audit.names.map((item) => ({ ...item, name: '' })),
+    ]) {
+      const malformed = {
+        ...application,
+        payload_json: JSON.stringify({ ...audit.payload, activity_names }),
+      };
+      assert.equal(readForecastApplication(malformed, record, p.project.id).ok, false);
+      assert.equal(readForecastReversal(reversal, malformed, record, p.project.id).ok, false);
+    }
     store.db.close();
     store = openStore(path);
     assert.deepEqual(store.snapshot(p.project.id), p);
