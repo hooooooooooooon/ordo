@@ -200,3 +200,78 @@ test('drag creation in WBS and detail reassignment preserve dates and discipline
     'drag-b',
   );
 });
+
+test('WBS sibling order, collapse and parent move persist without moving activities', async ({
+  page,
+  request,
+}) => {
+  const response = await request.post('/api', {
+    data: { op: 'create', name: 'WBS hierarchy', demo: true },
+  });
+  expect(response.ok()).toBeTruthy();
+  let snapshot: Snapshot = await response.json();
+  const pid = snapshot.project.id;
+  for (const [id, parent_id, sort_order] of [
+    ['alpha', null, 0],
+    ['beta', null, 1],
+    ['child', 'alpha', 0],
+  ] as const) {
+    const saved = await request.post('/api', {
+      data: {
+        op: 'wbs_save',
+        project: pid,
+        revision: snapshot.project.revision,
+        patch: { id, parent_id, code: id, name: id, sort_order },
+      },
+    });
+    expect(saved.ok()).toBeTruthy();
+    snapshot = await saved.json();
+  }
+  async function read(): Promise<Snapshot> {
+    const result = await request.get('/api?project=' + encodeURIComponent(pid));
+    expect(result.ok()).toBeTruthy();
+    return result.json();
+  }
+  await page.goto('/');
+  await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(pid);
+  await page
+    .getByRole('navigation', { name: '작업공간' })
+    .getByRole('button', { name: 'WBS', exact: true })
+    .click();
+  const table = page.getByRole('table', { name: 'WBS 계층' });
+  const codes = () => table.locator('tbody tr td:first-child').allTextContents();
+  await expect.poll(codes).toEqual(['alpha', 'child', 'beta']);
+  await expect(table.getByRole('button', { name: 'alpha 위로' })).toBeDisabled();
+  await expect(table.getByRole('button', { name: 'beta 아래로' })).toBeDisabled();
+  await table.getByRole('button', { name: 'alpha 하위 WBS' }).click();
+  await expect.poll(codes).toEqual(['alpha', 'beta']);
+  expect((await read()).project.revision).toBe(snapshot.project.revision);
+  await table.getByRole('button', { name: 'beta 위로' }).click();
+  await expect.poll(codes).toEqual(['beta', 'alpha']);
+  await expect(table.getByRole('button', { name: 'beta 위로' })).toBeDisabled();
+  await table.getByRole('button', { name: 'alpha 하위 WBS' }).click();
+  await expect.poll(codes).toEqual(['beta', 'alpha', 'child']);
+  await table
+    .getByRole('row')
+    .filter({ has: page.getByRole('cell', { name: 'alpha', exact: true }) })
+    .getByRole('button', { name: '편집' })
+    .click();
+  await expect(page.getByLabel('상위 WBS').locator('option[value="child"]')).toHaveCount(0);
+  await expect(page.getByLabel('상위 WBS').locator('option[value="alpha"]')).toHaveCount(0);
+  await page.getByLabel('상위 WBS').selectOption('beta');
+  await page.getByRole('button', { name: 'WBS 저장' }).click();
+  await expect
+    .poll(async () => (await read()).wbs.find((n) => n.id === 'alpha')?.parent_id)
+    .toBe('beta');
+  const after = await read();
+  expect(after.activities).toEqual(snapshot.activities);
+  expect(after.activityControls).toEqual(snapshot.activityControls);
+  expect(after.project.revision).toBe(snapshot.project.revision + 2);
+  await page.reload();
+  await page
+    .getByRole('navigation', { name: '작업공간' })
+    .getByRole('button', { name: 'WBS', exact: true })
+    .click();
+  await expect.poll(codes).toEqual(['beta', 'alpha', 'child']);
+  expect((await read()).wbs).toEqual(after.wbs);
+});

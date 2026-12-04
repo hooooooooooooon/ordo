@@ -112,6 +112,25 @@ export function WbsWorkspace({ snapshot, busy, actions, onCreate }: Props) {
   const controls = new Map(snapshot.activityControls.map((c) => [c.activity_id, c]));
   const [draft, setDraft] = useState<Draft | null>(null);
   const [remove, setRemove] = useState<WbsNode | null>(null);
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const parentIds = new Set(rows.map(({ node }) => node.parent_id));
+  const hidden = new Set<string>();
+  const visibleRows = rows.filter(({ node }) => {
+    if (node.parent_id !== null && hidden.has(node.parent_id)) {
+      hidden.add(node.id);
+      return false;
+    }
+    if (collapsed.has(node.id)) hidden.add(node.id);
+    return true;
+  });
+  function toggle(id: string) {
+    setCollapsed((previous) => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
   const options = [
     { value: '', label: '미지정' },
     ...rows.map(({ node, depth }) => ({
@@ -173,7 +192,17 @@ export function WbsWorkspace({ snapshot, busy, actions, onCreate }: Props) {
                 { value: '', label: '최상위' },
                 ...options.slice(1).filter((o) => !excludedParents.has(o.value)),
               ]}
-              onChange={(e) => setDraft({ ...draft, parent_id: e.target.value || null })}
+              onChange={(e) => {
+                const parent_id = e.target.value || null;
+                const sort_order = rows.reduce(
+                  (max, { node }) =>
+                    node.parent_id === parent_id && node.id !== draft.id
+                      ? Math.max(max, node.sort_order + 1)
+                      : max,
+                  0,
+                );
+                setDraft({ ...draft, parent_id, sort_order });
+              }}
             />
           </label>
           <label>
@@ -198,10 +227,23 @@ export function WbsWorkspace({ snapshot, busy, actions, onCreate }: Props) {
         </form>
       )}
       <DataTable columns={columns} label="WBS 계층" empty={!rows.length}>
-        {rows.map(({ node, depth, activityCount, start, end }) => (
+        {visibleRows.map(({ node, depth, activityCount, start, end }) => (
           <tr key={node.id}>
             <td>{node.code}</td>
-            <td style={{ paddingInlineStart: 8 + depth * 16 }}>{node.name}</td>
+            <td style={{ paddingInlineStart: 8 + depth * 16 }}>
+              <div className="row">
+                {parentIds.has(node.id) && (
+                  <Button
+                    aria-label={node.name + ' 하위 WBS'}
+                    aria-expanded={!collapsed.has(node.id)}
+                    onClick={() => toggle(node.id)}
+                  >
+                    {collapsed.has(node.id) ? '▸' : '▾'}
+                  </Button>
+                )}
+                <span>{node.name}</span>
+              </div>
+            </td>
             <td className="numeric">{activityCount}</td>
             <td>{start === null ? '—' : fromDay(start)}</td>
             <td>{end === null ? '—' : fromDay(end)}</td>
