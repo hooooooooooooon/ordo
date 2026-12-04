@@ -75,3 +75,33 @@ test('mandatory finish uses exclusive finish and rejects impossible calendar dat
   assert.equal(impossible.constraintFeasible, false);
   assert.equal(impossible.constraintViolations?.[0]?.reason, 'calendar');
 });
+
+test('simultaneous mandatory start and finish preserve duration or report an infeasible window', () => {
+  const activities = [activity('a', 2), activity('b', 1)];
+  const constraints = new Map<string, ConstraintInput[]>([
+    [
+      'a',
+      [
+        { kind: 'MS', day: day + 1 },
+        { kind: 'MF', day: day + 3 },
+      ],
+    ],
+    ['b', [{ kind: 'ASAP', day: null }]],
+  ]);
+  const result = analyzeWorkingCpm(activities, [fs('a', 'b')], { constraints });
+  assert.equal(result.constraintFeasible, true);
+  assert.equal(result.rows[0]?.scheduledStart, day + 1);
+  assert.equal(result.rows[0]?.scheduledFinish, day + 3);
+  assert.equal(result.rows[1]?.scheduledStart, day + 3);
+  constraints.set('a', [
+    { kind: 'MS', day: day + 1 },
+    { kind: 'MF', day: day + 4 },
+  ]);
+  const invalid = analyzeWorkingCpm(activities, [fs('a', 'b')], { constraints });
+  assert.equal(invalid.constraintFeasible, false);
+  assert.equal(invalid.rows[0]?.negativeFloat, -1);
+  assert.equal(invalid.constraintViolations?.[0]?.kind, 'MS');
+  assert.equal(invalid.rows[0]?.scheduledStart, day + 2);
+  assert.equal(invalid.rows[0]?.scheduledFinish, day + 4);
+  assert.deepEqual(invalid.placementViolations, []);
+});
