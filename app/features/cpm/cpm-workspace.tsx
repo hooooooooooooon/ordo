@@ -37,6 +37,7 @@ export function CpmWorkspace({ snapshot, busy, onSave, onApply }: Props) {
     patches: ActivityPatch[];
   } | null>(null);
   const [applyError, setApplyError] = useState('');
+  const hasConstraints = (snapshot.activityConstraints?.length ?? 0) > 0;
   const byId = new Map(snapshot.activities.map((a) => [a.id, a]));
   const patches: ActivityPatch[] = (analysis.result?.rows ?? []).flatMap((row) => {
     const a = byId.get(row.id);
@@ -52,7 +53,7 @@ export function CpmWorkspace({ snapshot, busy, onSave, onApply }: Props) {
       <WorkspaceHeading title="CPM" description="Calendar 기반 계획 네트워크 분석">
         <Button
           variant="primary"
-          disabled={busy || !patches.length || !!analysis.error}
+          disabled={busy || !patches.length || !!analysis.error || hasConstraints}
           onClick={() => {
             setApplyError('');
             setConfirmation({ revision: snapshot.project.revision, patches });
@@ -68,6 +69,11 @@ export function CpmWorkspace({ snapshot, busy, onSave, onApply }: Props) {
           Date·제약조건은 아직 미반영이며 종료일은 미포함 경계일입니다. 명시적으로 적용하기 전에는
           저장 일정을 변경하지 않습니다.
         </p>
+        {hasConstraints && (
+          <p role="alert" className="ui-validation">
+            제약조건 계산이 연결되기 전까지 기존 CPM 계산 일정 적용을 제한합니다.
+          </p>
+        )}
         {analysis.error && (
           <p role="alert" className="ui-validation">
             {analysis.error}
@@ -115,7 +121,7 @@ export function CpmWorkspace({ snapshot, busy, onSave, onApply }: Props) {
           }
           onClose={() => setConfirmation(null)}
           onConfirm={async () => {
-            if (snapshot.project.revision !== confirmation.revision || busy) {
+            if (snapshot.project.revision !== confirmation.revision || busy || hasConstraints) {
               setApplyError('계산 이후 일정이 변경되었습니다. 다시 계산 결과를 확인하세요.');
               setConfirmation(null);
               return false;
