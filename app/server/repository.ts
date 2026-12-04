@@ -1,0 +1,53 @@
+import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/sqlite-proxy';
+import * as schema from './schema.ts';
+
+// Stable Drizzle 0.45 does not expose the v1 node-sqlite driver.
+// Compile typed Drizzle queries, then execute on the existing synchronous
+// DatabaseSync connection. Do not await the proxy or open a second connection.
+// All mapped columns are plain SQLite TEXT/INTEGER (no custom codecs).
+type Compiled = { toSQL(): { sql: string; params: unknown[] } };
+function bindings(values: unknown[]): SQLInputValue[] {
+    return values.map(v => {
+        if (v === null || typeof v === 'string' || typeof v === 'number' || typeof v === 'bigint' || v instanceof Uint8Array) return v;
+        throw Error('Unsupported SQLite binding');
+    });
+}
+export function createRepository(db: DatabaseSync) {
+    const orm = drizzle(async () => { throw Error('Use the synchronous repository executor'); }, { schema });
+    const all = <T>(q: Compiled): T[] => {
+        const c=q.toSQL();
+        return db.prepare(c.sql).all(...bindings(c.params)) as T[];
+    };
+    const one = <T>(q: Compiled): T | undefined => all<T>(q)[0];
+    const run = (q: Compiled) => {
+        const c=q.toSQL();
+        return db.prepare(c.sql).run(...bindings(c.params));
+    };
+    type Project = typeof schema.projects.$inferSelect;
+    type Activity = typeof schema.activities.$inferSelect;
+    type Dependency = typeof schema.dependencies.$inferSelect;
+    type ActivityInsert = typeof schema.activities.$inferInsert;
+    type DependencyInsert = typeof schema.dependencies.$inferInsert;
+    return {
+        listProjects: () => all<Project>(orm.select().from(schema.projects).orderBy(desc(schema.projects.created_at))),
+        project: (id:string) => one<Project>(orm.select().from(schema.projects).where(eq(schema.projects.id,id))),
+        insertProject: (value:typeof schema.projects.$inferInsert) => run(orm.insert(schema.projects).values(value)),
+        renameProject: (id:string,name:string) => run(orm.update(schema.projects).set({name}).where(eq(schema.projects.id,id))),
+        incrementRevision: (id:string) => run(orm.update(schema.projects).set({revision:sql`${schema.projects.revision} + 1`}).where(eq(schema.projects.id,id))),
+        deleteProject: (id:string,revision:number) => run(orm.delete(schema.projects).where(and(eq(schema.projects.id,id),eq(schema.projects.revision,revision)))),
+        activities: (id:string) => all<Activity>(orm.select().from(schema.activities).where(eq(schema.activities.project_id,id)).orderBy(asc(schema.activities.sort_order),asc(schema.activities.id))),
+        dependencies: (id:string) => all<Dependency>(orm.select().from(schema.dependencies).where(eq(schema.dependencies.project_id,id))),
+        checklists: (id:string) => all<typeof schema.checklists.$inferSelect>(orm.select().from(schema.checklists).where(eq(schema.checklists.project_id,id))),
+        bod: (id:string) => all<typeof schema.bod.$inferSelect>(orm.select().from(schema.bod).where(eq(schema.bod.project_id,id))),
+        decisions: (id:string) => all<typeof schema.decisions.$inferSelect>(orm.select().from(schema.decisions).where(eq(schema.decisions.project_id,id))),
+        deliverables: (id:string) => all<typeof schema.deliverables.$inferSelect>(orm.select().from(schema.deliverables).where(eq(schema.deliverables.project_id,id))),
+        insertActivity: (value:ActivityInsert) => run(orm.insert(schema.activities).values(value)),
+        insertDependency: (value:DependencyInsert) => run(orm.insert(schema.dependencies).values(value)),
+        updateActivity: (p:string,id:string,value:Partial<Omit<ActivityInsert,'id'|'project_id'>>) => run(orm.update(schema.activities).set(value).where(and(eq(schema.activities.id,id),eq(schema.activities.project_id,p)))),
+        updateDependency: (p:string,id:string,value:Partial<Omit<DependencyInsert,'id'|'project_id'>>) => run(orm.update(schema.dependencies).set(value).where(and(eq(schema.dependencies.id,id),eq(schema.dependencies.project_id,p)))),
+        deleteActivity: (p:string,id:string) => run(orm.delete(schema.activities).where(and(eq(schema.activities.id,id),eq(schema.activities.project_id,p)))),
+        deleteDependency: (p:string,id:string) => run(orm.delete(schema.dependencies).where(and(eq(schema.dependencies.id,id),eq(schema.dependencies.project_id,p)))),
+    };
+}

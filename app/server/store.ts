@@ -5,6 +5,8 @@ import { dirname, resolve } from 'node:path';
 import { groups, today, type Activity, type Snapshot, type Project, type LibraryDefinition } from '../core/model.ts';
 import { validateDates } from '../core/timeline.ts';
 import { loadStandardLibrary, definitionFields } from './template.ts';
+import { createRepository } from './repository.ts';
+import type { activities as activitySchema, dependencies as dependencySchema } from './schema.ts';
 const tables = ['activities', 'checklists', 'bod', 'decisions', 'deliverables', 'dependencies'] as const;
 type Table = typeof tables[number];
 type Row = Record<string, SQLInputValue>;
@@ -15,6 +17,7 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
     if (path !== ':memory:')
         mkdirSync(dirname(path), { recursive: true });
     const db = new DatabaseSync(path);
+    const repo = createRepository(db);
     db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS schema_migrations(name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)');
     const tx = <T>(fn: () => T): T => { db.exec('BEGIN IMMEDIATE'); try {
         const v = fn();
@@ -69,18 +72,17 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
             return item;
         });
     }
-    const list = () => all('SELECT * FROM projects ORDER BY created_at DESC') as unknown as Project[];
-    const snapshot = (p: string): Snapshot => { const project = get('SELECT * FROM projects WHERE id=?', p); if (!project)
-        throw Error('프로젝트 없음'); const data = Object.fromEntries(tables.map(t => [t, all(`SELECT * FROM ${t} WHERE project_id=?${t === 'activities' ? ' ORDER BY sort_order,id' : ''}`, p)])); return { ...data, project, links: all('SELECT activity_id,checklist_id FROM activity_checklists WHERE project_id=?', p), history: all('SELECT id,entity,entity_id,before_json,after_json,created_at FROM history WHERE project_id=? ORDER BY id DESC', p) } as unknown as Snapshot; };
-    function create(name: string, demo = false) { return tx(() => { const p = randomUUID(); insert('projects', { id: p, name: nonempty(name), revision: 0, created_at: new Date().toISOString() }); for (const t of libraryList().filter(t => t.source_kind === 'standard'))
+    const list = (): Project[] => repo.listProjects();
+    const snapshot = (p: string): Snapshot => { const project = repo.project(p); if (!project) throw Error('프로젝트 없음'); return { project, activities:repo.activities(p), checklists:repo.checklists(p), bod:repo.bod(p), decisions:repo.decisions(p), deliverables:repo.deliverables(p), dependencies:repo.dependencies(p), links: all('SELECT activity_id,checklist_id FROM activity_checklists WHERE project_id=?', p) as unknown as Snapshot['links'], history: all('SELECT id,entity,entity_id,before_json,after_json,created_at FROM history WHERE project_id=? ORDER BY id DESC', p) as unknown as Snapshot['history'] }; };
+    function create(name: string, demo = false) { return tx(() => { const p = randomUUID(); repo.insertProject({ id: p, name: nonempty(name), revision: 0, created_at: new Date().toISOString() }); for (const t of libraryList().filter(t => t.source_kind === 'standard'))
         insert('checklists', checklistFromDefinition(p,t)); for (const [title, unit] of [['수전 용량', 'MW'], ['IT Load', 'MW'], ['PUE 목표', ''], ['랙 밀도', 'kW/rack'], ['이중화 기준', ''], ['냉각 방식', '']])
         insert('bod', { id: randomUUID(), project_id: p, title: title!, unit: unit! }); if (demo) {
         const d = today();
         const examples = [['설계 총괄', '설계 착수', 0, 0, 1], ['DC 기본계획', 'BoD 및 시스템 확정', 0, 21, 0], ['건축', '기본계획 및 배치 검토', 7, 35, 0], ['구조', '구조 기본계획', 14, 42, 0], ['전기', '수전·전력계통 검토', 7, 35, 0], ['기계', '냉각 시스템 검토', 7, 35, 0], ['인허가', '건축심의', 35, 63, 0], ['인허가', '건축허가', 63, 91, 0], ['성과품 납품', '실시설계 납품', 112, 112, 1]] as const;
-        examples.forEach(([group_name, name, s, e, m], i) => insert('activities', { id: randomUUID(), project_id: p, group_name, name, start_day: d + s, end_day: d + e, milestone: m, sort_order: i * 10 }));
+        examples.forEach(([group_name, name, s, e, m], i) => repo.insertActivity({ id: randomUUID(), project_id: p, group_name, name, start_day: d + s, end_day: d + e, milestone: m, sort_order: i * 10 }));
     } return snapshot(p); }); }
-    function mutate(p: string, rev: number, fn: () => void) { return tx(() => { const cur = get('SELECT revision FROM projects WHERE id=?', p); if (!cur || cur.revision !== rev)
-        throw new Conflict('다른 변경이 저장되었습니다. 새로고침 후 다시 시도하세요.'); fn(); db.prepare('UPDATE projects SET revision=revision+1 WHERE id=?').run(p); return snapshot(p); }); }
+    function mutate(p: string, rev: number, fn: () => void) { return tx(() => { const cur = repo.project(p); if (!cur || cur.revision !== rev)
+        throw new Conflict('다른 변경이 저장되었습니다. 새로고침 후 다시 시도하세요.'); fn(); repo.incrementRevision(p); return snapshot(p); }); }
     function saveEntity(p: string, rev: number, table: Table, patches: unknown[]) { if (!tables.includes(table) || !Array.isArray(patches) || patches.length < 1 || patches.length > 1000)
         throw Error('변경 형식 오류'); return mutate(p, rev, () => { for (const raw of patches) {
         const input = object(raw);
@@ -93,7 +95,9 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         if (input.deleted === true) {
             if (!old)
                 throw Error('삭제 대상 없음');
-            db.prepare(`DELETE FROM ${table} WHERE id=? AND project_id=?`).run(id, p);
+            if (table === 'activities') repo.deleteActivity(p,id);
+            else if (table === 'dependencies') repo.deleteDependency(p,id);
+            else db.prepare(`DELETE FROM ${table} WHERE id=? AND project_id=?`).run(id, p);
             history(p, table, id, old, null);
             continue;
         }
@@ -119,11 +123,15 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
             fields.created_at = new Date().toISOString();
         if (old) {
             const k = Object.keys(fields);
-            if (k.length)
-                db.prepare(`UPDATE ${table} SET ${k.map(x => x + '=?').join(',')} WHERE id=? AND project_id=?`).run(...k.map(x => fields[x] ?? null), id, p);
+            if (k.length) {
+                if (table === 'activities') repo.updateActivity(p,id,fields as Partial<typeof activitySchema.$inferInsert>);
+                else if (table === 'dependencies') repo.updateDependency(p,id,fields as Partial<typeof dependencySchema.$inferInsert>);
+                else db.prepare(`UPDATE ${table} SET ${k.map(x => x + '=?').join(',')} WHERE id=? AND project_id=?`).run(...k.map(x => fields[x] ?? null), id, p);
+            }
         }
-        else
-            insert(table, { ...fields, id, project_id: p });
+        else if (table === 'activities') repo.insertActivity({ ...fields, id, project_id:p } as typeof activitySchema.$inferInsert);
+        else if (table === 'dependencies') repo.insertDependency({ ...fields, id, project_id:p } as typeof dependencySchema.$inferInsert);
+        else insert(table, { ...fields, id, project_id: p });
         history(p, table, id, old ?? null, get(`SELECT * FROM ${table} WHERE id=?`, id) ?? null);
     } if (table === 'dependencies') {
         const edges = all('SELECT predecessor_id,successor_id FROM dependencies WHERE project_id=?', p);
@@ -145,7 +153,7 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         db.prepare('INSERT OR IGNORE INTO activity_checklists VALUES(?,?,?)').run(p, a, c);
     else
         db.prepare('DELETE FROM activity_checklists WHERE project_id=? AND activity_id=? AND checklist_id=?').run(p, a, c); history(p, 'link', a + ':' + c, !on, on); }); }
-    function duplicate(p: string, name: string) { return tx(() => { const s = snapshot(p), id = randomUUID(), map = new Map<string, string>(); insert('projects', { id, name: nonempty(name), revision: 0, created_at: new Date().toISOString() }); for (const t of tables) {
+    function duplicate(p: string, name: string) { return tx(() => { const s = snapshot(p), id = randomUUID(), map = new Map<string, string>(); repo.insertProject({ id, name: nonempty(name), revision: 0, created_at: new Date().toISOString() }); for (const t of tables) {
         for (const r of s[t]) {
             const rid = randomUUID();
             map.set(r.id, rid);
@@ -188,8 +196,8 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         case 'library_upgrade': return upgradeDefinition(p, rev, o);
         case 'create': return create(nonempty(o.name), o.demo === true);
         case 'duplicate': return duplicate(p, nonempty(o.name));
-        case 'rename': return mutate(p, rev, () => { db.prepare('UPDATE projects SET name=? WHERE id=?').run(nonempty(o.name), p); });
-        case 'delete': return tx(() => { if (db.prepare('DELETE FROM projects WHERE id=? AND revision=?').run(p, rev).changes !== 1)
+        case 'rename': return mutate(p, rev, () => { repo.renameProject(p, nonempty(o.name)); });
+        case 'delete': return tx(() => { if (repo.deleteProject(p, rev).changes !== 1)
             throw new Conflict('프로젝트 변경 충돌'); return { deleted: true }; });
         case 'save': return saveEntity(p, rev, o.table as Table, o.patches as unknown[]);
         case 'link': return link(p, rev, String(o.activity), String(o.checklist), o.on === true);
