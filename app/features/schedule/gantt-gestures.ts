@@ -279,7 +279,6 @@ export function bindGanttGestures(options: GestureOptions) {
       (e.key === 'ArrowLeft' ? -1 : 1) * (snap === 'week' ? 7 : snap === 'half-week' ? 3 : 1);
     const mode = e.shiftKey ? 'end' : e.altKey ? 'start' : 'move';
     void activityPatch([{ id: a.id, ...dragDates(a, mode, n, 'day') }]);
-    });
   });
   pane.scrollLeft = scrollX;
   pane.scrollTop = scrollY;
