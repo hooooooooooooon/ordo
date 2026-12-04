@@ -43,6 +43,8 @@ function prepare(record: ForecastRevision, snapshot: Snapshot): ForecastApplyPla
   if (!result.calculationPossible) throw Error('Forecast calculation failed');
   if (
     result.constraintFeasible === false ||
+    (result.targetOverrunDays ?? 0) > 0 ||
+    result.rows.some((row) => (row.targetTotalFloat ?? 0) < 0) ||
     result.violations.length ||
     result.rows.some((row) => (row.totalFloat ?? 0) < 0)
   )
@@ -107,6 +109,8 @@ function prepare(record: ForecastRevision, snapshot: Snapshot): ForecastApplyPla
   if (
     !checked.calculationPossible ||
     checked.constraintFeasible === false ||
+    (checked.targetOverrunDays ?? 0) > 0 ||
+    checked.rows.some((row) => (row.targetTotalFloat ?? 0) < 0) ||
     checked.violations.length ||
     checked.rows.some((row) => (row.totalFloat ?? 0) < 0)
   )

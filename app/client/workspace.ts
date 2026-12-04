@@ -97,6 +97,7 @@ export function createWorkspaceController(
         [
           'link',
           'data_date',
+          'target_finish',
           'progress_save',
           'constraints_save',
           'forecast_apply',
@@ -304,6 +305,7 @@ export function createWorkspaceController(
       }
     },
     setDataDate: (data_date) => command({ op: 'data_date', data_date }),
+    setTargetFinish: (target_finish_day) => command({ op: 'target_finish', target_finish_day }),
     saveProgress: (patch) => command({ op: 'progress_save', patch }),
     saveConstraints: (activity_id, constraints) =>
       command({ op: 'constraints_save', patch: { activity_id, constraints } }),

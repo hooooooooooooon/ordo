@@ -22,10 +22,14 @@ export type CpmRow = {
   scheduledStart?: number;
   scheduledFinish?: number;
   negativeFloat?: number;
+  targetTotalFloat?: number;
+  targetNegativeFloat?: number;
 };
 export type CpmResult = {
   start: number | null;
   finish: number | null;
+  targetFinish?: number;
+  targetOverrunDays?: number | null;
   rows: CpmRow[];
   violations: { id: string; deficit: number }[];
   excludedEdges: string[];

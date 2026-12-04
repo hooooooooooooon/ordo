@@ -79,6 +79,13 @@ export function createRepository(db: DatabaseSync) {
           .from(schema.projectDataDates)
           .where(eq(schema.projectDataDates.project_id, id)),
       ),
+    targetFinish: (id: string) =>
+      one<typeof schema.projectTargetFinishes.$inferSelect>(
+        orm
+          .select()
+          .from(schema.projectTargetFinishes)
+          .where(eq(schema.projectTargetFinishes.project_id, id)),
+      ),
     activityProgress: (id: string) =>
       all<typeof schema.activityProgress.$inferSelect>(
         orm

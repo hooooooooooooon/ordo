@@ -38,6 +38,8 @@ export function CpmWorkspace({ snapshot, busy, onSave, onApply }: Props) {
   } | null>(null);
   const [applyError, setApplyError] = useState('');
   const hasConstraints = (snapshot.activityConstraints?.length ?? 0) > 0;
+  const missesTarget = (analysis.result?.targetOverrunDays ?? 0) > 0 ||
+    (analysis.result?.rows.some((row) => (row.targetTotalFloat ?? 0) < 0) ?? false);
   const byId = new Map(snapshot.activities.map((a) => [a.id, a]));
   const patches: ActivityPatch[] = (analysis.result?.rows ?? []).flatMap((row) => {
     const a = byId.get(row.id);
@@ -53,7 +55,7 @@ export function CpmWorkspace({ snapshot, busy, onSave, onApply }: Props) {
       <WorkspaceHeading title="CPM" description="Calendar 기반 계획 네트워크 분석">
         <Button
           variant="primary"
-          disabled={busy || !patches.length || !!analysis.error || hasConstraints}
+          disabled={busy || !patches.length || !!analysis.error || hasConstraints || missesTarget}
           onClick={() => {
             setApplyError('');
             setConfirmation({ revision: snapshot.project.revision, patches });
@@ -74,6 +76,7 @@ export function CpmWorkspace({ snapshot, busy, onSave, onApply }: Props) {
             제약조건이 설정된 경우 계산 일정 저장 권위 검증 전까지 Apply를 제한합니다.
           </p>
         )}
+        {missesTarget && <p className="ui-validation" role="alert">목표 종료일을 충족하지 못한 계산 일정입니다.</p>}
         {analysis.error && (
           <p role="alert" className="ui-validation">
             {analysis.error}
@@ -121,7 +124,7 @@ export function CpmWorkspace({ snapshot, busy, onSave, onApply }: Props) {
           }
           onClose={() => setConfirmation(null)}
           onConfirm={async () => {
-            if (snapshot.project.revision !== confirmation.revision || busy || hasConstraints) {
+            if (snapshot.project.revision !== confirmation.revision || busy || hasConstraints || missesTarget) {
               setApplyError('계산 이후 일정이 변경되었습니다. 다시 계산 결과를 확인하세요.');
               setConfirmation(null);
               return false;

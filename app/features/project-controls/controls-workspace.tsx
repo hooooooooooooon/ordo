@@ -58,6 +58,37 @@ function DataDateEditor({ snapshot, busy, actions }: Props) {
   );
 }
 
+function TargetFinishEditor({ snapshot, busy, actions }: Props) {
+  const [date, setDate] = useState(snapshot.targetFinishDay == null ? '' : fromDay(snapshot.targetFinishDay));
+  const [error, setError] = useState('');
+  async function save(day: string) {
+    setError('');
+    try {
+      if (!(await actions.setTargetFinish(day ? toDay(day) : null))) setError('목표 종료일 저장 실패');
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+  return (
+    <div className="body">
+      <label className="row">
+        목표 종료 경계일
+        <Input type="date" value={date} disabled={busy} onChange={(e) => setDate(e.target.value)} />
+      </label>
+      <div className="row">
+        <Button variant="primary" disabled={busy || !date} onClick={() => void save(date)}>
+          목표 종료일 저장
+        </Button>
+        <Button disabled={busy || snapshot.targetFinishDay == null} onClick={() => void save('')}>
+          목표 종료일 해제
+        </Button>
+      </div>
+      <p className="muted">계산 종료와 별도로 목표 기준 Float를 산정합니다. 저장 일정은 변경하지 않습니다.</p>
+      {error && <p className="ui-validation" role="alert">{error}</p>}
+    </div>
+  );
+}
+
 export function ControlsWorkspace({ snapshot, busy, actions }: Props) {
   const [create, setCreate] = useState(false);
   const active = snapshot.baselines.find((b) => b.id === snapshot.activeBaselineId);
@@ -73,6 +104,12 @@ export function ControlsWorkspace({ snapshot, busy, actions }: Props) {
       />
       <DataDateEditor
         key={snapshot.dataDate ?? 'none'}
+        snapshot={snapshot}
+        busy={busy}
+        actions={actions}
+      />
+      <TargetFinishEditor
+        key={snapshot.targetFinishDay ?? 'no-target'}
         snapshot={snapshot}
         busy={busy}
         actions={actions}

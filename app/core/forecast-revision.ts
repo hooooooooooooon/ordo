@@ -3,6 +3,7 @@ import { checkDay } from './calendar.ts';
 import { analyzeStatusedCpm, type StatusedResult } from './statused-cpm.ts';
 
 export const FORECAST_POLICY = 'retained-logic-v1' as const;
+export const TARGET_FORECAST_POLICY = 'retained-logic-target-v2' as const;
 export type ForecastInputs = Pick<
   Snapshot,
   | 'activities'
@@ -14,9 +15,10 @@ export type ForecastInputs = Pick<
   | 'dataDate'
   | 'activityProgress'
   | 'activityConstraints'
+  | 'targetFinishDay'
 >;
 export type ForecastPayload = {
-  policy: typeof FORECAST_POLICY;
+  policy: typeof FORECAST_POLICY | typeof TARGET_FORECAST_POLICY;
   inputs: ForecastInputs;
   result: StatusedResult;
 };
@@ -51,6 +53,7 @@ export function captureForecastInputs(snapshot: ForecastInputs): ForecastInputs 
     dataDate,
     activityProgress,
     activityConstraints: activityConstraints ?? [],
+    ...(snapshot.targetFinishDay == null ? {} : { targetFinishDay: snapshot.targetFinishDay }),
   });
 }
 
@@ -60,6 +63,7 @@ export function forecastInputKey(inputs: ForecastInputs): string {
   const rows = <T>(items: readonly T[]) => items.map((item) => JSON.stringify(item)).sort();
   return JSON.stringify({
     dataDate: inputs.dataDate,
+    targetFinishDay: inputs.targetFinishDay ?? null,
     defaultCalendarId: inputs.defaultCalendarId,
     activities: rows(
       inputs.activities.map(({ id, project_id, start_day, end_day, milestone, applicable }) => [
@@ -126,13 +130,23 @@ export function forecastInputKey(inputs: ForecastInputs): string {
 
 export function captureForecast(snapshot: ForecastInputs): ForecastPayload {
   const inputs = captureForecastInputs(snapshot);
-  return { policy: FORECAST_POLICY, inputs, result: analyzeStatusedCpm(inputs) };
+  return {
+    policy: inputs.targetFinishDay == null ? FORECAST_POLICY : TARGET_FORECAST_POLICY,
+    inputs,
+    result: analyzeStatusedCpm(inputs),
+  };
 }
 
 export function forecastPayload(record: ForecastRevision): ForecastPayload {
   const payload = JSON.parse(record.payload_json) as ForecastPayload;
-  if (payload?.policy !== FORECAST_POLICY) throw Error('Unsupported forecast policy');
+  if (payload?.policy !== FORECAST_POLICY && payload?.policy !== TARGET_FORECAST_POLICY)
+    throw Error('Unsupported forecast policy');
   const { inputs, result } = payload;
+  const target = inputs.targetFinishDay;
+  if (payload.policy === TARGET_FORECAST_POLICY) {
+    if (target == null) throw Error('Missing target finish input');
+    checkDay(target);
+  } else if (target != null) throw Error('Unexpected legacy target finish');
   const collections = [
     inputs.activities,
     inputs.dependencies,
@@ -155,6 +169,14 @@ export function forecastPayload(record: ForecastRevision): ForecastPayload {
   if (result.calculationPossible !== true || result.dataDate !== inputs.dataDate)
     throw Error('Invalid forecast calculation');
   checkDay(result.dataDate);
+  if (target != null) {
+    if (
+      result.targetFinish !== target ||
+      result.targetOverrunDays !== (result.finish === null ? null : Math.max(0, result.finish - target))
+    )
+      throw Error('Invalid target finish result');
+  } else if (result.targetFinish !== undefined || result.targetOverrunDays !== undefined)
+    throw Error('Unexpected legacy target finish result');
   const expected = new Set(inputs.activities.filter((a) => a.applicable).map((a) => a.id));
   const seen = new Set<string>();
   let finish: number | null = null;
@@ -179,6 +201,18 @@ export function forecastPayload(record: ForecastRevision): ForecastPayload {
       throw Error('Invalid forecast interval');
     for (const value of [row.totalFloat, row.freeFloat, row.negativeFloat ?? null])
       if (value !== null && !Number.isSafeInteger(value)) throw Error('Invalid forecast float');
+    if (target != null) {
+      if (row.remainingStart === null) {
+        if (row.targetTotalFloat !== null || row.targetNegativeFloat !== null)
+          throw Error('Completed activity has target float');
+      } else if (
+        typeof row.targetTotalFloat !== 'number' ||
+        !Number.isSafeInteger(row.targetTotalFloat) ||
+        row.targetNegativeFloat !== Math.min(0, row.targetTotalFloat)
+      )
+        throw Error('Invalid target float');
+    } else if (row.targetTotalFloat !== undefined || row.targetNegativeFloat !== undefined)
+      throw Error('Unexpected legacy target float');
     finish = finish === null ? row.calculatedFinish : Math.max(finish, row.calculatedFinish);
   }
   if (seen.size !== expected.size || result.finish !== finish)

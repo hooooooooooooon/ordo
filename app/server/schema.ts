@@ -303,6 +303,14 @@ export const projectDataDates = sqliteTable(
   },
   (t) => [check('data_date_range', sql`${t.data_date} between -719162 and 2932896`)],
 );
+export const projectTargetFinishes = sqliteTable(
+  'project_target_finishes',
+  {
+    project_id: pid().primaryKey(),
+    target_finish_day: integer().notNull(),
+  },
+  (t) => [check('target_finish_range', sql`${t.target_finish_day} between -719162 and 2932896`)],
+);
 export const activityProgress = sqliteTable(
   'activity_progress',
   {

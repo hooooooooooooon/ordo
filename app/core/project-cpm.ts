@@ -12,6 +12,7 @@ type Inputs = Pick<
   | 'defaultCalendarId'
   | 'activityCalendars'
   | 'activityConstraints'
+  | 'targetFinishDay'
 >;
 export function projectCalendarOptions(snapshot: Inputs) {
   const calendars = new Map<string, CalendarPattern>();
@@ -54,5 +55,6 @@ export function analyzeProjectCpm(snapshot: Inputs) {
   return analyzeWorkingCpm(snapshot.activities, snapshot.dependencies, {
     ...projectCalendarOptions(snapshot),
     constraints: projectConstraintInputs(snapshot),
+    targetFinish: snapshot.targetFinishDay ?? undefined,
   });
 }

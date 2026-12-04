@@ -88,7 +88,10 @@ export function StatusedCpmWorkspace({ snapshot, busy, onSave, onApply, onRevers
           <div className="ui-section-heading">
             <h2>계산 종료 경계일: {date(result.finish)}</h2>
           </div>
-          <DataTable label="Statused CPM 계산 결과" columns={columns} empty={!result.rows.length}>
+          {result.targetFinish !== undefined && (
+            <div className="body">목표 종료 경계일: {date(result.targetFinish)} / 초과 (달력일): {result.targetOverrunDays ?? '—'}</div>
+          )}
+          <DataTable label="Statused CPM 계산 결과" columns={result.targetFinish === undefined ? columns : [...columns, { key: 'targetFloat', label: '목표 TF (근무일)' }, { key: 'targetNegative', label: '목표 Negative Float' }]} empty={!result.rows.length}>
             {result.rows.map((row) => (
               <tr key={row.id}>
                 <td>{names.get(row.id)}</td>
@@ -105,6 +108,12 @@ export function StatusedCpmWorkspace({ snapshot, busy, onSave, onApply, onRevers
                 <td>{row.totalFloat ?? '—'}</td>
                 <td>{row.freeFloat ?? '—'}</td>
                 <td>{row.outOfSequence ? 'Out-of-sequence' : '—'}</td>
+                {result.targetFinish !== undefined && (
+                  <>
+                    <td>{row.targetTotalFloat ?? '—'}</td>
+                    <td>{row.targetNegativeFloat ?? '—'}</td>
+                  </>
+                )}
               </tr>
             ))}
           </DataTable>

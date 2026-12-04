@@ -43,6 +43,7 @@ export type WorkspaceActions = {
   report(message: string, error?: boolean): void;
   editActivity(id: string): void;
   setDataDate(day: number | null): Promise<boolean>;
+  setTargetFinish(day: number | null): Promise<boolean>;
   saveProgress(patch: ProgressPatch | { activity_id: string; deleted: true }): Promise<boolean>;
   saveConstraints(activity: string, constraints: ConstraintInput[]): Promise<boolean>;
   saveForecast(name: string): Promise<boolean>;

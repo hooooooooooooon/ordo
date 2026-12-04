@@ -16,6 +16,7 @@ const input = z
       'wbs_save',
       'activity_control_save',
       'data_date',
+      'target_finish',
       'progress_save',
       'constraints_save',
       'forecast_save',

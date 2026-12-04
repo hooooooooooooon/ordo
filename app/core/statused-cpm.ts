@@ -24,6 +24,8 @@ export type StatusedRow = {
   freeFloat: number | null;
   outOfSequence: boolean;
   negativeFloat?: number | null;
+  targetTotalFloat?: number | null;
+  targetNegativeFloat?: number | null;
 };
 export type StatusedViolation = {
   relationshipId: string;
@@ -38,6 +40,8 @@ export type StatusedResult =
       applyAllowed: false;
       dataDate: number;
       finish: number | null;
+      targetFinish?: number;
+      targetOverrunDays?: number | null;
       rows: StatusedRow[];
       violations: StatusedViolation[];
       excludedEdges: string[];
@@ -57,6 +61,7 @@ type Inputs = Pick<
   | 'dataDate'
   | 'activityProgress'
   | 'activityConstraints'
+  | 'targetFinishDay'
 >;
 type Item = {
   activity: Activity;
@@ -79,6 +84,7 @@ export function analyzeStatusedCpm(snapshot: Inputs): StatusedResult {
 function calculate(snapshot: Inputs): StatusedResult {
   if (snapshot.dataDate === null) throw Error('Data Date required');
   const dataDate = checkDay(snapshot.dataDate);
+  const targetFinish = snapshot.targetFinishDay == null ? undefined : checkDay(snapshot.targetFinishDay);
   const options = projectCalendarOptions(snapshot);
   const constraints = projectConstraintInputs(snapshot);
   const constrained = constraints.size > 0;
@@ -222,18 +228,29 @@ function calculate(snapshot: Inputs): StatusedResult {
     : null;
   if (finish !== null) {
     const late = new Map<string, number>();
+    const targetLate = new Map<string, number>();
     for (const item of order.slice().reverse()) {
       const id = item.activity.id;
       const row = rows.get(id)!;
-      if (row.remainingStart === null) continue;
+      if (row.remainingStart === null) {
+        if (targetFinish !== undefined) {
+          row.targetTotalFloat = null;
+          row.targetNegativeFloat = null;
+        }
+        continue;
+      }
       let ls = item.calendar.latestStartForFinish(finish, item.remaining);
-      if (row.actualStart === null && item.bounds.startMax)
-        ls = Math.min(ls, item.calendar.previous(item.bounds.startMax.day));
-      if (item.bounds.finishMax)
-        ls = Math.min(
-          ls,
-          item.calendar.latestStartForFinish(item.bounds.finishMax.day, item.remaining),
-        );
+      let tls = targetFinish === undefined ? ls : item.calendar.latestStartForFinish(targetFinish, item.remaining);
+      if (row.actualStart === null && item.bounds.startMax) {
+        const upper = item.calendar.previous(item.bounds.startMax.day);
+        ls = Math.min(ls, upper);
+        tls = Math.min(tls, upper);
+      }
+      if (item.bounds.finishMax) {
+        const upper = item.calendar.latestStartForFinish(item.bounds.finishMax.day, item.remaining);
+        ls = Math.min(ls, upper);
+        tls = Math.min(tls, upper);
+      }
       let free = ls;
       for (const edge of item.outgoing) {
         const successor = rows.get(edge.successor_id)!;
@@ -252,11 +269,18 @@ function calculate(snapshot: Inputs): StatusedResult {
             : item.calendar.latestStartForFinish(bound, item.remaining);
         }
         ls = Math.min(ls, latestAllowed(late.get(successor.id)!));
+        if (targetFinish !== undefined)
+          tls = Math.min(tls, latestAllowed(targetLate.get(successor.id)!));
         free = Math.min(free, latestAllowed(successor.remainingStart));
       }
       if (!constrained && (ls < row.remainingStart || free < row.remainingStart))
         throw Error('Inconsistent retained-logic backward pass');
       late.set(id, ls);
+      if (targetFinish !== undefined) {
+        targetLate.set(id, tls);
+        row.targetTotalFloat = signedWorkingFloat(item.calendar, row.remainingStart, tls);
+        row.targetNegativeFloat = Math.min(0, row.targetTotalFloat);
+      }
       row.totalFloat = signedWorkingFloat(item.calendar, row.remainingStart, ls);
       row.freeFloat = signedWorkingFloat(item.calendar, row.remainingStart, free);
       if (constrained) row.negativeFloat = Math.min(0, row.totalFloat);
@@ -346,6 +370,9 @@ function calculate(snapshot: Inputs): StatusedResult {
     applyAllowed: false,
     dataDate,
     finish,
+    ...(targetFinish === undefined
+      ? {}
+      : { targetFinish, targetOverrunDays: finish === null ? null : Math.max(0, finish - targetFinish) }),
     rows: included.map((i) => rows.get(i.activity.id)!),
     violations,
     excludedEdges,

@@ -140,6 +140,8 @@ export type CalendarPatch =
   | { id: string; deleted: true };
 export type Snapshot = {
   dataDate: number | null;
+  // Independent contractual finish boundary; absent in legacy snapshots.
+  targetFinishDay?: number | null;
   // Legacy serialized snapshots may predate the constraint migration.
   activityConstraints?: ConstraintRecord[];
   activityProgress: ProgressRecord[];

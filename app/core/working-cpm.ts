@@ -19,6 +19,7 @@ type Options = {
   calendars?: ReadonlyMap<string, CalendarPattern>;
   activityCalendarIds?: ReadonlyMap<string, string>;
   anchor?: number;
+  targetFinish?: number;
   constraints?: ReadonlyMap<string, readonly ConstraintInput[]>;
 };
 type Item = { activity: CpmActivity; calendar: CompiledCalendar; duration: number };
@@ -91,7 +92,16 @@ export function analyzeWorkingCpm(
     outgoing.get(a.activity.id)!.push({ edge: e, sourceStart, targetStart });
     incoming.set(b.activity.id, incoming.get(b.activity.id)! + 1);
   }
-  if (!ids.length) return { start: null, finish: null, rows: [], violations, excludedEdges };
+  const targetFinish = options.targetFinish === undefined ? undefined : checkDay(options.targetFinish);
+  if (!ids.length)
+    return {
+      start: null,
+      finish: null,
+      rows: [],
+      violations,
+      excludedEdges,
+      ...(targetFinish === undefined ? {} : { targetFinish, targetOverrunDays: null }),
+    };
   const anchor = checkDay(
     options.anchor ??
       ids.reduce((n, id) => Math.min(n, byId.get(id)!.activity.start_day), Infinity),
@@ -131,10 +141,10 @@ export function analyzeWorkingCpm(
     const a = byId.get(id)!;
     return Math.max(n, a.calendar.finish(early.get(id)!, a.duration));
   }, start);
-  function upperStart(id: string) {
+  function upperStart(id: string, boundary = finish) {
     const a = byId.get(id)!;
     const b = bounds.get(id);
-    let start = a.calendar.latestStartForFinish(finish, a.duration);
+    let start = a.calendar.latestStartForFinish(boundary, a.duration);
     if (b?.startMax) start = Math.min(start, a.calendar.previous(b.startMax.day));
     if (b?.finishMax)
       start = Math.min(start, a.calendar.latestStartForFinish(b.finishMax.day, a.duration));
@@ -158,6 +168,17 @@ export function analyzeWorkingCpm(
         id,
         Math.min(late.get(id)!, latestAllowed(id, relation, late.get(relation.edge.successor_id)!)),
       );
+  }
+  // Deadline diagnostic is an independent backward pass. It must not move ALAP
+  // placement or change the natural-network free/total float.
+  const targetLate = new Map<string, number>();
+  if (targetFinish !== undefined) {
+    for (const id of order.slice().reverse()) {
+      let ls = upperStart(id, targetFinish);
+      for (const relation of outgoing.get(id)!)
+        ls = Math.min(ls, latestAllowed(id, relation, targetLate.get(relation.edge.successor_id)!));
+      targetLate.set(id, ls);
+    }
   }
   // ALAP placement uses the placed successors, not just their late dates.
   // A negative window cannot be repaired by violating an earlier bound.
@@ -196,6 +217,12 @@ export function analyzeWorkingCpm(
       totalFloat,
       freeFloat,
       critical: totalFloat <= 0,
+      ...(targetFinish === undefined
+        ? {}
+        : {
+            targetTotalFloat: signedWorkingFloat(a.calendar, es, targetLate.get(id)!),
+            targetNegativeFloat: Math.min(0, signedWorkingFloat(a.calendar, es, targetLate.get(id)!)),
+          }),
       ...(constrained
         ? {
             scheduledStart: placed.get(id)!,
@@ -205,7 +232,14 @@ export function analyzeWorkingCpm(
         : {}),
     };
   });
-  const result: CpmResult = { start, finish, rows, violations, excludedEdges };
+  const result: CpmResult = {
+    start,
+    finish,
+    rows,
+    violations,
+    excludedEdges,
+    ...(targetFinish === undefined ? {} : { targetFinish, targetOverrunDays: Math.max(0, finish - targetFinish) }),
+  };
   if (!constrained) return result;
   const constraintViolations = rows.flatMap((row) =>
     auditConstraints(

@@ -188,6 +188,7 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
     return {
       project,
       dataDate: repo.dataDate(p)?.data_date ?? null,
+      targetFinishDay: repo.targetFinish(p)?.target_finish_day ?? null,
       activityProgress: repo.activityProgress(p),
       activityConstraints: repo.activityConstraints(p) as ConstraintRecord[],
       baselines: repo.baselines(p),
@@ -602,6 +603,18 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       history(p, 'project_data_dates', p, before, day);
     });
   }
+  function setTargetFinish(p: string, rev: number, raw: unknown) {
+    const day = raw === null ? null : checkedControlDay(raw);
+    return mutate(p, rev, () => {
+      const before = repo.targetFinish(p)?.target_finish_day ?? null;
+      if (day === null) db.prepare('DELETE FROM project_target_finishes WHERE project_id=?').run(p);
+      else
+        db.prepare(
+          'INSERT INTO project_target_finishes VALUES(?,?) ON CONFLICT(project_id) DO UPDATE SET target_finish_day=excluded.target_finish_day',
+        ).run(p, day);
+      history(p, 'project_target_finishes', p, before, day);
+    });
+  }
   function saveProgress(p: string, rev: number, raw: unknown) {
     const input = object(raw);
     const id = nonempty(input.activity_id);
@@ -943,6 +956,8 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
           if (repo.deleteProject(p, rev).changes !== 1) throw new Conflict('프로젝트 변경 충돌');
           return { deleted: true };
         });
+      case 'target_finish':
+        return setTargetFinish(p, rev, o.target_finish_day);
       case 'data_date':
         return setDataDate(p, rev, o.data_date);
       case 'progress_save':
