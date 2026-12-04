@@ -106,3 +106,70 @@ test('mixed-calendar CPM respects successor lag, weekends and workday float with
     }),
   );
 });
+
+test('mixed calendar network preserves natural placement across contractual targets', () => {
+  const activities = [
+    a('A', '2026-12-04', '2026-12-05'),
+    a('B', '2026-12-04', '2026-12-06'),
+    a('C', '2026-12-09', '2026-12-09'),
+    { ...a('X', '2026-12-04', '2026-12-04'), applicable: 0 },
+  ];
+  const edges = [
+    edge('A', 'B', 'FS', 1),
+    edge('A', 'B', 'SS', -1),
+    edge('A', 'B', 'FF', -1),
+    edge('A', 'B', 'SF', 1),
+    edge('B', 'C', 'FS', -1),
+    edge('C', 'X', 'FS', 5),
+  ];
+  const options = {
+    defaultCalendar: WEEKDAYS,
+    calendars: new Map([
+      [
+        'shift',
+        {
+          weekMask: 127,
+          exceptions: [
+            { day: d('2026-12-05'), working: false },
+            { day: d('2026-12-07'), working: false },
+          ],
+        },
+      ],
+    ]),
+    activityCalendarIds: new Map([['B', 'shift']]),
+    constraints: new Map([
+      ['A', [{ kind: 'MS' as const, day: d('2026-12-04') }]],
+      ['C', [{ kind: 'MF' as const, day: d('2026-12-09') }]],
+    ]),
+  };
+  const natural = analyzeWorkingCpm(activities, edges, options);
+  assert.equal(natural.finish, d('2026-12-09'));
+  assert.equal(natural.constraintFeasible, true);
+  assert.deepEqual(natural.excludedEdges, ['CXFS']);
+  assert.equal(natural.rows.find((r) => r.id === 'B')?.scheduledStart, d('2026-12-08'));
+  for (const [target, overrun, float] of [
+    ['2026-12-06', 3, -2],
+    ['2026-12-09', 0, 0],
+    ['2026-12-10', 0, 1],
+  ] as const) {
+    const result = analyzeWorkingCpm(activities, edges, { ...options, targetFinish: d(target) });
+    assert.equal(result.finish, natural.finish);
+    assert.equal(result.targetOverrunDays, overrun);
+    assert.deepEqual(
+      result.rows.map(({ targetTotalFloat, targetNegativeFloat, ...row }) => row),
+      natural.rows,
+    );
+    const b = result.rows.find((row) => row.id === 'B')!;
+    assert.equal(b.targetTotalFloat, float);
+    assert.equal(b.targetNegativeFloat, Math.min(0, float));
+  }
+  const conflicting = analyzeWorkingCpm(activities, edges, {
+    ...options,
+    constraints: new Map([
+      ...options.constraints,
+      ['B', [{ kind: 'FNLT' as const, day: d('2026-12-07') }]],
+    ]),
+  });
+  assert.equal(conflicting.constraintFeasible, false);
+  assert.ok(conflicting.constraintViolations?.some((v) => v.activityId === 'B'));
+});
