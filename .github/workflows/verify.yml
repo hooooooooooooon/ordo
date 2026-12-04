@@ -42,6 +42,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run build:offline
+      - run: node --test tests/runtime-parity.integration.ts
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 20

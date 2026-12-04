@@ -23,6 +23,7 @@ const input = z
       'forecast_save',
       'forecast_apply',
       'planned_apply',
+      'planned_reverse',
       'forecast_reverse',
       'baseline_create',
       'baseline_select',
@@ -39,8 +40,14 @@ const fail = (e: unknown) =>
     { error: e instanceof Error ? e.message : '오류' },
     { status: e instanceof Conflict ? 409 : 400 },
   );
+function localHost(request: Request): boolean {
+  const url = new URL(request.url);
+  const host = request.headers.get('host') ?? url.host;
+  return ['127.0.0.1', 'localhost'].includes(url.hostname) && host === url.host;
+}
 export async function loader({ request }: { request: Request }) {
   try {
+    if (!localHost(request)) return new Response('Forbidden', { status: 403 });
     const id = new URL(request.url).searchParams.get('project');
     const s = store();
     return Response.json(id ? s.snapshot(id) : s.list());
@@ -50,6 +57,7 @@ export async function loader({ request }: { request: Request }) {
 }
 export async function action({ request }: { request: Request }) {
   try {
+    if (!localHost(request)) return new Response('Forbidden', { status: 403 });
     if (
       request.method !== 'POST' ||
       !request.headers.get('content-type')?.startsWith('application/json')

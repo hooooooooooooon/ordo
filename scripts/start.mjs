@@ -7,4 +7,7 @@ const child = spawn(
     env: { ...process.env, HOST: '127.0.0.1', PORT: process.env.PORT ?? '3000' },
   },
 );
-child.on('exit', (code) => process.exit(code ?? 1));
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => child.kill(signal));
+}
+child.on('exit', (code) => process.exit(code ?? 0));
