@@ -290,11 +290,7 @@ test('mixed actual, retained logic, holidays, relationships and target policies 
     assert.equal(current.result.finish, natural.finish);
     assert.equal(current.result.targetOverrunDays, Math.max(0, d + 8 - target));
     assert.deepEqual(
-      current.result.rows.map((row) => [
-        row.calculatedStart,
-        row.calculatedFinish,
-        row.totalFloat,
-      ]),
+      current.result.rows.map((row) => [row.calculatedStart, row.calculatedFinish, row.totalFloat]),
       natural.rows.map((row) => [row.calculatedStart, row.calculatedFinish, row.totalFloat]),
     );
     if (target === d + 1) {

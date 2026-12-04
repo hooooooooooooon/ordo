@@ -28,6 +28,7 @@ type Props = {
 export function GanttTimeline(props: Props) {
   const host = useRef<HTMLDivElement>(null);
   const latest = useRef(props);
+  const focus = useRef<{ projectId: string; activityId: string; mode: string } | null>(null);
   useLayoutEffect(() => {
     latest.current = props;
   });
@@ -94,12 +95,28 @@ export function GanttTimeline(props: Props) {
           wbsId,
         }),
       activityPatch: (patches) => latest.current.onPatch(patches),
-      getHost: () => pane,
       onScroll: (x, y) => {
         props.scroll.current = { x, y };
       },
     });
+    const previous = focus.current;
+    focus.current = null;
+    if (previous?.projectId === snapshot.project.id && document.activeElement === document.body) {
+      const target = Array.from(s.querySelectorAll<SVGElement>('[data-id] [data-mode]')).find(
+        (el) =>
+          el.getAttribute('data-mode') === previous.mode &&
+          el.closest('[data-id]')?.getAttribute('data-id') === previous.activityId,
+      );
+      target?.focus({ preventScroll: true });
+    }
     return () => {
+      const active = document.activeElement;
+      const activityId = active?.closest('[data-id]')?.getAttribute('data-id');
+      const mode = active?.getAttribute('data-mode');
+      focus.current =
+        active && pane.contains(active) && activityId && mode
+          ? { projectId: snapshot.project.id, activityId, mode }
+          : null;
       cleanup();
       pane.replaceChildren();
     };

@@ -135,6 +135,16 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
       await command('constraints_save', {
         patch: { activity_id: 'a', constraints: [{ kind: 'SNET', day: 7 }] },
       });
+      await command('wbs_save', {
+        patch: { id: 'package', parent_id: null, code: '01', name: 'Package', sort_order: 0 },
+      });
+      for (const activity_id of ['a', 'b']) {
+        await command('activity_control_save', {
+          patch: { activity_id, wbs_id: 'package', activity_code: activity_id },
+        });
+      }
+      await command('wbs_activity_reorder', { activity_id: 'b', direction: -1 });
+      assert.equal(p.activityControls.find((c) => c.activity_id === 'b')?.wbs_sort_order, 0);
       await command('baseline_create', { name: 'Original' });
       await command('planned_apply', { confirmed: true });
       applied = p;
@@ -157,6 +167,17 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
       assert.equal(reversed.plannedReversals?.length, 1);
       assert.equal(reversed.activities.find((a) => a.id === 'a')?.start_day, 4);
       assert.deepEqual(reversed.baselines, p.baselines);
+      const restored = reversed;
+      reversed = (await post(base, {
+        op: 'wbs_activity_reorder',
+        project: restored.project.id,
+        revision: restored.project.revision,
+        activity_id: 'a',
+        direction: -1,
+      }))!;
+      assert.equal(reversed.activityControls.find((c) => c.activity_id === 'a')?.wbs_sort_order, 0);
+      assert.deepEqual(reversed.activities, restored.activities);
+      assert.deepEqual(reversed.plannedReversals, restored.plannedReversals);
     });
     await runServer('scripts/start.mjs', db, async (base) => {
       assert.ok(reversed);

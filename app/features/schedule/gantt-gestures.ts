@@ -25,7 +25,6 @@ type GestureOptions = {
   onSelect(id: string): void;
   newActivity(group: string, start: number, end: number, wbsId?: string | null): void;
   activityPatch(patches: ActivityPatch[]): Promise<boolean>;
-  getHost(): HTMLElement;
   onScroll(x: number, y: number): void;
 };
 export function bindGanttGestures(options: GestureOptions) {
@@ -43,7 +42,6 @@ export function bindGanttGestures(options: GestureOptions) {
     onSelect,
     newActivity,
     activityPatch,
-    getHost,
     onScroll,
   } = options;
   const { all, origin, ppd, left, rowH, w, rows, x } = layout;
@@ -280,13 +278,7 @@ export function bindGanttGestures(options: GestureOptions) {
     const n =
       (e.key === 'ArrowLeft' ? -1 : 1) * (snap === 'week' ? 7 : snap === 'half-week' ? 3 : 1);
     const mode = e.shiftKey ? 'end' : e.altKey ? 'start' : 'move';
-    void activityPatch([{ id: a.id, ...dragDates(a, mode, n, 'day') }]).then(() => {
-      requestAnimationFrame(() => {
-        const target = getHost().querySelector<SVGElement>(
-          `[data-id="${a.id}"] [data-mode="move"]`,
-        );
-        target?.focus();
-      });
+    void activityPatch([{ id: a.id, ...dragDates(a, mode, n, 'day') }]);
     });
   });
   pane.scrollLeft = scrollX;
