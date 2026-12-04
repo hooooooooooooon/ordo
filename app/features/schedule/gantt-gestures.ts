@@ -61,6 +61,8 @@ export function bindGanttGestures(options: GestureOptions) {
     wbsId?: string | null;
     wbsOrder?: boolean;
     rowY: number;
+    sourceRowY: number;
+    dropTargetId?: string;
     startX: number;
     startY: number;
     startScrollX: number;
@@ -77,21 +79,37 @@ export function bindGanttGestures(options: GestureOptions) {
   const px = (e: PointerEvent) => e.clientX - pane.getBoundingClientRect().left + pane.scrollLeft;
   const py = (e: PointerEvent) => e.clientY - pane.getBoundingClientRect().top + pane.scrollTop;
   function reorderTarget(t: Gesture) {
-    return rows.find(
-      (r) => r.a && r.g === t.g && r.a.id !== t.a?.id && t.rowY >= r.y && t.rowY < r.y + rowH,
-    );
+    const pointer = lastPointer;
+    if (!pointer) return undefined;
+    const bounds = pane.getBoundingClientRect();
+    const viewportTop = bounds.top + pane.clientTop;
+    const viewportLeft = bounds.left + pane.clientLeft;
+    if (
+      pointer.clientY < viewportTop + layout.header ||
+      pointer.clientY >= viewportTop + pane.clientHeight ||
+      pointer.clientX < viewportLeft ||
+      pointer.clientX >= viewportLeft + pane.clientWidth
+    )
+      return undefined;
+    // Layout rows are contiguous and share the same height, including group headers.
+    const row = rows[Math.floor((t.rowY - layout.header) / rowH)];
+    return row?.a && row.g === t.g && row.a.id !== t.a?.id ? row : undefined;
   }
   function drawPreview(t: Gesture) {
-    t.node?.remove();
-    t.node = undefined;
     if (t.mode === 'reorder') {
       const target = reorderTarget(t);
-      const source = rows.find((r) => r.a?.id === t.a?.id);
-      if (target && source) {
-        const y = target.y > source.y ? target.y + rowH : target.y;
+      const targetId = target?.a?.id;
+      if (targetId === t.dropTargetId) return;
+      t.dropTargetId = targetId;
+      t.node?.remove();
+      t.node = undefined;
+      if (target) {
+        const y = target.y > t.sourceRowY ? target.y + rowH : target.y;
         t.node = line(left, y, w, y, 'var(--chart-drop)');
       }
     } else if (t.preview) {
+      t.node?.remove();
+      t.node = undefined;
       if (t.a) {
         t.node = renderActivityShape({ ...t.a, ...t.preview }, t.rowY, x, showLabel, true);
         t.old?.setAttribute('opacity', '.2');
@@ -130,6 +148,7 @@ export function bindGanttGestures(options: GestureOptions) {
       wbsId: row.createWbsId,
       wbsOrder: row.wbsOrder,
       rowY: row.y,
+      sourceRowY: row.y,
       startX: px(e),
       startY: py(e),
       startScrollX: pane.scrollLeft,
@@ -218,6 +237,7 @@ export function bindGanttGestures(options: GestureOptions) {
     if (!gesture || e.pointerId !== gesture.id) return;
     const moved = Math.abs(px(e) - gesture.startX) > 3 || Math.abs(py(e) - gesture.startY) > 3;
     if (moved) update(e);
+    const drop = gesture.mode === 'reorder' && moved ? reorderTarget(gesture)?.a : undefined;
     const t = clear();
     if (!t) return;
     if (!moved) {
@@ -229,7 +249,7 @@ export function bindGanttGestures(options: GestureOptions) {
     if (t.mode === 'create' && t.preview)
       newActivity(t.g, t.preview.start_day, t.preview.end_day, t.wbsId);
     else if (t.mode === 'reorder' && t.a) {
-      const target = reorderTarget(t)?.a;
+      const target = drop;
       if (target && t.wbsOrder) {
         void moveWbsActivity(t.a.id, target.id);
       } else if (target) {
