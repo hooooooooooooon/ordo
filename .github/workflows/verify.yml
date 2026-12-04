@@ -1,0 +1,79 @@
+name: ORDO verification
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ordo-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run build:offline
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm audit --audit-level=moderate
+  ui-resolution:
+    # Resolve candidate dependencies in an ephemeral checkout; never write refs.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Generate candidate lockfile when Tailwind is absent
+        shell: bash
+        run: |
+          if node --input-type=module -e 'import fs from "node:fs";const p=JSON.parse(fs.readFileSync("package.json","utf8"));process.exit(p.devDependencies?.tailwindcss||p.dependencies?.tailwindcss?0:1)'; then
+            echo "UI foundation already present"
+            exit 0
+          fi
+          cp package-lock.json /tmp/ordo-base-lock.json
+          npm install --package-lock-only --ignore-scripts --save-dev --save-exact tailwindcss@4 @tailwindcss/vite@4
+          npm install --package-lock-only --ignore-scripts --save-exact @radix-ui/react-slot @radix-ui/react-dialog class-variance-authority clsx tailwind-merge lucide-react
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const old=JSON.parse(fs.readFileSync('/tmp/ordo-base-lock.json','utf8'));
+          const next=JSON.parse(fs.readFileSync('package-lock.json','utf8'));
+          const manifest=JSON.parse(fs.readFileSync('package.json','utf8'));
+          console.log('ORDO_UI_MANIFEST '+JSON.stringify(manifest));
+          for(const [key,value] of Object.entries(next.packages))if(JSON.stringify(value)!==JSON.stringify(old.packages[key]))console.log('ORDO_UI_LOCK_ENTRY '+JSON.stringify([key,value]));
+          for(const key of Object.keys(old.packages))if(!(key in next.packages))console.log('ORDO_UI_LOCK_REMOVE '+JSON.stringify(key));
+          console.log('ORDO_UI_LOCK_END '+JSON.stringify({count:Object.keys(next.packages).length,lockfileVersion:next.lockfileVersion}));
+          NODE
