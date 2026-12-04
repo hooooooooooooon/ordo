@@ -412,3 +412,26 @@ export const forecastRevisions = sqliteTable(
     index('forecast_revisions_project').on(t.project_id, t.created_at, t.id),
   ],
 );
+
+export const forecastApplications = sqliteTable(
+  'forecast_applications',
+  {
+    id: id(),
+    project_id: pid(),
+    forecast_id: text().notNull(),
+    source_revision: integer().notNull(),
+    applied_revision: integer().notNull(),
+    created_at: text().notNull(),
+    payload_json: text().notNull(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.project_id, t.forecast_id],
+      foreignColumns: [forecastRevisions.project_id, forecastRevisions.id],
+    }).onDelete('cascade'),
+    check('application_source_revision', sql`${t.source_revision} >= 0`),
+    check('application_revision', sql`${t.applied_revision} = ${t.source_revision} + 1`),
+    check('application_payload', sql`json_valid(${t.payload_json})`),
+    index('forecast_applications_project').on(t.project_id, t.applied_revision, t.id),
+  ],
+);
