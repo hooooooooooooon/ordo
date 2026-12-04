@@ -35,7 +35,7 @@ CPM은 계산/저장 날짜와 위반의 차이를 명시하고 산정 기준(�
 
 ## 6. Library / 출력
 
-Library는 표준/사용자/프로젝트 인스턴스 구분, version 및 출처, 검색/필터, explicit import/upgrade 및 conflict 표시. 표준 정의 편집과 프로젝트 수행값은 분리. 출력은 실제 계산과 독립한 report renderer; A3 가로 Excel 4주/8반주 매핑, 월 경계 보존 및 왜곡 표시, PDF page break. 현재 JSON/브라우저 인쇄 외에는 미구현.
+Library는 표준/사용자/프로젝트 인스턴스 구분, version 및 출처, 검색/필터, explicit import/upgrade 및 conflict 표시. 표준 정의 편집과 프로젝트 수행값은 분리. 출력은 실제 계산과 독립한 report renderer; A3 가로 Excel 4주/8반주 매핑, 월 경계 보존 및 왜곡 표시, PDF page break. 현재 원본 JSON 및 저장 Revision 기반 계획 일정표의 독립 브라우저 인쇄를 구현했다. Excel Bake, 그래픽 간트 보고서 및 전용 PDF 엔진은 미구현.
 
 ## 7. 상태 및 성능
 
@@ -44,3 +44,11 @@ SQLite snapshot과 revision이 저장 권위. route loader/API는 요청 경계;
 ## D12 구현 경계
 
 상세 패널은 선택과 편집 draft를 보존하면서 접고 펼칠 수 있다. 좁은 화면에서는 타임라인 위 overlay로 전환하여 기본 조작 폭을 유지한다. 드래그 중 가장자리 자동 스크롤과 고정 헤더/업무명 동기화를 구현했다. WBS의 접기/펼치기는 저장 일정과 독립하며 부모 변경은 새 형제 그룹의 마지막 순서로 배치한다. Planned 적용 이력은 현재 일정과 별개로 과거 변경 전후 날짜를 표시하며 정확한 Revision에서만 명시적 역적용을 제공한다. 500행 초기 측정은 가상화 결정의 기초 자료이며 대량 관계선, 다단계 WBS, 인쇄 및 실제 대상 기기 확인은 남아 있다.
+
+## D13–D14 구현 경계
+
+WBS Workspace와 Master Schedule의 WBS Activity 순서는 공통 모델을 소비한다. WBS 그룹 내 직접 Drag Reorder는 별도 대상 지정 명령을 호출하며 공종 순서를 바꾸지 않는다. 그룹 경계 및 Revision 보호를 유지한다. 업무명, Activity Code, 작은 Bar/Milestone 조작 영역, 키보드 포커스 복원을 구현했으며 반복 터치/수직 Auto-scroll과 실제 협폭 PC 검증은 남아 있다.
+
+Forecast 및 Planned 감사 기록은 현재 일정과 독립된 원본 날짜와 역적용 날짜를 조회한다. 손상된 기록은 표시 및 적용 권위에서 제외한다. 정확한 현재 Revision 이외에는 역적용을 허용하지 않는다.
+
+출력 작업공간은 저장 Snapshot의 프로젝트 이름, Revision, Data Date, WBS/Activity Code, 공종 및 계획 기간을 읽기 전용 모델로 제공한다. 적용 및 출력 제외 Activity는 생략한다. 계획 종료일은 배타적 경계로 표시한다. A3 가로 인쇄는 편집 UI와 분리하고 반복 헤더 및 행 분할 방지를 적용한다. 다중 페이지 Chromium PDF 증인은 확보했다. Excel Bake의 실제 OOXML, 그래픽 간트, 독립 PDF renderer, 사용자가 선택할 보고 형식 및 실제 페이지 내용 검증은 후속 범위다.

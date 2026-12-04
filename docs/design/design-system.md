@@ -1,6 +1,6 @@
 # ORDO 디자인 시스템
 
-상태: 채택할 설계 기준 (D04-00), 실제 Tailwind/shadcn 전환 전. 기준 HEAD cc69d21.
+상태: D04-00 설계 기준을 유지하며 D14까지 실제 소비처에 점진 구현. 구현/미완료 범위는 로드맵과 검증 기록 참조.
 
 ## 1. 제품 원칙
 
@@ -58,3 +58,7 @@ Tailwind v4 utility는 React 마크업의 정적 레이아웃/spacing/variants�
 ## 7. 수용 기준
 
 실제 Chrome/Edge, system/light/dark, 1920/1440/1280/1024 폭에서 주요 화면과 긴 한국어 문구 검증. 작은 폭에서는 navigation collapse 및 가로 스크롤; 데스크톱 밀도를 모바일 카드로 강제 변경하지 않는다. 키보드 tab order, focus trap/restore, Escape, 화면낭독 이름, 200% 확대, reduced motion. contrast 검사와 실제 화면 증인 병행. 문구 존재를 검증하는 테스트는 최소화하고 동작/접근성/레이아웃 회귀만 검증.
+
+## D13–D14 실제 소비처
+
+Activity Code는 기존 muted foreground 토큰을 사용한다. 작은 Bar의 Move/Start/End 영역을 시각 geometry와 분리하며 Milestone 조작 영역을 확대했다. WBS reorder handle은 기존 차트 의미 토큰을 재사용한다. 출력은 기존 토큰의 인쇄용 light 팔레트와 A3 named page를 사용하며 편집 화면의 viewport를 출력 권위로 사용하지 않는다. 실제 터치 크기, 색상 대비, 작은 viewport 및 공통 Tooltip/DropdownMenu/Tabs/Popover의 소비처 확장은 아직 완료되지 않았다.

@@ -1,6 +1,6 @@
 # ORDO 개발 로드맵
 
-기준: 2026-12-04, D12-CONTINUOUS. 실제 실행 증거는 [D12 검증 기록](verification/2026-12-04-d12-continuous.md) 참조. 제품 전체 판정은 NOT GREEN.
+기준: 2026-12-04, D14-CONTINUOUS. 실제 실행 증거는 [D13 검증 기록](verification/2026-12-04-d13-continuous.md) 및 [D14 검증 기록](verification/2026-12-04-d14-continuous.md) 참조. 제품 전체 판정은 NOT GREEN.
 
 ## 구현된 기반
 
@@ -16,21 +16,21 @@ Lint와 format 검증을 유지한다. Workspace Controller를 기능별로 분�
 
 ## P2 — Master Schedule
 
-고정 헤더/업무명 영역, 폭 조절, 공종/WBS 그룹 및 접기, 바 이동과 Resize, 관계선과 주공정을 유지한다. D07에서 Baseline·Actual·Data Date 및 선택형 잔여 Forecast 표시를 추가했다. D10에서 저장 Forecast 선택과 별도 저장 Data Date 표시를 구현했다. D12에서 상세 패널 접기와 미저장 draft 보존, 좁은 화면 overlay, pointer capture 기반 Auto-scroll, Escape 및 실제 저장을 검증했다. 500행 SVG 실측을 확보했다. 관계선/비교 overlay가 많은 1,000행 이상과 대상 PC의 성능, 터치/좁은 화면/인쇄, 중앙 라벨 및 Resize hit area 개선 후 가상화 여부를 판단한다.
+고정 헤더/업무명 영역, 폭 조절, 공종/WBS 그룹 및 접기, 바 이동과 Resize, 관계선과 주공정을 유지한다. D07에서 Baseline·Actual·Data Date 및 선택형 잔여 Forecast 표시를 추가했다. D10에서 저장 Forecast 선택과 별도 저장 Data Date 표시를 구현했다. D12에서 상세 패널 접기와 미저장 draft 보존, 좁은 화면 overlay, pointer capture 기반 Auto-scroll, Escape 및 실제 저장을 검증했다. 500행 SVG 실측을 확보했다. D13에서 Activity Code, 작은 Bar/Milestone의 분리 Hit Area, 포커스 복원을 추가했다. D14에서 WBS 직접 재정렬과 1,000행/1,960관계 비교 표시 시험을 완료했다. 반복 Drag/Resize, 수직 Auto-scroll, 터치, 대상 PC 및 좁은 화면, 보고용 간트와 성능 원인 분석 후 가상화 여부를 판단한다.
 
 ## P3 — WBS
 
-저장 및 계층 관리, Activity 분류 및 고유 코드, 요약과 간트 그룹 전환을 구현했다. D10에서 WBS 행 및 간트 그룹 직접 생성, 상세 분류 편집, 원자적 생성과 Undo/Redo 분류 보존을 구현했다. D11에서 그룹 드래그 생성과 상세 재배정의 브라우저 증인을 확보하고 형제 순서 이동 명령 및 하위 노드 선택 방지를 추가했다. D12에서 형제 이동/경계 제한/재개방, 부모 변경 및 하위 노드 제외, WBS 계층 접기와 펼치기의 브라우저 증인을 확보했다. Activity의 WBS 내 독립 정렬 권위, 계층 이동 편의, 대량 트리 성능 및 간트와의 일관성 검증이 남아 있다. 공종과 WBS를 합치지 않는다.
+저장 및 계층 관리, Activity 분류 및 고유 코드, 요약과 간트 그룹 전환을 구현했다. D10에서 WBS 행 및 간트 그룹 직접 생성, 상세 분류 편집, 원자적 생성과 Undo/Redo 분류 보존을 구현했다. D11에서 그룹 드래그 생성과 상세 재배정의 브라우저 증인을 확보하고 형제 순서 이동 명령 및 하위 노드 선택 방지를 추가했다. D12에서 형제 이동/경계 제한/재개방, 부모 변경 및 하위 노드 제외, WBS 계층 접기와 펼치기의 브라우저 증인을 확보했다. D13에서 Activity의 WBS 내 독립 정렬 권위(0012), 기존 파일 재개방 및 Workspace 공통 순서를 구현했다. D14에서 간트 직접 대상 이동, 단일 Revision/Transaction, 공종 순서 보존 및 교차 Workspace 시험을 완료했다. 계층 이동 편의, 대량 트리 성능 및 반복 재정렬 검증이 남아 있다. 공종과 WBS를 합치지 않는다.
 
 ## P4 — Calendar and project controls
 
-프로젝트/Activity Calendar, 예외일, 근무일 기간/Lag/CPM/Float, 일정 미리보기 및 적용을 구현했다. D06에서 Data Date·Actual Progress·복수 Baseline 저장 명령과 별도 권위를 추가했다. D07에서 실제 진행 및 Baseline UI, Retained Logic 기반 독립 Statused CPM, 관계 위반 진단, 잔여기간·Float, 읽기 전용 Forecast 작업공간 및 간트 비교를 구현했다. D08에서 Constraint 8종의 저장 및 편집, Planned/Statused CPM 경계 및 ALAP 배치, Negative Float와 진단을 연결했다. D09에서 별도 Forecast Revision 및 Application 저장, 입력 변경 감지, 재개방과 명시적 Apply를 구현했다. D10에서 저장 Forecast 비교, 명시적 즉시 역적용 및 불변 감사 기록, 저장 결과 검증, Actual/Forecast의 Baseline 달력일 편차를 구현했다. D11에서 독립 목표 종료일 및 목표 기준 Float, 버전 분리 Forecast, 선후행 경계와 제약조건 진단, Frozen Calendar 근무일 기간/편차, 제약조건 기반 Planned Apply의 별도 트랜잭션과 UI를 구현했다. D12에서 Planned 불변 이력 조회 및 별도 exact-head 역적용(0011), 복수 달력/예외/Lag/제약/목표 종료일 조합 검증, 컴파일된 SSR/offline의 동일 파일 DB 및 Planned 명령 동등성을 확인했다. Actual과 Retained Logic 복합 사례, 목표 경계 극단값, 역적용 이력의 별도 Reader, 지연 역적용 충돌 정책(승인 전 차단), 전체 명령/출력 런타임 동등성 및 대량 네트워크 실측은 남아 있다. 저장 일정 자동 변경 금지. [엔진 계약](architecture/schedule-engine.md)을 따른다.
+프로젝트/Activity Calendar, 예외일, 근무일 기간/Lag/CPM/Float, 일정 미리보기 및 적용을 구현했다. D06에서 Data Date·Actual Progress·복수 Baseline 저장 명령과 별도 권위를 추가했다. D07에서 실제 진행 및 Baseline UI, Retained Logic 기반 독립 Statused CPM, 관계 위반 진단, 잔여기간·Float, 읽기 전용 Forecast 작업공간 및 간트 비교를 구현했다. D08에서 Constraint 8종의 저장 및 편집, Planned/Statused CPM 경계 및 ALAP 배치, Negative Float와 진단을 연결했다. D09에서 별도 Forecast Revision 및 Application 저장, 입력 변경 감지, 재개방과 명시적 Apply를 구현했다. D10에서 저장 Forecast 비교, 명시적 즉시 역적용 및 불변 감사 기록, 저장 결과 검증, Actual/Forecast의 Baseline 달력일 편차를 구현했다. D11에서 독립 목표 종료일 및 목표 기준 Float, 버전 분리 Forecast, 선후행 경계와 제약조건 진단, Frozen Calendar 근무일 기간/편차, 제약조건 기반 Planned Apply의 별도 트랜잭션과 UI를 구현했다. D12에서 Planned 불변 이력 조회 및 별도 exact-head 역적용(0011), 복수 달력/예외/Lag/제약/목표 종료일 조합 검증, 컴파일된 SSR/offline의 동일 파일 DB 및 Planned 명령 동등성을 확인했다. D13에서 복합 Statused CPM과 Gregorian 경계, Planned 역적용 Reader를 추가했다. D14에서 Forecast Application/Reversal Reader, 복합 파일 DB v1/v2 재개방, Planned/Forecast 교차 충돌, 0010/0011부터 0012 Migration을 검증했다. 지연 역적용 충돌 정책(승인 전 차단), 전체 명령/출력 런타임 동등성 및 실제 네트워크 검증은 남아 있다. 저장 일정 자동 변경 금지. [엔진 계약](architecture/schedule-engine.md)을 따른다.
 
 ## Integration and later scope
 
 실제 로컬 Windows/WSL, Chrome/Edge, 1920/1440/1280/1024, 라이트/다크/인쇄, 키보드 및 대비, 파일 DB 재개방, production/offline 동등성, npm audit 및 build를 검증한다.
 
-기존 후속 범위 유지: 상세 공종 지식 및 Library, project controls/인허가/성과품, Excel Bake/PDF, 배포 및 복구.
+D14에서 저장 Revision 기반 계획 일정표 보고 모델, 출력 대상 필터, A3 가로 별도 인쇄와 다중 페이지 Chromium PDF 증인을 추가했다. 기존 후속 범위 유지: 상세 공종 지식 및 Library, Checklist/BoD/인허가/성과품/의사결정 및 변경관리, Excel Bake, 보고용 그래픽 간트 및 전용 PDF, 로컬 실행 및 백업/복구.
 
 ## Handoff
 
