@@ -203,7 +203,9 @@ test('measure dense 1000 activity WBS schedule with all comparison layers', asyn
   await last.focus();
   const movedAt = performance.now();
   await last.press('ArrowRight');
-  await expect.poll(async () => (await read()).project.revision).toBe(snapshot.project.revision + 1);
+  await expect
+    .poll(async () => (await read()).project.revision)
+    .toBe(snapshot.project.revision + 1);
   const saveMs = Math.round(performance.now() - movedAt);
   await expect(last).toBeFocused();
   const saved = await read();
