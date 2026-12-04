@@ -1,0 +1,9 @@
+# ORDO Standard Library
+
+Versioned, generic design knowledge only. No client/project data or internal confidential standards in this public repository.
+
+Each discipline JSON is an array of definitions with a permanent template_key, integer version (starts at 1), group_name, section, title and metadata object. The 66 D01 IDs remain unchanged. New IDs must be unique. Increase version when changing a definition; never silently rewrite an existing version. Old definitions are retained in the local SQLite version ledger. Removing a JSON entry is not a deletion/retirement command.
+
+Optional metadata keys: kind, stage, guidance (strings); tags, profiles (string arrays). Metadata is descriptive, not a regulatory verdict or automatic applicability rule. Project-specific values, status, owner, evidence, due date and Activity links are never part of a library definition.
+
+Local user definitions are stored in SQLite (USER-*), project-only items use PROJECT-* and are independent. Explicit promotion creates a new user definition with only selected definition fields. Project import copies a chosen version. Existing projects are never implicitly upgraded. Explicit upgrades preserve execution fields and refuse to overwrite customized definition fields. Profiles, bulk import/export and retirement are follow-up work.

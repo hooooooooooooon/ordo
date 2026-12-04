@@ -12,10 +12,22 @@ export type Activity = {
     status: string;
     note: string;
 };
+export type LibraryDefinition = {
+    template_key: string;
+    version: number;
+    source_kind: 'standard' | 'user';
+    group_name: string;
+    section: string;
+    title: string;
+    metadata_json: string;
+};
 export type Checklist = {
     id: string;
     project_id: string;
     template_key: string;
+    source_kind: 'standard' | 'user' | 'project' | 'legacy';
+    source_version: number | null;
+    metadata_json: string;
     group_name: string;
     section: string;
     title: string;

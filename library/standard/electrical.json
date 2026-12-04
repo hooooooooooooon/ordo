@@ -1,0 +1,42 @@
+[
+  {
+    "template_key": "D01-7-1",
+    "version": 1,
+    "group_name": "전기",
+    "section": "수전",
+    "title": "한전 협의 및 수전 용량",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-7-2",
+    "version": 1,
+    "group_name": "전기",
+    "section": "계통",
+    "title": "MV·LV·UPS·배전 이중화",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-7-3",
+    "version": 1,
+    "group_name": "전기",
+    "section": "계통",
+    "title": "발전기·연료·비상전원",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-7-4",
+    "version": 1,
+    "group_name": "전기",
+    "section": "계통",
+    "title": "접지·피뢰·보호협조",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-7-5",
+    "version": 1,
+    "group_name": "전기",
+    "section": "도서",
+    "title": "단선결선 및 장비 배치",
+    "metadata": {}
+  }
+]

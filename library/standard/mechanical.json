@@ -1,0 +1,42 @@
+[
+  {
+    "template_key": "D01-9-1",
+    "version": 1,
+    "group_name": "기계",
+    "section": "냉각",
+    "title": "냉각 방식 및 부하 산정",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-9-2",
+    "version": 1,
+    "group_name": "기계",
+    "section": "냉각",
+    "title": "CDU·CRAH·FWU·열원",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-9-3",
+    "version": 1,
+    "group_name": "기계",
+    "section": "계통",
+    "title": "배관·펌프·이중화",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-9-4",
+    "version": 1,
+    "group_name": "기계",
+    "section": "계통",
+    "title": "수질·누수·급배수",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-9-5",
+    "version": 1,
+    "group_name": "기계",
+    "section": "검토",
+    "title": "소음·환기·정비 공간",
+    "metadata": {}
+  }
+]

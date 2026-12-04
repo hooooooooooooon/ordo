@@ -11,3 +11,5 @@
 - D01 validation evidence and D02 instructions: docs/. Historical note in D02 about remote not existing is superseded by this repository.
 - Complete source import before claiming buildable. Prioritize actual implementation, then functional tests; avoid redundant wording tests.
 - At session handoff record verified remote HEAD, actual changes, tests and pending items, and detailed next instructions. Never mark GREEN without evidence.
+
+- Library contract: permanent standard IDs and immutable versions under library/standard; SQLite user definitions and project instances. Never auto-overwrite existing project values or links. Explicit version import/upgrade only; definition conflicts must be visible. No confidential items in public Git.

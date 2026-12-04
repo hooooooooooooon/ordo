@@ -1,0 +1,58 @@
+[
+  {
+    "template_key": "D01-11-1",
+    "version": 1,
+    "group_name": "인허가",
+    "section": "사전협의",
+    "title": "용도 및 지구단위계획 검토",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-11-2",
+    "version": 1,
+    "group_name": "인허가",
+    "section": "심의",
+    "title": "건축심의",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-11-3",
+    "version": 1,
+    "group_name": "인허가",
+    "section": "심의",
+    "title": "굴토심의",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-11-4",
+    "version": 1,
+    "group_name": "인허가",
+    "section": "평가",
+    "title": "지하안전평가",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-11-5",
+    "version": 1,
+    "group_name": "인허가",
+    "section": "심의",
+    "title": "구조안전심의",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-11-6",
+    "version": 1,
+    "group_name": "인허가",
+    "section": "허가",
+    "title": "건축허가 및 변경허가",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-11-7",
+    "version": 1,
+    "group_name": "인허가",
+    "section": "착공",
+    "title": "착공신고 및 조건 이행",
+    "metadata": {}
+  }
+]

@@ -3,7 +3,7 @@ import { desc } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/sqlite-proxy';
 import { projects } from '../server/schema.ts';
 import { Conflict, store } from '../server/store.ts';
-const input = z.object({ op: z.enum(['create', 'duplicate', 'rename', 'delete', 'save', 'link']), project: z.string().optional(), revision: z.number().int().optional() }).passthrough();
+const input = z.object({ op: z.enum(['create', 'duplicate', 'rename', 'delete', 'save', 'link', 'library_list', 'library_save', 'library_import', 'library_upgrade']), project: z.string().optional(), revision: z.number().int().optional() }).passthrough();
 const fail = (e: unknown) => Response.json({ error: e instanceof Error ? e.message : '오류' }, { status: e instanceof Conflict ? 409 : 400 });
 export async function loader({ request }: {
     request: Request;

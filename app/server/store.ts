@@ -2,13 +2,13 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { groups, today, type Activity, type Snapshot, type Project } from '../core/model.ts';
+import { groups, today, type Activity, type Snapshot, type Project, type LibraryDefinition } from '../core/model.ts';
 import { validateDates } from '../core/timeline.ts';
-import { template } from './template.ts';
+import { loadStandardLibrary, definitionFields } from './template.ts';
 const tables = ['activities', 'checklists', 'bod', 'decisions', 'deliverables', 'dependencies'] as const;
 type Table = typeof tables[number];
 type Row = Record<string, SQLInputValue>;
-const keys: Record<Table, string[]> = { activities: ['group_name', 'name', 'start_day', 'end_day', 'milestone', 'sort_order', 'applicable', 'printable', 'status', 'note'], checklists: ['applicable', 'value', 'unit', 'owner', 'status', 'evidence', 'target_day'], bod: ['title', 'value', 'unit', 'owner', 'status', 'evidence', 'target_day'], decisions: ['title', 'value', 'owner', 'evidence', 'status'], deliverables: ['title', 'owner', 'status', 'evidence', 'target_day'], dependencies: ['predecessor_id', 'successor_id', 'kind', 'lag_days'] };
+const keys: Record<Table, string[]> = { activities: ['group_name', 'name', 'start_day', 'end_day', 'milestone', 'sort_order', 'applicable', 'printable', 'status', 'note'], checklists: ['group_name', 'section', 'title', 'applicable', 'value', 'unit', 'owner', 'status', 'evidence', 'target_day'], bod: ['title', 'value', 'unit', 'owner', 'status', 'evidence', 'target_day'], decisions: ['title', 'value', 'owner', 'evidence', 'status'], deliverables: ['title', 'owner', 'status', 'evidence', 'target_day'], dependencies: ['predecessor_id', 'successor_id', 'kind', 'lag_days'] };
 export class Conflict extends Error {
 }
 export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/design-pm.sqlite')) {
@@ -29,17 +29,51 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         if (!db.prepare('SELECT 1 FROM schema_migrations WHERE name=?').get(file))
             tx(() => { db.exec(readFileSync(resolve('migrations', file), 'utf8')); db.prepare('INSERT INTO schema_migrations VALUES(?,?)').run(file, new Date().toISOString()); });
     }
-    tx(() => { const stmt = db.prepare('INSERT OR IGNORE INTO template_items VALUES(:template_key,:version,:group_name,:section,:title)'); for (const item of template)
-        stmt.run(item); });
     const all = (sql: string, ...p: SQLInputValue[]) => db.prepare(sql).all(...p) as Row[];
     const get = (sql: string, ...p: SQLInputValue[]) => db.prepare(sql).get(...p) as Row | undefined;
     const insert = (table: string, row: Row) => { const k = Object.keys(row); db.prepare(`INSERT INTO ${table} (${k.join(',')}) VALUES (${k.map(() => '?').join(',')})`).run(...k.map(x => row[x] ?? null)); };
     const history = (p: string, entity: string, id: string, before: unknown, after: unknown) => insert('history', { project_id: p, entity, entity_id: id, before_json: before == null ? null : JSON.stringify(before), after_json: after == null ? null : JSON.stringify(after), created_at: new Date().toISOString() });
+    const definition = (key: string, version: number) => get('SELECT * FROM library_versions WHERE template_key=? AND version=?', key, version) as unknown as LibraryDefinition | undefined;
+    const latest = (key: string) => get('SELECT * FROM library_versions WHERE template_key=? ORDER BY version DESC LIMIT 1', key) as unknown as LibraryDefinition | undefined;
+    const libraryList = () => all('SELECT v.* FROM library_versions v WHERE v.version=(SELECT MAX(x.version) FROM library_versions x WHERE x.template_key=v.template_key) ORDER BY v.group_name,v.section,v.template_key') as unknown as LibraryDefinition[];
+    function sameDefinition(a: Pick<LibraryDefinition, 'group_name' | 'section' | 'title' | 'metadata_json'>, b: typeof a) {
+        return a.group_name === b.group_name && a.section === b.section && a.title === b.title && a.metadata_json === b.metadata_json;
+    }
+    function insertVersion(item: LibraryDefinition) {
+        insert('library_versions', item as Row);
+    }
+    tx(() => {
+        for (const item of loadStandardLibrary()) {
+            const existing = definition(item.template_key, item.version);
+            if (existing) {
+                if (existing.source_kind !== 'standard' || !sameDefinition(existing, item)) throw Error('표준 버전 변경 금지: ' + item.template_key);
+                continue;
+            }
+            const prev = latest(item.template_key);
+            if (prev && (prev.source_kind !== 'standard' || item.version <= prev.version)) throw Error('표준 버전 순서 오류: ' + item.template_key);
+            insertVersion(item);
+        }
+    });
+    function checklistFromDefinition(p: string, item: LibraryDefinition) {
+        return { id: randomUUID(), project_id: p, template_key: item.template_key, source_kind: item.source_kind,
+            source_version: item.version, group_name: item.group_name, section: item.section, title: item.title, metadata_json: item.metadata_json };
+    }
+    function saveUserDefinition(o: Record<string, unknown>) {
+        return tx(() => {
+            const key = typeof o.template_key === 'string' ? o.template_key : 'USER-' + randomUUID();
+            const prev = latest(key);
+            if (o.template_key !== undefined && (!prev || prev.source_kind !== 'user' || prev.version !== o.expected_version))
+                throw new Conflict('사용자 라이브러리 버전 충돌');
+            const item: LibraryDefinition = { template_key: key, version: (prev?.version ?? 0) + 1, source_kind: 'user', ...definitionFields(o) };
+            insertVersion(item);
+            return item;
+        });
+    }
     const list = () => all('SELECT * FROM projects ORDER BY created_at DESC') as unknown as Project[];
     const snapshot = (p: string): Snapshot => { const project = get('SELECT * FROM projects WHERE id=?', p); if (!project)
         throw Error('프로젝트 없음'); const data = Object.fromEntries(tables.map(t => [t, all(`SELECT * FROM ${t} WHERE project_id=?${t === 'activities' ? ' ORDER BY sort_order,id' : ''}`, p)])); return { ...data, project, links: all('SELECT activity_id,checklist_id FROM activity_checklists WHERE project_id=?', p), history: all('SELECT id,entity,entity_id,before_json,after_json,created_at FROM history WHERE project_id=? ORDER BY id DESC', p) } as unknown as Snapshot; };
-    function create(name: string, demo = false) { return tx(() => { const p = randomUUID(); insert('projects', { id: p, name: nonempty(name), revision: 0, created_at: new Date().toISOString() }); for (const t of all('SELECT * FROM template_items ORDER BY template_key'))
-        insert('checklists', { id: randomUUID(), project_id: p, template_key: t.template_key!, group_name: t.group_name!, section: t.section!, title: t.title! }); for (const [title, unit] of [['수전 용량', 'MW'], ['IT Load', 'MW'], ['PUE 목표', ''], ['랙 밀도', 'kW/rack'], ['이중화 기준', ''], ['냉각 방식', '']])
+    function create(name: string, demo = false) { return tx(() => { const p = randomUUID(); insert('projects', { id: p, name: nonempty(name), revision: 0, created_at: new Date().toISOString() }); for (const t of libraryList().filter(t => t.source_kind === 'standard'))
+        insert('checklists', checklistFromDefinition(p,t)); for (const [title, unit] of [['수전 용량', 'MW'], ['IT Load', 'MW'], ['PUE 목표', ''], ['랙 밀도', 'kW/rack'], ['이중화 기준', ''], ['냉각 방식', '']])
         insert('bod', { id: randomUUID(), project_id: p, title: title!, unit: unit! }); if (demo) {
         const d = today();
         const examples = [['설계 총괄', '설계 착수', 0, 0, 1], ['DC 기본계획', 'BoD 및 시스템 확정', 0, 21, 0], ['건축', '기본계획 및 배치 검토', 7, 35, 0], ['구조', '구조 기본계획', 14, 42, 0], ['전기', '수전·전력계통 검토', 7, 35, 0], ['기계', '냉각 시스템 검토', 7, 35, 0], ['인허가', '건축심의', 35, 63, 0], ['인허가', '건축허가', 63, 91, 0], ['성과품 납품', '실시설계 납품', 112, 112, 1]] as const;
@@ -63,8 +97,15 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
             history(p, table, id, old, null);
             continue;
         }
-        if (table === 'checklists' && !old)
-            throw Error('표준 체크리스트 생성은 프로젝트 생성 단계에서 수행합니다.');
+        if (table === 'checklists') {
+            if (!old) {
+                const d = definitionFields(input);
+                Object.assign(fields, d, { template_key: 'PROJECT-' + randomUUID(), source_kind: 'project', source_version: null });
+            } else {
+                const d = definitionFields({ ...old, ...fields, metadata: JSON.parse(String(old.metadata_json)) });
+                Object.assign(fields, { group_name: d.group_name, section: d.section, title: d.title });
+            }
+        }
         if (table === 'activities') {
             const a = { milestone: 0, sort_order: 0, applicable: 1, printable: 1, status: '미착수', note: '', ...old, ...fields } as unknown as Activity;
             if (!groups.includes(a.group_name as typeof groups[number]))
@@ -117,7 +158,34 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         }
     } for (const l of s.links)
         insert('activity_checklists', { project_id: id, activity_id: map.get(l.activity_id)!, checklist_id: map.get(l.checklist_id)! }); return snapshot(id); }); }
+    function importDefinition(p: string, rev: number, o: Record<string, unknown>) {
+        return mutate(p, rev, () => {
+            const item = definition(String(o.template_key), Number(o.version));
+            if (!item) throw Error('라이브러리 정의 없음');
+            if (get('SELECT 1 FROM checklists WHERE project_id=? AND template_key=?', p, item.template_key)) throw Error('이미 적용된 항목');
+            const row = checklistFromDefinition(p,item);
+            insert('checklists', row);
+            history(p, 'checklists', row.id, null, get('SELECT * FROM checklists WHERE id=?', row.id));
+        });
+    }
+    function upgradeDefinition(p: string, rev: number, o: Record<string, unknown>) {
+        return mutate(p, rev, () => {
+            const row = get('SELECT * FROM checklists WHERE project_id=? AND id=?', p, String(o.checklist));
+            if (!row || row.source_version === null || row.source_version !== o.expected_version) throw new Conflict('프로젝트 원본 버전 충돌');
+            const before = definition(String(row.template_key), Number(row.source_version));
+            const after = definition(String(row.template_key), Number(o.version));
+            if (!before || !after || after.version <= before.version || before.source_kind !== row.source_kind || after.source_kind !== row.source_kind) throw Error('적용할 버전 오류');
+            if (!sameDefinition(row as unknown as LibraryDefinition, before)) throw new Conflict('프로젝트 정의가 수정되어 자동 덮어쓰기를 거부했습니다.');
+            db.prepare('UPDATE checklists SET source_version=?,group_name=?,section=?,title=?,metadata_json=? WHERE id=? AND project_id=?')
+                .run(after.version,after.group_name,after.section,after.title,after.metadata_json,row.id!,p);
+            history(p,'checklists',String(row.id),row,get('SELECT * FROM checklists WHERE id=?',row.id!));
+        });
+    }
     function command(raw: unknown): unknown { const o = object(raw); const p = String(o.project ?? ''), rev = Number(o.revision); switch (o.op) {
+        case 'library_list': return libraryList();
+        case 'library_save': return saveUserDefinition(o);
+        case 'library_import': return importDefinition(p, rev, o);
+        case 'library_upgrade': return upgradeDefinition(p, rev, o);
         case 'create': return create(nonempty(o.name), o.demo === true);
         case 'duplicate': return duplicate(p, nonempty(o.name));
         case 'rename': return mutate(p, rev, () => { db.prepare('UPDATE projects SET name=? WHERE id=?').run(nonempty(o.name), p); });
