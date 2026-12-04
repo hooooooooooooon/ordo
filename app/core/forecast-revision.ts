@@ -71,16 +71,20 @@ export function forecastInputKey(inputs: ForecastInputs): string {
       ]),
     ),
     dependencies: rows(
-      inputs.dependencies.map(({ id, project_id, predecessor_id, successor_id, kind, lag_days }) => [
-        id,
-        project_id,
-        predecessor_id,
-        successor_id,
-        kind,
-        lag_days,
-      ]),
+      inputs.dependencies.map(
+        ({ id, project_id, predecessor_id, successor_id, kind, lag_days }) => [
+          id,
+          project_id,
+          predecessor_id,
+          successor_id,
+          kind,
+          lag_days,
+        ],
+      ),
     ),
-    calendars: rows(inputs.calendars.map(({ id, project_id, week_mask }) => [id, project_id, week_mask])),
+    calendars: rows(
+      inputs.calendars.map(({ id, project_id, week_mask }) => [id, project_id, week_mask]),
+    ),
     exceptions: rows(
       inputs.calendarExceptions.map(({ project_id, calendar_id, day, working }) => [
         project_id,
