@@ -9,6 +9,8 @@ import { ForecastRevisions } from './forecast-revisions.tsx';
 import { ForecastApplyPanel } from './forecast-apply-panel.tsx';
 import { ForecastApplicationHistory } from './forecast-application-history.tsx';
 import { ForecastVariance } from './forecast-variance.tsx';
+import { boundaryDiagnostics } from '../../core/boundary-diagnostics.ts';
+import { BoundaryDiagnostics } from './boundary-diagnostics.tsx';
 
 const columns = [
   'Activity',
@@ -133,6 +135,7 @@ export function StatusedCpmWorkspace({ snapshot, busy, onSave, onApply, onRevers
             ))}
           </DataTable>
           <ForecastVariance snapshot={snapshot} rows={result.rows} names={names} />
+          <BoundaryDiagnostics {...boundaryDiagnostics(inputs, result)} names={names} />
           <div className="ui-section-heading">
             <h2>실제 진행 관계 위반</h2>
           </div>

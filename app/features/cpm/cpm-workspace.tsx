@@ -8,6 +8,8 @@ import { WorkspaceHeading } from '../../components/layout/workspace-heading.tsx'
 import { DataTable } from '../../components/shared/data-table.tsx';
 import { RelationshipRow } from './relationship-row.tsx';
 import { CpmResults } from './cpm-results.tsx';
+import { boundaryDiagnostics } from '../../core/boundary-diagnostics.ts';
+import { BoundaryDiagnostics } from './boundary-diagnostics.tsx';
 
 type Props = {
   snapshot: Snapshot;
@@ -117,7 +119,12 @@ export function CpmWorkspace({ snapshot, busy, onSave, onApply }: Props) {
           {applyError}
         </p>
       )}
-      {analysis.result && <CpmResults result={analysis.result} names={names} />}
+      {analysis.result && (
+        <>
+          <CpmResults result={analysis.result} names={names} />
+          <BoundaryDiagnostics {...boundaryDiagnostics(snapshot, analysis.result)} names={names} />
+        </>
+      )}
       {confirmation && (
         <ConfirmDialog
           confirmLabel="확인"
