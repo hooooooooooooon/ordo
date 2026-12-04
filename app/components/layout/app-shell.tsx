@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createWorkspaceController } from '../../client/workspace.ts';
 import { initialWorkspaceState, type WorkspaceActions } from '../../client/workspace-contract.ts';
+import { ControlsWorkspace } from '../../features/project-controls/controls-workspace.tsx';
 import { CalendarWorkspace } from '../../features/calendars/calendar-workspace.tsx';
 import { WbsWorkspace } from '../../features/wbs/wbs-workspace.tsx';
 import { ActivitiesWorkspace } from '../../features/activities/activities-workspace.tsx';
@@ -130,6 +131,14 @@ export function AppShell() {
               actions={actions}
               onCreate={setActivityDialog}
               cache={scheduleCache}
+            />
+          )}
+          {state.snapshot && state.menu === 'Project Controls' && (
+            <ControlsWorkspace
+              key={state.projectId}
+              snapshot={state.snapshot}
+              busy={state.busy}
+              actions={actions}
             />
           )}
           {state.snapshot && state.menu === 'Calendars' && (

@@ -8,6 +8,7 @@ import { Checkbox } from '../../components/ui/checkbox.tsx';
 import { Separator } from '../../components/ui/separator.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { ConfirmDialog } from '../../components/shared/confirm-dialog.tsx';
+import { ProgressEditor } from '../project-controls/progress-editor.tsx';
 import { LinkedChecklist } from './linked-checklist.tsx';
 
 type Props = {
@@ -29,6 +30,7 @@ export function ActivityDetailPanel({ activity: a, snapshot, busy, actions, widt
     [note, setNote] = useState(a.note);
   const [confirm, setConfirm] = useState(false),
     [error, setError] = useState('');
+  const record = snapshot.activityProgress.find((p) => p.activity_id === a.id);
   async function save() {
     setError('');
     try {
@@ -111,7 +113,7 @@ export function ActivityDetailPanel({ activity: a, snapshot, busy, actions, widt
         onChange={(e) => setPrintable(e.target.checked)}
       />
       <label>
-        상태
+        업무 상태 (Actual과 별도)
         <Select
           value={status}
           disabled={busy}
@@ -133,6 +135,15 @@ export function ActivityDetailPanel({ activity: a, snapshot, busy, actions, widt
       <Button variant="primary" disabled={busy} onClick={() => void save()}>
         변경 저장
       </Button>
+      <Separator />
+      <ProgressEditor
+        key={JSON.stringify(record ?? null)}
+        activity={a}
+        record={record}
+        dataDate={snapshot.dataDate}
+        busy={busy}
+        actions={actions}
+      />
       <Separator />
       <LinkedChecklist
         activity={a}
