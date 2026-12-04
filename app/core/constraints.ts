@@ -5,8 +5,7 @@ export type ConstraintKind = (typeof kinds)[number];
 export type Placement = 'ASAP' | 'ALAP';
 export type DatedConstraintKind = Exclude<ConstraintKind, Placement>;
 export type ConstraintInput =
-  | { kind: Placement; day: null }
-  | { kind: DatedConstraintKind; day: number };
+  { kind: Placement; day: null } | { kind: DatedConstraintKind; day: number };
 export type ConstraintRecord = ConstraintInput & { project_id: string; activity_id: string };
 
 type Boundary = { day: number; kind: DatedConstraintKind };
