@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { toDay } from '../app/core/model.ts';
 import { ALL_DAYS, WEEKDAYS, compileCalendar } from '../app/core/calendar.ts';
 import { analyzeCpm, type CpmActivity, type CpmEdge } from '../app/core/cpm.ts';
+import type { ConstraintInput } from '../app/core/constraints.ts';
 import { analyzeWorkingCpm } from '../app/core/working-cpm.ts';
 
 const d = toDay;
@@ -137,7 +138,7 @@ test('mixed calendar network preserves natural placement across contractual targ
       ],
     ]),
     activityCalendarIds: new Map([['B', 'shift']]),
-    constraints: new Map([
+    constraints: new Map<string, ConstraintInput[]>([
       ['A', [{ kind: 'MS' as const, day: d('2026-12-04') }]],
       ['C', [{ kind: 'MF' as const, day: d('2026-12-09') }]],
     ]),
@@ -167,7 +168,7 @@ test('mixed calendar network preserves natural placement across contractual targ
   }
   const conflicting = analyzeWorkingCpm(activities, edges, {
     ...options,
-    constraints: new Map([
+    constraints: new Map<string, ConstraintInput[]>([
       ...options.constraints,
       ['B', [{ kind: 'FNLT' as const, day: d('2026-12-07') }]],
     ]),
