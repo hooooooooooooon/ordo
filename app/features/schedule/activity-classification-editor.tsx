@@ -38,6 +38,7 @@ export function ActivityClassificationEditor({
       <label>
         WBS
         <Select
+          aria-label="WBS"
           value={wbsId}
           disabled={busy}
           options={[{ value: '', label: '미지정' }, ...options]}

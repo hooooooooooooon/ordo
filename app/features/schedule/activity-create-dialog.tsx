@@ -81,6 +81,7 @@ export function ActivityCreateDialog({ seed, wbs, onClose, onSave }: Props) {
         <label>
           공종
           <Select
+            aria-label="공종"
             value={group}
             disabled={busy}
             options={groups.map((g) => ({ value: g, label: g }))}
@@ -90,6 +91,7 @@ export function ActivityCreateDialog({ seed, wbs, onClose, onSave }: Props) {
         <label>
           WBS
           <Select
+            aria-label="WBS"
             value={wbsId}
             disabled={busy}
             options={[{ value: '', label: '미지정' }, ...options]}
