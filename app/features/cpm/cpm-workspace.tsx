@@ -10,6 +10,7 @@ import { DataTable } from '../../components/shared/data-table.tsx';
 import { RelationshipRow } from './relationship-row.tsx';
 import { CpmResults } from './cpm-results.tsx';
 import { PlannedApplicationHistory } from './planned-application-history.tsx';
+import { PlannedReversalHistory } from './planned-reversal-history.tsx';
 import { boundaryDiagnostics } from '../../core/boundary-diagnostics.ts';
 import { BoundaryDiagnostics } from './boundary-diagnostics.tsx';
 
@@ -158,6 +159,7 @@ export function CpmWorkspace({
         busy={busy}
         onReverse={onReversePlanned}
       />
+      <PlannedReversalHistory key={snapshot.project.id} snapshot={snapshot} />
       {confirmation && (
         <ConfirmDialog
           confirmLabel="확인"

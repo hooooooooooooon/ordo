@@ -10,7 +10,7 @@ import {
   PLANNED_APPLY_POLICY,
 } from '../app/core/planned-apply.ts';
 import type { Snapshot } from '../app/core/model.ts';
-import { preparePlannedReversal } from '../app/core/planned-reversal.ts';
+import { preparePlannedReversal, readPlannedReversal } from '../app/core/planned-reversal.ts';
 
 test('constrained planned apply is authoritative, revision-checked and atomic on disk', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ordo-planned-'));
@@ -144,6 +144,35 @@ test('constrained planned apply is authoritative, revision-checked and atomic on
     assert.deepEqual(p.plannedApplications, applied.plannedApplications);
     assert.equal(p.project.revision, applied.project.revision + 1);
     assert.equal(p.plannedReversals?.[0]?.application_id, record.id);
+    const restored = p.plannedReversals![0]!;
+    const restoredEvidence = readPlannedReversal(restored, record, p.project.id);
+    assert.ok(restoredEvidence.ok);
+    assert.deepEqual(restoredEvidence.payload.changes, reversal.changes);
+    assert.equal(readPlannedReversal(restored, record, 'foreign').ok, false);
+    assert.equal(
+      readPlannedReversal({ ...restored, application_id: 'foreign' }, record, p.project.id).ok,
+      false,
+    );
+    assert.equal(
+      readPlannedReversal({ ...restored, reversed_revision: 0 }, record, p.project.id).ok,
+      false,
+    );
+    const invalidPayloads = [
+      '{',
+      JSON.stringify({ ...restoredEvidence.payload, policy: 'unknown' }),
+      JSON.stringify({ ...restoredEvidence.payload, changes: [] }),
+      JSON.stringify({
+        ...restoredEvidence.payload,
+        changes: [restoredEvidence.payload.changes[0], restoredEvidence.payload.changes[0]],
+      }),
+      JSON.stringify({
+        ...restoredEvidence.payload,
+        changes: plan.changes,
+      }),
+    ];
+    for (const payload_json of invalidPayloads) {
+      assert.equal(readPlannedReversal({ ...restored, payload_json }, record, p.project.id).ok, false);
+    }
     assert.equal(preparePlannedReversal(record, p).allowed, false);
     assert.throws(() => command('planned_reverse', { application_id: record.id, confirmed: true }));
     assert.throws(() =>
@@ -154,6 +183,10 @@ test('constrained planned apply is authoritative, revision-checked and atomic on
     store.db.close();
     store = openStore(path);
     assert.deepEqual(store.snapshot(p.project.id), p);
+    assert.deepEqual(
+      readPlannedReversal(p.plannedReversals![0]!, p.plannedApplications![0]!, p.project.id),
+      restoredEvidence,
+    );
     p = command('planned_apply', { confirmed: true });
     const latest = p.plannedApplications![0]!;
     assert.equal(preparePlannedReversal(latest, p).allowed, true);
