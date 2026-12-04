@@ -40,7 +40,7 @@ export function createWorkspaceController(publish: (state: WorkspaceState) => vo
             undo.push(record);
             redo = [];
         }
-        else if (['link','wbs_save','activity_control_save'].includes(String(op.op)) || (op.op === 'save' && ['dependencies','checklists'].includes(String(op.table)))) {
+        else if (['link','wbs_save','activity_control_save','calendar_save','calendar_default','activity_calendar'].includes(String(op.op)) || (op.op === 'save' && ['dependencies','checklists'].includes(String(op.table)))) {
             undo = [];
             redo = [];
         }
@@ -150,6 +150,9 @@ export function createWorkspaceController(publish: (state: WorkspaceState) => vo
         closeActivity: () => { if (!busy) { selected='';emit(); } },
         report: say,
         editActivity: (id) => { if (!busy && data?.activities.some(a => a.id === id) && !disposed) { selected = id; menu = 'Master Schedule'; emit(); } },
+        saveCalendar: patch => command({op:'calendar_save',patch}),
+        setDefaultCalendar: calendar_id => command({op:'calendar_default',calendar_id}),
+        setActivityCalendar: (activity_id,calendar_id) => command({op:'activity_calendar',patch:{activity_id,calendar_id}}),
         saveWbs: patch => command({op:'wbs_save',patch}),
         saveActivityControl: patch => command({op:'activity_control_save',patch}),
         saveDependency: (patch) => save('dependencies', [patch]),

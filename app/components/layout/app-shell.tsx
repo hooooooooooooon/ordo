@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createWorkspaceController } from '../../client/workspace.ts';
 import { initialWorkspaceState, type WorkspaceActions } from '../../client/workspace-contract.ts';
+import { CalendarWorkspace } from '../../features/calendars/calendar-workspace.tsx';
 import { WbsWorkspace } from '../../features/wbs/wbs-workspace.tsx';
 import { ActivitiesWorkspace } from '../../features/activities/activities-workspace.tsx';
 import { CpmWorkspace } from '../../features/cpm/cpm-workspace.tsx';
@@ -42,6 +43,9 @@ export function AppShell() {
     closeActivity: ()=>controller.current?.closeActivity(),
     report: (message,error)=>controller.current?.report(message,error),
     editActivity: id => controller.current?.editActivity(id),
+    saveCalendar: patch => controller.current?.saveCalendar(patch) ?? Promise.resolve(false),
+    setDefaultCalendar: id => controller.current?.setDefaultCalendar(id) ?? Promise.resolve(false),
+    setActivityCalendar: (activity,id) => controller.current?.setActivityCalendar(activity,id) ?? Promise.resolve(false),
     saveWbs: patch => controller.current?.saveWbs(patch) ?? Promise.resolve(false),
     saveActivityControl: patch => controller.current?.saveActivityControl(patch) ?? Promise.resolve(false),
     saveDependency: patch => controller.current?.saveDependency(patch) ?? Promise.resolve(false),
@@ -72,6 +76,7 @@ export function AppShell() {
         <main className="workspace-main">
           {!state.snapshot && !library && <section className="react-workspace"><WorkspaceHeading title="프로젝트 시작" description="데이터센터 설계관리"/><div className="body row"><Button variant="primary" disabled={state.busy} onClick={()=>setProjectDialog('new')}>새 프로젝트</Button><Button disabled={state.busy} onClick={()=>setProjectDialog('demo')}>샘플 프로젝트 생성</Button></div></section>}
           {state.snapshot && state.menu==='Master Schedule' && <ScheduleWorkspace key={state.projectId} state={state} snapshot={state.snapshot} actions={actions} onCreate={setActivityDialog} cache={scheduleCache} />}
+          {state.snapshot && state.menu==='Calendars' && <CalendarWorkspace key={state.projectId} snapshot={state.snapshot} busy={state.busy} actions={actions}/>}
           {state.snapshot && state.menu==='WBS' && <WbsWorkspace key={state.projectId} snapshot={state.snapshot} busy={state.busy} actions={actions}/>}
           {activities && state.snapshot && <ActivitiesWorkspace key={state.projectId} snapshot={state.snapshot} busy={state.busy} onCreate={()=>setActivityDialog({group:'설계 총괄'})} onEdit={actions.editActivity} />}
           {cpm && state.snapshot && <CpmWorkspace key={state.projectId} snapshot={state.snapshot} busy={state.busy} onSave={actions.saveDependency} />}

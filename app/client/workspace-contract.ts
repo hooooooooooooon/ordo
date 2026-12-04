@@ -1,4 +1,4 @@
-import type { Project, Snapshot, Dependency, LibraryDefinition, Activity, ActivityPatch, WbsPatch, ActivityControlPatch } from '../core/model.ts';
+import type { Project, Snapshot, Dependency, LibraryDefinition, Activity, ActivityPatch, WbsPatch, ActivityControlPatch, CalendarPatch } from '../core/model.ts';
 
 export type WorkspaceState = {
   snapshot: Snapshot | null;
@@ -29,6 +29,9 @@ export type WorkspaceActions = {
   closeActivity():void;
   report(message:string,error?:boolean):void;
   editActivity(id: string): void;
+  saveCalendar(patch:CalendarPatch):Promise<boolean>;
+  setDefaultCalendar(id:string|null):Promise<boolean>;
+  setActivityCalendar(activity:string,id:string|null):Promise<boolean>;
   saveWbs(patch:WbsPatch):Promise<boolean>;
   saveActivityControl(patch:ActivityControlPatch):Promise<boolean>;
   saveDependency(patch: DependencyPatch): Promise<boolean>;

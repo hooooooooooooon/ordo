@@ -35,3 +35,19 @@ export const activityControls = sqliteTable('activity_controls', {
   index('activity_wbs').on(t.project_id,t.wbs_id),
   check('activity_code',sql`length(trim(${t.activity_code})) between 1 and 80`),
 ]);
+
+export const projectCalendars = sqliteTable('project_calendars',{
+  id:id(),project_id:pid(),name:text().notNull(),week_mask:integer().notNull(),
+},t=>[unique().on(t.project_id,t.id),unique().on(t.project_id,t.name),check('calendar_name',sql`length(trim(${t.name})) between 1 and 300`),check('calendar_mask',sql`${t.week_mask} between 1 and 127`)]);
+export const calendarExceptions = sqliteTable('calendar_exceptions',{
+  project_id:pid(),calendar_id:text().notNull(),day:integer().notNull(),working:integer().notNull(),
+},t=>[primaryKey({columns:[t.project_id,t.calendar_id,t.day]}),
+  foreignKey({columns:[t.project_id,t.calendar_id],foreignColumns:[projectCalendars.project_id,projectCalendars.id]}).onDelete('cascade'),
+  check('calendar_day',sql`${t.day} between -719162 and 2932896`),check('calendar_working',sql`${t.working} in (0,1)`)]);
+export const projectCalendarDefaults = sqliteTable('project_calendar_defaults',{
+  project_id:pid().primaryKey(),calendar_id:text().notNull(),
+},t=>[foreignKey({columns:[t.project_id,t.calendar_id],foreignColumns:[projectCalendars.project_id,projectCalendars.id]})]);
+export const activityCalendars = sqliteTable('activity_calendars',{
+  project_id:pid(),activity_id:text().notNull().primaryKey(),calendar_id:text().notNull(),
+},t=>[foreignKey({columns:[t.project_id,t.activity_id],foreignColumns:[activities.project_id,activities.id]}).onDelete('cascade'),
+  foreignKey({columns:[t.project_id,t.calendar_id],foreignColumns:[projectCalendars.project_id,projectCalendars.id]})]);

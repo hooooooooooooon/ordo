@@ -99,7 +99,15 @@ export type WbsNode = { id:string; project_id:string; parent_id:string|null; cod
 export type ActivityControl = { project_id:string; activity_id:string; wbs_id:string|null; activity_code:string };
 export type WbsPatch = (Pick<WbsNode,'parent_id'|'code'|'name'|'sort_order'> & {id?:string}) | {id:string;deleted:true};
 export type ActivityControlPatch = Pick<ActivityControl,'activity_id'|'wbs_id'|'activity_code'>;
+export type ProjectCalendar = {id:string;project_id:string;name:string;week_mask:number};
+export type CalendarExceptionRecord = {project_id:string;calendar_id:string;day:number;working:number};
+export type ActivityCalendar = {project_id:string;activity_id:string;calendar_id:string};
+export type CalendarPatch = {id?:string;name:string;week_mask:number;exceptions:{day:number;working:boolean}[]} | {id:string;deleted:true};
 export type Snapshot = {
+    calendars: ProjectCalendar[];
+    calendarExceptions: CalendarExceptionRecord[];
+    defaultCalendarId: string|null;
+    activityCalendars: ActivityCalendar[];
     wbs: WbsNode[];
     activityControls: ActivityControl[];
     project: Project;

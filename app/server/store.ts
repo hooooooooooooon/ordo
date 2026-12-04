@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { groups, today, type Activity, type Snapshot, type Project, type LibraryDefinition } from '../core/model.ts';
+import { compileCalendar } from '../core/calendar.ts';
 import { summarizeWbs } from '../core/wbs.ts';
 import { validateDates } from '../core/timeline.ts';
 import { loadStandardLibrary, definitionFields } from './template.ts';
@@ -74,7 +75,7 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         });
     }
     const list = (): Project[] => repo.listProjects();
-    const snapshot = (p: string): Snapshot => { const project = repo.project(p); if (!project) throw Error('프로젝트 없음'); return { project, wbs:repo.wbs(p), activityControls:repo.activityControls(p), activities:repo.activities(p), checklists:repo.checklists(p), bod:repo.bod(p), decisions:repo.decisions(p), deliverables:repo.deliverables(p), dependencies:repo.dependencies(p), links: all('SELECT activity_id,checklist_id FROM activity_checklists WHERE project_id=?', p) as unknown as Snapshot['links'], history: all('SELECT id,entity,entity_id,before_json,after_json,created_at FROM history WHERE project_id=? ORDER BY id DESC', p) as unknown as Snapshot['history'] }; };
+    const snapshot = (p: string): Snapshot => { const project = repo.project(p); if (!project) throw Error('프로젝트 없음'); return { project, calendars:repo.calendars(p), calendarExceptions:repo.calendarExceptions(p), defaultCalendarId:repo.defaultCalendar(p)?.calendar_id??null, activityCalendars:repo.activityCalendars(p), wbs:repo.wbs(p), activityControls:repo.activityControls(p), activities:repo.activities(p), checklists:repo.checklists(p), bod:repo.bod(p), decisions:repo.decisions(p), deliverables:repo.deliverables(p), dependencies:repo.dependencies(p), links: all('SELECT activity_id,checklist_id FROM activity_checklists WHERE project_id=?', p) as unknown as Snapshot['links'], history: all('SELECT id,entity,entity_id,before_json,after_json,created_at FROM history WHERE project_id=? ORDER BY id DESC', p) as unknown as Snapshot['history'] }; };
     function create(name: string, demo = false) { return tx(() => { const p = randomUUID(); repo.insertProject({ id: p, name: nonempty(name), revision: 0, created_at: new Date().toISOString() }); for (const t of libraryList().filter(t => t.source_kind === 'standard'))
         insert('checklists', checklistFromDefinition(p,t)); for (const [title, unit] of [['수전 용량', 'MW'], ['IT Load', 'MW'], ['PUE 목표', ''], ['랙 밀도', 'kW/rack'], ['이중화 기준', ''], ['냉각 방식', '']])
         insert('bod', { id: randomUUID(), project_id: p, title: title!, unit: unit! }); if (demo) {
@@ -185,10 +186,58 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
             history(p,'activity_controls',id,old,get('SELECT * FROM activity_controls WHERE project_id=? AND activity_id=?',p,id));
         });
     }
-    function duplicate(p: string, name: string) { return tx(() => { const s = snapshot(p), id = randomUUID(), map = new Map<string, string>(); repo.insertProject({ id, name: nonempty(name), revision: 0, created_at: new Date().toISOString() }); for (const {node} of summarizeWbs(s.wbs,s.activityControls,s.activities)) {
-        const rid=randomUUID();map.set(node.id,rid);
-        insert('wbs_nodes',{...node,id:rid,project_id:id,parent_id:node.parent_id===null?null:map.get(node.parent_id)!});
-    } for (const t of tables) {
+    function saveCalendar(p:string,rev:number,raw:unknown) {
+        const input=object(raw);
+        return mutate(p,rev,()=>{
+            const id=input.id===undefined?randomUUID():nonempty(input.id);
+            const old=get('SELECT * FROM project_calendars WHERE project_id=? AND id=?',p,id);
+            const oldExceptions=all('SELECT * FROM calendar_exceptions WHERE project_id=? AND calendar_id=? ORDER BY day',p,id);
+            if(input.id!==undefined&&!old)throw Error('Calendar 없음');
+            if(input.deleted===true){
+                if(!old)throw Error('Calendar 없음');
+                db.prepare('DELETE FROM project_calendars WHERE project_id=? AND id=?').run(p,id);
+                history(p,'project_calendars',id,{calendar:old,exceptions:oldExceptions},null);
+                return;
+            }
+            const name=nonempty(input.name), mask=input.week_mask;
+            if(typeof mask!=='number'||!Array.isArray(input.exceptions)||input.exceptions.length>10000)throw Error('Calendar 형식 오류');
+            const exceptions=input.exceptions.map(raw=>{const e=object(raw);if(typeof e.day!=='number'||typeof e.working!=='boolean')throw Error('예외일 형식 오류');return {day:e.day,working:e.working};});
+            compileCalendar({weekMask:mask,exceptions});
+            if(old)db.prepare('UPDATE project_calendars SET name=?,week_mask=? WHERE project_id=? AND id=?').run(name,mask,p,id);
+            else insert('project_calendars',{id,project_id:p,name,week_mask:mask});
+            db.prepare('DELETE FROM calendar_exceptions WHERE project_id=? AND calendar_id=?').run(p,id);
+            for(const e of exceptions)insert('calendar_exceptions',{project_id:p,calendar_id:id,day:e.day,working:Number(e.working)});
+            history(p,'project_calendars',id,old?{calendar:old,exceptions:oldExceptions}:null,{calendar:get('SELECT * FROM project_calendars WHERE project_id=? AND id=?',p,id),exceptions});
+        });
+    }
+    function setCalendarDefault(p:string,rev:number,raw:unknown) {
+        return mutate(p,rev,()=>{
+            const id=raw===null?null:nonempty(raw);
+            const old=repo.defaultCalendar(p)?.calendar_id??null;
+            if(id===null)db.prepare('DELETE FROM project_calendar_defaults WHERE project_id=?').run(p);
+            else db.prepare('INSERT INTO project_calendar_defaults(project_id,calendar_id) VALUES(?,?) ON CONFLICT(project_id) DO UPDATE SET calendar_id=excluded.calendar_id').run(p,id);
+            history(p,'project_calendar_defaults',p,old,id);
+        });
+    }
+    function setActivityCalendar(p:string,rev:number,raw:unknown) {
+        const input=object(raw);
+        return mutate(p,rev,()=>{
+            const a=nonempty(input.activity_id),id=input.calendar_id===null?null:nonempty(input.calendar_id);
+            if(!get('SELECT 1 FROM activities WHERE project_id=? AND id=?',p,a))throw Error('Activity 없음');
+            const old=get('SELECT calendar_id FROM activity_calendars WHERE project_id=? AND activity_id=?',p,a)?.calendar_id??null;
+            if(id===null)db.prepare('DELETE FROM activity_calendars WHERE project_id=? AND activity_id=?').run(p,a);
+            else db.prepare('INSERT INTO activity_calendars(project_id,activity_id,calendar_id) VALUES(?,?,?) ON CONFLICT(activity_id) DO UPDATE SET calendar_id=excluded.calendar_id').run(p,a,id);
+            history(p,'activity_calendars',a,old,id);
+        });
+    }
+    function duplicate(p: string, name: string) { return tx(() => { const s = snapshot(p), id = randomUUID(), map = new Map<string, string>(); repo.insertProject({ id, name: nonempty(name), revision: 0, created_at: new Date().toISOString() }); const wbsMap=new Map<string,string>(),calendarMap=new Map<string,string>(); for (const {node} of summarizeWbs(s.wbs,s.activityControls,s.activities)) {
+        const rid=randomUUID();wbsMap.set(node.id,rid);
+        insert('wbs_nodes',{...node,id:rid,project_id:id,parent_id:node.parent_id===null?null:wbsMap.get(node.parent_id)!});
+    } for(const calendar of s.calendars){
+        const rid=randomUUID();calendarMap.set(calendar.id,rid);insert('project_calendars',{...calendar,id:rid,project_id:id});
+    } for(const e of s.calendarExceptions)insert('calendar_exceptions',{...e,project_id:id,calendar_id:calendarMap.get(e.calendar_id)!});
+    if(s.defaultCalendarId!==null)insert('project_calendar_defaults',{project_id:id,calendar_id:calendarMap.get(s.defaultCalendarId)!});
+    for (const t of tables) {
         for (const r of s[t]) {
             const rid = randomUUID();
             map.set(r.id, rid);
@@ -200,8 +249,9 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
             insert(t, row);
         }
     } for (const c of s.activityControls) {
-        db.prepare('UPDATE activity_controls SET wbs_id=?,activity_code=? WHERE project_id=? AND activity_id=?').run(c.wbs_id===null?null:map.get(c.wbs_id)!,c.activity_code,id,map.get(c.activity_id)!);
-    } for (const l of s.links)
+        db.prepare('UPDATE activity_controls SET wbs_id=?,activity_code=? WHERE project_id=? AND activity_id=?').run(c.wbs_id===null?null:wbsMap.get(c.wbs_id)!,c.activity_code,id,map.get(c.activity_id)!);
+    } for(const a of s.activityCalendars)insert('activity_calendars',{project_id:id,activity_id:map.get(a.activity_id)!,calendar_id:calendarMap.get(a.calendar_id)!});
+    for (const l of s.links)
         insert('activity_checklists', { project_id: id, activity_id: map.get(l.activity_id)!, checklist_id: map.get(l.checklist_id)! }); return snapshot(id); }); }
     function importDefinition(p: string, rev: number, o: Record<string, unknown>) {
         return mutate(p, rev, () => {
@@ -236,6 +286,9 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         case 'rename': return mutate(p, rev, () => { repo.renameProject(p, nonempty(o.name)); });
         case 'delete': return tx(() => { if (repo.deleteProject(p, rev).changes !== 1)
             throw new Conflict('프로젝트 변경 충돌'); return { deleted: true }; });
+        case 'calendar_save': return saveCalendar(p,rev,o.patch);
+        case 'calendar_default': return setCalendarDefault(p,rev,o.calendar_id);
+        case 'activity_calendar': return setActivityCalendar(p,rev,o.patch);
         case 'wbs_save': return saveWbs(p,rev,o.patch);
         case 'activity_control_save': return saveActivityControl(p,rev,o.patch);
         case 'save': return saveEntity(p, rev, o.table as Table, o.patches as unknown[]);

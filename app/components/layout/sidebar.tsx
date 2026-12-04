@@ -3,7 +3,7 @@ import { Button } from '../ui/button.tsx';
 const groups = [
   { title: '프로젝트', items: ['프로젝트 개요'] },
   { title: '설계관리', items: ['BoD', '공종별 체크리스트'] },
-  { title: '공정관리', items: ['WBS', 'Activities', 'Master Schedule', 'CPM'] },
+  { title: '공정관리', items: ['WBS', 'Activities', 'Calendars', 'Master Schedule', 'CPM'] },
   { title: '인허가', items: ['인허가'] },
   { title: '성과품 및 변경관리', items: ['의사결정 및 변경이력', '성과품'] },
   { title: '출력', items: ['출력'] },
