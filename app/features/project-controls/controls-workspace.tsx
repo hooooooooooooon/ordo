@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { fromDay, toDay, type Snapshot } from '../../core/model.ts';
 import { baselinePayload, baselineVariance } from '../../core/project-controls.ts';
+import { baselineWorkingComparisons } from '../../core/baseline-working-variance.ts';
 import type { WorkspaceActions } from '../../client/workspace-contract.ts';
 import { WorkspaceHeading } from '../../components/layout/workspace-heading.tsx';
 import { Button } from '../../components/ui/button.tsx';
@@ -92,7 +93,9 @@ function TargetFinishEditor({ snapshot, busy, actions }: Props) {
 export function ControlsWorkspace({ snapshot, busy, actions }: Props) {
   const [create, setCreate] = useState(false);
   const active = snapshot.baselines.find((b) => b.id === snapshot.activeBaselineId);
-  const prior = active ? baselinePayload(active).activities : [];
+  const frozen = active ? baselinePayload(active) : null;
+  const prior = frozen?.activities ?? [];
+  const working = frozen ? baselineWorkingComparisons(frozen) : null;
   const priorById = new Map(prior.map((a) => [a.id, a]));
   const currentById = new Map(snapshot.activities.map((a) => [a.id, a]));
   const progressById = new Map(snapshot.activityProgress.map((p) => [p.activity_id, p]));
@@ -154,14 +157,22 @@ export function ControlsWorkspace({ snapshot, busy, actions }: Props) {
       </div>
       <DataTable
         label="진행 및 편차"
-        columns={['Activity', '실제 진행', '착수 편차 (일)', '완료 편차 (일)', '편집'].map(
-          (label) => ({ key: label, label }),
-        )}
+        columns={[
+          'Activity',
+          '실제 진행',
+          '착수 편차 (달력일)',
+          '완료 편차 (달력일)',
+          'Baseline 기간 (근무일)',
+          '계획 기간 (동일 Calendar)',
+          '기간 편차 (근무일)',
+          '편집',
+        ].map((label) => ({ key: label, label }))}
         empty={!snapshot.activities.length && !prior.length}
       >
         {snapshot.activities.map((a) => {
           const variance = baselineVariance(a, priorById.get(a.id));
           const progress = progressById.get(a.id);
+          const workingVariance = working?.planned(a);
           return (
             <tr key={a.id}>
               <td>{a.name}</td>
@@ -172,6 +183,9 @@ export function ControlsWorkspace({ snapshot, busy, actions }: Props) {
               </td>
               <td>{variance?.start ?? (active ? '신규' : '—')}</td>
               <td>{variance?.finish ?? (active ? '신규' : '—')}</td>
+              <td>{workingVariance?.baselineDuration ?? '—'}</td>
+              <td>{workingVariance?.plannedDuration ?? '—'}</td>
+              <td>{workingVariance?.durationVariance ?? '—'}</td>
               <td>
                 <Button disabled={busy} onClick={() => actions.editActivity(a.id)}>
                   상세
@@ -188,6 +202,9 @@ export function ControlsWorkspace({ snapshot, busy, actions }: Props) {
                 {a.name} · {fromDay(a.start_day)} ~ {fromDay(a.end_day)}
               </td>
               <td>현재 계획에서 삭제됨</td>
+              <td>—</td>
+              <td>—</td>
+              <td>{working?.planned(a)?.baselineDuration ?? '—'}</td>
               <td>—</td>
               <td>—</td>
               <td>Baseline 기록</td>
