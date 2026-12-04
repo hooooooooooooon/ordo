@@ -1,8 +1,8 @@
 name: ORDO verification
 
 on:
-  pull_request:
-    branches: [main]
+  push:
+    branches: [main, work/d01-import]
   workflow_dispatch:
 
 permissions:
@@ -17,8 +17,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout exact SHA-256 branch head
+        shell: bash
+        run: |
+          git init --object-format=sha256
+          git remote add origin https://github.com/${GITHUB_REPOSITORY}.git
+          git fetch --depth=1 --no-tags origin "${GITHUB_REF}"
+          test "$(git rev-parse FETCH_HEAD)" = "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
           cache: npm
@@ -31,8 +38,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout exact SHA-256 branch head
+        shell: bash
+        run: |
+          git init --object-format=sha256
+          git remote add origin https://github.com/${GITHUB_REPOSITORY}.git
+          git fetch --depth=1 --no-tags origin "${GITHUB_REF}"
+          test "$(git rev-parse FETCH_HEAD)" = "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
           cache: npm
@@ -43,8 +57,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout exact SHA-256 branch head
+        shell: bash
+        run: |
+          git init --object-format=sha256
+          git remote add origin https://github.com/${GITHUB_REPOSITORY}.git
+          git fetch --depth=1 --no-tags origin "${GITHUB_REF}"
+          test "$(git rev-parse FETCH_HEAD)" = "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
       - run: npm audit --audit-level=moderate
@@ -53,8 +74,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout exact SHA-256 branch head
+        shell: bash
+        run: |
+          git init --object-format=sha256
+          git remote add origin https://github.com/${GITHUB_REPOSITORY}.git
+          git fetch --depth=1 --no-tags origin "${GITHUB_REF}"
+          test "$(git rev-parse FETCH_HEAD)" = "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+      - uses: actions/setup-node@v6
         with:
           node-version: '24'
       - name: Generate candidate lockfile when Tailwind is absent
