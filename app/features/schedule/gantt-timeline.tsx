@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { today, type ActivityPatch, type Snapshot } from '../../core/model.ts';
 import { analyzeProjectCpm } from '../../core/project-cpm.ts';
+import type { StatusedResult } from '../../core/statused-cpm.ts';
 import { scheduleComparison } from './schedule-comparison.ts';
 import { buildScheduleLayout } from './schedule-layout.ts';
 import { renderGanttSvg } from './gantt-svg.ts';
@@ -10,6 +11,7 @@ import type { ActivitySeed } from './activity-create-dialog.tsx';
 
 type Props = {
   snapshot: Snapshot;
+  forecast?: StatusedResult;
   view: ScheduleView;
   selected: string;
   collapsed: ReadonlySet<string>;
@@ -28,13 +30,13 @@ export function GanttTimeline(props: Props) {
   useLayoutEffect(() => {
     latest.current = props;
   });
-  const { snapshot, view, selected, collapsed, resetKey } = props;
+  const { snapshot, forecast, view, selected, collapsed, resetKey } = props;
   useLayoutEffect(() => {
     const pane = host.current;
     if (!pane) return;
     const { activities, dependencies, wbs, activityControls } = snapshot;
     const currentDay = today();
-    const comparison = scheduleComparison(snapshot);
+    const comparison = scheduleComparison(snapshot, forecast);
     const layout = buildScheduleLayout(activities, {
       ...view,
       collapsed,
@@ -94,6 +96,6 @@ export function GanttTimeline(props: Props) {
       cleanup();
       pane.replaceChildren();
     };
-  }, [snapshot, view, selected, collapsed, resetKey, props.scroll]);
+  }, [snapshot, forecast, view, selected, collapsed, resetKey, props.scroll]);
   return <div className="gantt" ref={host} />;
 }

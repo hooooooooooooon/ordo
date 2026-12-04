@@ -55,6 +55,7 @@
   --chart-baseline: #68737e;
   --chart-actual: #24734b;
   --chart-data-date: #6644a5;
+  --chart-forecast: #9b580a;
 }
 
 /* The shared first-paint bootstrap resolves system and explicit themes. */
@@ -110,6 +111,7 @@
     --chart-baseline: #b5bfca;
     --chart-actual: #7bd6a4;
     --chart-data-date: #c5a2ff;
+    --chart-forecast: #ffc274;
   }
 }
 

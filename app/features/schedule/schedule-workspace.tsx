@@ -1,5 +1,6 @@
-import { useState, useRef, useEffect, type RefObject } from 'react';
+import { useState, useRef, useEffect, useMemo, type RefObject } from 'react';
 import { fromDay, today, type Snapshot } from '../../core/model.ts';
+import { analyzeStatusedCpm } from '../../core/statused-cpm.ts';
 import { monday } from '../../core/timeline.ts';
 import type { WorkspaceState, WorkspaceActions } from '../../client/workspace-contract.ts';
 import { WorkspaceHeading } from '../../components/layout/workspace-heading.tsx';
@@ -57,6 +58,10 @@ export function ScheduleWorkspace({
     },
     [cache, snapshot.project.id, view, collapsed, detailWidth],
   );
+  const forecast = useMemo(
+    () => (view.showForecast ? analyzeStatusedCpm(snapshot) : undefined),
+    [view.showForecast, snapshot],
+  );
   const selected = snapshot.activities.find((a) => a.id === state.selectedActivityId);
   function reset(originOverride?: number) {
     scroll.current = { x: 0, y: scroll.current.y };
@@ -101,11 +106,23 @@ export function ScheduleWorkspace({
         <span>Baseline</span>
         <span className="inline-block h-1 w-5 bg-[var(--chart-actual)]" />
         <span>Actual (진행 중: Data Date까지의 보고 구간)</span>
+        {forecast?.calculationPossible && (
+          <>
+            <span className="inline-block h-1 w-5 bg-[var(--chart-forecast)]" />
+            <span>잔여 Forecast</span>
+          </>
+        )}
         <span>Data Date: {snapshot.dataDate === null ? '미설정' : fromDay(snapshot.dataDate)}</span>
       </div>
+      {forecast && !forecast.calculationPossible && (
+        <p className="ui-validation" role="alert">
+          Forecast 계산 불가: {forecast.reason}
+        </p>
+      )}
       <div className="schedule">
         <GanttTimeline
           snapshot={snapshot}
+          forecast={forecast}
           view={view}
           selected={state.selectedActivityId}
           collapsed={collapsed}

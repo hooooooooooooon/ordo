@@ -63,7 +63,8 @@ export function buildScheduleLayout(
     latest = Math.max(latest, a.end_day);
     const baseline = options.comparison?.baseline.get(a.id);
     const actual = options.comparison?.actual.get(a.id);
-    for (const span of [baseline, actual]) {
+    const forecast = options.comparison?.forecast?.get(a.id);
+    for (const span of [baseline, actual, forecast]) {
       if (!span) continue;
       earliest = Math.min(earliest, span.start);
       latest = Math.max(latest, span.end);

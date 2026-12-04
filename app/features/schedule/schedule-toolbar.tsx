@@ -16,6 +16,7 @@ export type ScheduleView = {
   showLabel: boolean;
   showDependencies: boolean;
   showCritical: boolean;
+  showForecast?: boolean;
   originOverride?: number;
   labelWidth?: number;
   groupBy?: 'discipline' | 'wbs';
@@ -138,6 +139,12 @@ export function ScheduleToolbar({
         checked={view.showDependencies}
         disabled={busy}
         onChange={(e) => onChange({ showDependencies: e.target.checked })}
+      />
+      <Checkbox
+        label="잔여 Forecast"
+        checked={view.showForecast ?? false}
+        disabled={busy}
+        onChange={(e) => onChange({ showForecast: e.target.checked })}
       />
       <Checkbox
         label="CPM 주공정"

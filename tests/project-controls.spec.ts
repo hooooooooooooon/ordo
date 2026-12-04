@@ -62,6 +62,22 @@ test('progress and baseline UI persist independently of the plan and render comp
   await expect(actual).toBeAttached();
   await expect(baseline).toBeAttached();
   await expect(page.locator('[data-comparison="data-date"]')).toBeAttached();
+  await page.getByRole('checkbox', { name: '잔여 Forecast' }).check();
+  await expect(
+    page.locator('[data-comparison="forecast"][data-activity="' + activity.id + '"]'),
+  ).toBeAttached();
+  await nav.getByRole('button', { name: 'Statused CPM', exact: true }).click();
+  const calculated = page.getByRole('table', { name: 'Statused CPM 계산 결과' });
+  const calculatedRow = calculated.getByRole('row', { name: new RegExp(activity.name) });
+  await expect(calculatedRow).toContainText(fromDay(activity.start_day));
+  await expect(calculatedRow).toContainText(fromDay(activity.start_day + 2 + 19));
+  expect((await read()).project.revision).toBe(saved.project.revision);
+  await nav.getByRole('button', { name: 'Project Controls', exact: true }).click();
+  await page
+    .getByRole('table', { name: '진행 및 편차' })
+    .getByRole('row', { name: new RegExp(activity.name) })
+    .getByRole('button', { name: '상세' })
+    .click();
   await editor.getByRole('button', { name: '실제 진행 기록 초기화' }).click();
   await dialog.getByRole('button', { name: '초기화', exact: true }).click();
   await expect.poll(async () => (await read()).activityProgress.length).toBe(0);

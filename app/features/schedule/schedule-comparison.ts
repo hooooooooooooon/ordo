@@ -1,4 +1,5 @@
 import type { Snapshot } from '../../core/model.ts';
+import type { StatusedResult } from '../../core/statused-cpm.ts';
 import { baselinePayload } from '../../core/project-controls.ts';
 
 export type ComparisonSpan = { start: number; end: number; ongoing?: boolean };
@@ -6,11 +7,15 @@ export type ScheduleComparison = {
   baseline: ReadonlyMap<string, ComparisonSpan>;
   actual: ReadonlyMap<string, ComparisonSpan>;
   dataDate: number | null;
+  forecast?: ReadonlyMap<string, ComparisonSpan>;
 };
 
 type Inputs = Pick<Snapshot, 'baselines' | 'activeBaselineId' | 'activityProgress' | 'dataDate'>;
 
-export function scheduleComparison(snapshot: Inputs): ScheduleComparison {
+export function scheduleComparison(
+  snapshot: Inputs,
+  result?: StatusedResult,
+): ScheduleComparison {
   const active = snapshot.baselines.find((b) => b.id === snapshot.activeBaselineId);
   const baseline = new Map<string, ComparisonSpan>();
   if (active)
@@ -27,5 +32,10 @@ export function scheduleComparison(snapshot: Inputs): ScheduleComparison {
       ongoing: p.actual_finish === null,
     });
   }
-  return { baseline, actual, dataDate: snapshot.dataDate };
+  const forecast = new Map<string, ComparisonSpan>();
+  if (result?.calculationPossible)
+    for (const row of result.rows)
+      if (row.remainingStart !== null && row.remainingFinish !== null)
+        forecast.set(row.id, { start: row.remainingStart, end: row.remainingFinish });
+  return { baseline, actual, forecast, dataDate: snapshot.dataDate };
 }

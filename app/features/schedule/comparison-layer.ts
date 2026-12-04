@@ -5,7 +5,12 @@ import { rect, svg } from './svg-primitives.ts';
 export function renderComparisonLayer(layout: ScheduleLayout, comparison: ScheduleComparison) {
   const { x, rows, header, height, origin, end } = layout;
   const layer = svg('g', { 'pointer-events': 'none', 'aria-hidden': 'true' });
-  function span(id: string, y: number, item: ComparisonSpan, kind: 'baseline' | 'actual') {
+  function span(
+    id: string,
+    y: number,
+    item: ComparisonSpan,
+    kind: 'baseline' | 'actual' | 'forecast',
+  ) {
     if (item.end < origin || item.start > end) return;
     const start = x(Math.max(origin, item.start));
     const finish = x(Math.min(end, item.end));
@@ -21,8 +26,10 @@ export function renderComparisonLayer(layout: ScheduleLayout, comparison: Schedu
     const id = row.a.id;
     const baseline = comparison.baseline.get(id);
     const actual = comparison.actual.get(id);
+    const forecast = comparison.forecast?.get(id);
     if (baseline) span(id, row.y + 25, baseline, 'baseline');
     if (actual) span(id, row.y + 1, actual, 'actual');
+    if (forecast) span(id, row.y + 1, forecast, 'forecast');
   }
   if (comparison.dataDate !== null && comparison.dataDate >= origin && comparison.dataDate <= end) {
     const dateX = x(comparison.dataDate);
