@@ -12,6 +12,7 @@ import {
 } from '../core/model.ts';
 import { checkDay, compileCalendar } from '../core/calendar.ts';
 import { captureBaseline, validateProgress, type ProgressPatch } from '../core/project-controls.ts';
+import { validateConstraints, type ConstraintRecord } from '../core/constraints.ts';
 import { summarizeWbs } from '../core/wbs.ts';
 import { validateDates } from '../core/timeline.ts';
 import { loadStandardLibrary, definitionFields } from './template.ts';
@@ -185,6 +186,7 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       project,
       dataDate: repo.dataDate(p)?.data_date ?? null,
       activityProgress: repo.activityProgress(p),
+      activityConstraints: repo.activityConstraints(p) as ConstraintRecord[],
       baselines: repo.baselines(p),
       activeBaselineId: repo.activeBaseline(p)?.baseline_id ?? null,
       calendars: repo.calendars(p),
@@ -289,6 +291,10 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
           if (table === 'activities') {
             if (get('SELECT 1 FROM activity_progress WHERE project_id=? AND activity_id=?', p, id))
               throw Error('실제 진행 기록을 먼저 명시적으로 삭제하세요.');
+            if (
+              get('SELECT 1 FROM activity_constraints WHERE project_id=? AND activity_id=?', p, id)
+            )
+              throw Error('제약조건을 먼저 명시적으로 삭제하세요.');
             repo.deleteActivity(p, id);
           } else if (table === 'dependencies') repo.deleteDependency(p, id);
           else db.prepare(`DELETE FROM ${table} WHERE id=? AND project_id=?`).run(id, p);
@@ -607,6 +613,21 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       history(p, 'activity_progress', id, before, patch);
     });
   }
+  function saveConstraints(p: string, rev: number, raw: unknown) {
+    const input = object(raw);
+    const id = nonempty(input.activity_id);
+    if (!Array.isArray(input.constraints)) throw Error('Constraint array required');
+    const constraints = validateConstraints(input.constraints);
+    return mutate(p, rev, () => {
+      if (!get('SELECT 1 FROM activities WHERE project_id=? AND id=?', p, id))
+        throw Error('Activity 없음');
+      const before = repo.activityConstraints(p).filter((item) => item.activity_id === id);
+      db.prepare('DELETE FROM activity_constraints WHERE project_id=? AND activity_id=?').run(p, id);
+      for (const item of constraints)
+        insert('activity_constraints', { ...item, project_id: p, activity_id: id });
+      history(p, 'activity_constraints', id, before, constraints);
+    });
+  }
   function createBaseline(p: string, rev: number, raw: unknown) {
     const name = nonempty(raw);
     return mutate(p, rev, () => {
@@ -703,6 +724,12 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
           activity_id: map.get(a.activity_id)!,
           calendar_id: calendarMap.get(a.calendar_id)!,
         });
+      for (const c of s.activityConstraints ?? [])
+        insert('activity_constraints', {
+          ...c,
+          project_id: id,
+          activity_id: map.get(c.activity_id)!,
+        });
       for (const l of s.links)
         insert('activity_checklists', {
           project_id: id,
@@ -798,6 +825,8 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         return saveProgress(p, rev, o.patch);
       case 'baseline_create':
         return createBaseline(p, rev, o.name);
+      case 'constraints_save':
+        return saveConstraints(p, rev, o.patch);
       case 'baseline_select':
         return selectBaseline(p, rev, o.baseline_id);
       case 'calendar_save':
