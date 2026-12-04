@@ -393,3 +393,22 @@ export const activityConstraints = sqliteTable(
       .where(sql`${t.kind} IN ('ASAP','ALAP')`),
   ],
 );
+
+export const forecastRevisions = sqliteTable(
+  'forecast_revisions',
+  {
+    id: id(),
+    project_id: pid(),
+    name: text().notNull(),
+    source_revision: integer().notNull(),
+    created_at: text().notNull(),
+    payload_json: text().notNull(),
+  },
+  (t) => [
+    unique().on(t.project_id, t.id),
+    check('forecast_name', sql`length(trim(${t.name})) between 1 and 300`),
+    check('forecast_revision', sql`${t.source_revision} >= 0`),
+    check('forecast_payload', sql`json_valid(${t.payload_json})`),
+    index('forecast_revisions_project').on(t.project_id, t.created_at, t.id),
+  ],
+);
