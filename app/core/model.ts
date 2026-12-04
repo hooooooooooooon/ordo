@@ -95,7 +95,13 @@ export type History = {
     after_json: string | null;
     created_at: string;
 };
+export type WbsNode = { id:string; project_id:string; parent_id:string|null; code:string; name:string; sort_order:number };
+export type ActivityControl = { project_id:string; activity_id:string; wbs_id:string|null; activity_code:string };
+export type WbsPatch = (Pick<WbsNode,'parent_id'|'code'|'name'|'sort_order'> & {id?:string}) | {id:string;deleted:true};
+export type ActivityControlPatch = Pick<ActivityControl,'activity_id'|'wbs_id'|'activity_code'>;
 export type Snapshot = {
+    wbs: WbsNode[];
+    activityControls: ActivityControl[];
     project: Project;
     activities: Activity[];
     checklists: Checklist[];

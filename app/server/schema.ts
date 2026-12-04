@@ -15,3 +15,23 @@ export const deliverables = sqliteTable('deliverables', { id: id(), project_id: 
 export const dependencies = sqliteTable('dependencies', { id: id(), project_id: pid(), predecessor_id: text().notNull(), successor_id: text().notNull(), kind: text({enum:['FS','SS','FF','SF']}).notNull(), lag_days: integer().notNull().default(0) }, t => [foreignKey({ columns: [t.project_id, t.predecessor_id], foreignColumns: [activities.project_id, activities.id] }).onDelete('cascade'), foreignKey({ columns: [t.project_id, t.successor_id], foreignColumns: [activities.project_id, activities.id] }).onDelete('cascade'), unique().on(t.predecessor_id, t.successor_id, t.kind), check('dependency_kind', sql `${t.kind} in ('FS','SS','FF','SF') AND ${t.predecessor_id}<>${t.successor_id}`)]);
 export const activityChecklists = sqliteTable('activity_checklists', { project_id: pid(), activity_id: text().notNull(), checklist_id: text().notNull() }, t => [primaryKey({ columns: [t.activity_id, t.checklist_id] }), foreignKey({ columns: [t.project_id, t.activity_id], foreignColumns: [activities.project_id, activities.id] }).onDelete('cascade'), foreignKey({ columns: [t.project_id, t.checklist_id], foreignColumns: [checklists.project_id, checklists.id] }).onDelete('cascade')]);
 export const history = sqliteTable('history', { id: integer().primaryKey({ autoIncrement: true }), project_id: pid(), entity: text().notNull(), entity_id: text().notNull(), before_json: text(), after_json: text(), created_at: text().notNull() });
+
+export const wbsNodes = sqliteTable('wbs_nodes', {
+  id: id(), project_id: pid(), parent_id: text(), code: text().notNull(), name: text().notNull(), sort_order: integer().notNull().default(0),
+}, t => [
+  unique().on(t.project_id,t.id), unique().on(t.project_id,t.code),
+  foreignKey({columns:[t.project_id,t.parent_id],foreignColumns:[t.project_id,t.id]}),
+  index('wbs_parent').on(t.project_id,t.parent_id,t.sort_order),
+  check('wbs_code',sql`length(trim(${t.code})) between 1 and 64`),
+  check('wbs_name',sql`length(trim(${t.name})) between 1 and 300`),
+  check('wbs_parent_self',sql`${t.parent_id} is null or ${t.parent_id} <> ${t.id}`),
+]);
+export const activityControls = sqliteTable('activity_controls', {
+  project_id: pid(), activity_id: text().notNull().primaryKey(), wbs_id: text(), activity_code: text().notNull(),
+}, t => [
+  unique().on(t.project_id,t.activity_code),
+  foreignKey({columns:[t.project_id,t.activity_id],foreignColumns:[activities.project_id,activities.id]}).onDelete('cascade'),
+  foreignKey({columns:[t.project_id,t.wbs_id],foreignColumns:[wbsNodes.project_id,wbsNodes.id]}),
+  index('activity_wbs').on(t.project_id,t.wbs_id),
+  check('activity_code',sql`length(trim(${t.activity_code})) between 1 and 80`),
+]);

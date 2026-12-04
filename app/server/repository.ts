@@ -38,6 +38,8 @@ export function createRepository(db: DatabaseSync) {
         incrementRevision: (id:string) => run(orm.update(schema.projects).set({revision:sql`${schema.projects.revision} + 1`}).where(eq(schema.projects.id,id))),
         deleteProject: (id:string,revision:number) => run(orm.delete(schema.projects).where(and(eq(schema.projects.id,id),eq(schema.projects.revision,revision)))),
         activities: (id:string) => all<Activity>(orm.select().from(schema.activities).where(eq(schema.activities.project_id,id)).orderBy(asc(schema.activities.sort_order),asc(schema.activities.id))),
+        wbs: (id:string) => all<typeof schema.wbsNodes.$inferSelect>(orm.select().from(schema.wbsNodes).where(eq(schema.wbsNodes.project_id,id))),
+        activityControls: (id:string) => all<typeof schema.activityControls.$inferSelect>(orm.select().from(schema.activityControls).where(eq(schema.activityControls.project_id,id))),
         dependencies: (id:string) => all<Dependency>(orm.select().from(schema.dependencies).where(eq(schema.dependencies.project_id,id))),
         checklists: (id:string) => all<typeof schema.checklists.$inferSelect>(orm.select().from(schema.checklists).where(eq(schema.checklists.project_id,id))),
         bod: (id:string) => all<typeof schema.bod.$inferSelect>(orm.select().from(schema.bod).where(eq(schema.bod.project_id,id))),

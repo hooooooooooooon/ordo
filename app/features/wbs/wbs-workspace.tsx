@@ -1,0 +1,53 @@
+import { useState } from 'react';
+import { fromDay, type Activity, type ActivityControl, type Snapshot, type WbsNode } from '../../core/model.ts';
+import { summarizeWbs } from '../../core/wbs.ts';
+import type { WorkspaceActions } from '../../client/workspace-contract.ts';
+import { Button } from '../../components/ui/button.tsx';
+import { Input } from '../../components/ui/input.tsx';
+import { Select } from '../../components/ui/select.tsx';
+import { WorkspaceHeading } from '../../components/layout/workspace-heading.tsx';
+import { DataTable } from '../../components/shared/data-table.tsx';
+import { ConfirmDialog } from '../../components/shared/confirm-dialog.tsx';
+
+type Props = { snapshot:Snapshot; busy:boolean; actions:WorkspaceActions };
+type Draft = Pick<WbsNode,'parent_id'|'code'|'name'|'sort_order'> & {id?:string};
+const blank:Draft={parent_id:null,code:'',name:'',sort_order:0};
+const columns=[{key:'code',label:'WBS Code'},{key:'name',label:'계층'},{key:'count',label:'Activities',numeric:true},{key:'start',label:'착수'},{key:'end',label:'종료 경계일'},{key:'actions',label:'편집'}];
+const activityColumns=[{key:'name',label:'Activity'},{key:'code',label:'Activity Code'},{key:'wbs',label:'WBS'},{key:'action',label:'저장'}];
+function Assignment({activity,control,options,busy,actions}:{activity:Activity;control:ActivityControl;options:{value:string;label:string}[];busy:boolean;actions:WorkspaceActions}){
+  const [code,setCode]=useState(control.activity_code),[wbs,setWbs]=useState(control.wbs_id??'');
+  return <tr><td>{activity.name}<div className="muted">{activity.group_name}</div></td>
+    <td><Input aria-label={activity.name+' Activity Code'} value={code} disabled={busy} onChange={e=>setCode(e.target.value)}/></td>
+    <td><Select aria-label={activity.name+' WBS'} value={wbs} disabled={busy} options={options} onChange={e=>setWbs(e.target.value)}/></td>
+    <td><Button disabled={busy||!code.trim()||(code===control.activity_code&&wbs===(control.wbs_id??''))} onClick={()=>void actions.saveActivityControl({activity_id:activity.id,activity_code:code,wbs_id:wbs||null})}>저장</Button></td>
+  </tr>;
+}
+export function WbsWorkspace({snapshot,busy,actions}:Props){
+  const rows=summarizeWbs(snapshot.wbs,snapshot.activityControls,snapshot.activities);
+  const controls=new Map(snapshot.activityControls.map(c=>[c.activity_id,c]));
+  const [draft,setDraft]=useState<Draft|null>(null);
+  const [remove,setRemove]=useState<WbsNode|null>(null);
+  const options=[{value:'',label:'미지정'},...rows.map(({node,depth})=>({value:node.id,label:'　'.repeat(depth)+node.code+' · '+node.name}))];
+  return <section className="react-workspace">
+    <WorkspaceHeading title="WBS" description="프로젝트 작업분류 · 공종과 독립"><Button variant="primary" disabled={busy} onClick={()=>setDraft({...blank})}>+ WBS</Button></WorkspaceHeading>
+    {draft&&<form className="body form-grid" onSubmit={async e=>{e.preventDefault();if(await actions.saveWbs(draft))setDraft(null);}}>
+      <label>WBS Code<Input required maxLength={64} value={draft.code} disabled={busy} onChange={e=>setDraft({...draft,code:e.target.value})}/></label>
+      <label>명칭<Input required maxLength={300} value={draft.name} disabled={busy} onChange={e=>setDraft({...draft,name:e.target.value})}/></label>
+      <label>상위 WBS<Select value={draft.parent_id??''} disabled={busy} options={[{value:'',label:'최상위'},...options.slice(1).filter(o=>o.value!==draft.id)]} onChange={e=>setDraft({...draft,parent_id:e.target.value||null})}/></label>
+      <label>정렬 순서<Input type="number" step={1} required value={draft.sort_order} disabled={busy} onChange={e=>setDraft({...draft,sort_order:Number(e.target.value)})}/></label>
+      <div className="row"><Button type="submit" variant="primary" disabled={busy}>WBS 저장</Button><Button disabled={busy} onClick={()=>setDraft(null)}>취소</Button></div>
+    </form>}
+    <DataTable columns={columns} label="WBS 계층" empty={!rows.length}>
+      {rows.map(({node,depth,activityCount,start,end})=><tr key={node.id}>
+        <td>{node.code}</td><td style={{paddingInlineStart:8+depth*16}}>{node.name}</td><td className="numeric">{activityCount}</td>
+        <td>{start===null?'—':fromDay(start)}</td><td>{end===null?'—':fromDay(end)}</td>
+        <td><div className="row"><Button disabled={busy} onClick={()=>setDraft({...node})}>편집</Button><Button disabled={busy} onClick={()=>setRemove(node)}>삭제</Button></div></td>
+      </tr>)}
+    </DataTable>
+    <div className="ui-section-heading"><h2>Activity 분류 및 코드</h2><p className="muted">미지정 업무는 그대로 유지됩니다. 요약 기간은 적용 대상 업무의 실제 저장 일정 기준입니다.</p></div>
+    <DataTable columns={activityColumns} label="Activity WBS 분류" empty={!snapshot.activities.length}>
+      {snapshot.activities.map(activity=>{const control=controls.get(activity.id);return control?<Assignment key={JSON.stringify(control)} activity={activity} control={control} options={options} busy={busy} actions={actions}/>:null;})}
+    </DataTable>
+    {remove&&<ConfirmDialog title="WBS 삭제" description={remove.name+' (하위 WBS 또는 연결 업무가 있는 경우 삭제할 수 없습니다.)'} onClose={()=>setRemove(null)} onConfirm={()=>actions.saveWbs({id:remove.id,deleted:true})}/>}
+  </section>;
+}

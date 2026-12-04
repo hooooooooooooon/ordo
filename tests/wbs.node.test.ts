@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { openStore } from '../app/server/store.ts';
+import type { Snapshot } from '../app/core/model.ts';
+import { summarizeWbs } from '../app/core/wbs.ts';
+
+test('WBS persistence, independent discipline, cycle and project isolation, summary and duplication',()=>{
+  const store=openStore(':memory:');
+  try{
+    let p=store.command({op:'create',name:'WBS',demo:true}) as Snapshot;
+    const other=store.command({op:'create',name:'Other',demo:true}) as Snapshot;
+    const change=(op:string,patch:unknown)=>store.command({op,patch,project:p.project.id,revision:p.project.revision}) as Snapshot;
+    assert.equal(p.activityControls.length,p.activities.length);
+    p=change('wbs_save',{id:'root',parent_id:null,code:'01',name:'Design',sort_order:0});
+    p=change('wbs_save',{id:'child',parent_id:'root',code:'01.01',name:'Package',sort_order:0});
+    const activity=p.activities[1]!;
+    p=change('activity_control_save',{activity_id:activity.id,wbs_id:'child',activity_code:'A100'});
+    assert.equal(p.activities[1]!.group_name,activity.group_name);
+    const summary=summarizeWbs(p.wbs,p.activityControls,p.activities);
+    assert.deepEqual(summary.map(r=>[r.node.id,r.depth,r.activityCount,r.start,r.end]),[['root',0,1,activity.start_day,activity.end_day],['child',1,1,activity.start_day,activity.end_day]]);
+    const revision=p.project.revision;
+    assert.throws(()=>change('wbs_save',{id:'root',parent_id:'child',code:'01',name:'Cycle',sort_order:0}));
+    assert.throws(()=>change('wbs_save',{parent_id:null,code:'01',name:'Duplicate',sort_order:0}));
+    assert.throws(()=>change('wbs_save',{id:'child',deleted:true}));
+    assert.throws(()=>store.command({op:'activity_control_save',project:other.project.id,revision:other.project.revision,patch:{activity_id:other.activities[0]!.id,wbs_id:'child',activity_code:'X'}}));
+    assert.equal(store.snapshot(p.project.id).project.revision,revision);
+    const copy=store.command({op:'duplicate',project:p.project.id,name:'Copy'}) as Snapshot;
+    const copiedChild=copy.wbs.find(n=>n.code==='01.01')!;
+    assert.notEqual(copiedChild.id,'child');
+    assert.equal(copy.wbs.find(n=>n.id===copiedChild.parent_id)?.code,'01');
+    assert.equal(copy.activityControls.find(c=>c.activity_code==='A100')?.wbs_id,copiedChild.id);
+    store.command({op:'delete',project:copy.project.id,revision:copy.project.revision});
+    assert.equal(store.snapshot(p.project.id).wbs.length,2);
+  }finally{store.db.close();}
+});

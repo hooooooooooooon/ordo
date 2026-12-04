@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { groups, today, type Activity, type Snapshot, type Project, type LibraryDefinition } from '../core/model.ts';
+import { summarizeWbs } from '../core/wbs.ts';
 import { validateDates } from '../core/timeline.ts';
 import { loadStandardLibrary, definitionFields } from './template.ts';
 import { createRepository } from './repository.ts';
@@ -73,7 +74,7 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         });
     }
     const list = (): Project[] => repo.listProjects();
-    const snapshot = (p: string): Snapshot => { const project = repo.project(p); if (!project) throw Error('프로젝트 없음'); return { project, activities:repo.activities(p), checklists:repo.checklists(p), bod:repo.bod(p), decisions:repo.decisions(p), deliverables:repo.deliverables(p), dependencies:repo.dependencies(p), links: all('SELECT activity_id,checklist_id FROM activity_checklists WHERE project_id=?', p) as unknown as Snapshot['links'], history: all('SELECT id,entity,entity_id,before_json,after_json,created_at FROM history WHERE project_id=? ORDER BY id DESC', p) as unknown as Snapshot['history'] }; };
+    const snapshot = (p: string): Snapshot => { const project = repo.project(p); if (!project) throw Error('프로젝트 없음'); return { project, wbs:repo.wbs(p), activityControls:repo.activityControls(p), activities:repo.activities(p), checklists:repo.checklists(p), bod:repo.bod(p), decisions:repo.decisions(p), deliverables:repo.deliverables(p), dependencies:repo.dependencies(p), links: all('SELECT activity_id,checklist_id FROM activity_checklists WHERE project_id=?', p) as unknown as Snapshot['links'], history: all('SELECT id,entity,entity_id,before_json,after_json,created_at FROM history WHERE project_id=? ORDER BY id DESC', p) as unknown as Snapshot['history'] }; };
     function create(name: string, demo = false) { return tx(() => { const p = randomUUID(); repo.insertProject({ id: p, name: nonempty(name), revision: 0, created_at: new Date().toISOString() }); for (const t of libraryList().filter(t => t.source_kind === 'standard'))
         insert('checklists', checklistFromDefinition(p,t)); for (const [title, unit] of [['수전 용량', 'MW'], ['IT Load', 'MW'], ['PUE 목표', ''], ['랙 밀도', 'kW/rack'], ['이중화 기준', ''], ['냉각 방식', '']])
         insert('bod', { id: randomUUID(), project_id: p, title: title!, unit: unit! }); if (demo) {
@@ -153,7 +154,41 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         db.prepare('INSERT OR IGNORE INTO activity_checklists VALUES(?,?,?)').run(p, a, c);
     else
         db.prepare('DELETE FROM activity_checklists WHERE project_id=? AND activity_id=? AND checklist_id=?').run(p, a, c); history(p, 'link', a + ':' + c, !on, on); }); }
-    function duplicate(p: string, name: string) { return tx(() => { const s = snapshot(p), id = randomUUID(), map = new Map<string, string>(); repo.insertProject({ id, name: nonempty(name), revision: 0, created_at: new Date().toISOString() }); for (const t of tables) {
+    function saveWbs(p:string,rev:number,raw:unknown) {
+        const input=object(raw);
+        return mutate(p,rev,()=>{
+            const id=input.id===undefined?randomUUID():nonempty(input.id);
+            const old=get('SELECT * FROM wbs_nodes WHERE project_id=? AND id=?',p,id);
+            if(input.deleted===true){
+                if(!old)throw Error('WBS 없음');
+                db.prepare('DELETE FROM wbs_nodes WHERE project_id=? AND id=?').run(p,id);
+                history(p,'wbs_nodes',id,old,null);
+                return;
+            }
+            const code=nonempty(input.code), name=nonempty(input.name);
+            const parent=input.parent_id===null?null:nonempty(input.parent_id);
+            const order=input.sort_order;
+            if(code.length>64||typeof order!=='number'||!Number.isSafeInteger(order))throw Error('WBS 코드 또는 정렬 오류');
+            if(old)db.prepare('UPDATE wbs_nodes SET parent_id=?,code=?,name=?,sort_order=? WHERE project_id=? AND id=?').run(parent,code,name,order,p,id);
+            else insert('wbs_nodes',{id,project_id:p,parent_id:parent,code,name,sort_order:order});
+            history(p,'wbs_nodes',id,old??null,get('SELECT * FROM wbs_nodes WHERE project_id=? AND id=?',p,id));
+        });
+    }
+    function saveActivityControl(p:string,rev:number,raw:unknown) {
+        const input=object(raw);
+        return mutate(p,rev,()=>{
+            const id=nonempty(input.activity_id),code=nonempty(input.activity_code);
+            const wbs=input.wbs_id===null?null:nonempty(input.wbs_id);
+            const old=get('SELECT * FROM activity_controls WHERE project_id=? AND activity_id=?',p,id);
+            if(!old||code.length>80)throw Error('Activity 코드 또는 대상 오류');
+            db.prepare('UPDATE activity_controls SET wbs_id=?,activity_code=? WHERE project_id=? AND activity_id=?').run(wbs,code,p,id);
+            history(p,'activity_controls',id,old,get('SELECT * FROM activity_controls WHERE project_id=? AND activity_id=?',p,id));
+        });
+    }
+    function duplicate(p: string, name: string) { return tx(() => { const s = snapshot(p), id = randomUUID(), map = new Map<string, string>(); repo.insertProject({ id, name: nonempty(name), revision: 0, created_at: new Date().toISOString() }); for (const {node} of summarizeWbs(s.wbs,s.activityControls,s.activities)) {
+        const rid=randomUUID();map.set(node.id,rid);
+        insert('wbs_nodes',{...node,id:rid,project_id:id,parent_id:node.parent_id===null?null:map.get(node.parent_id)!});
+    } for (const t of tables) {
         for (const r of s[t]) {
             const rid = randomUUID();
             map.set(r.id, rid);
@@ -164,6 +199,8 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
             }
             insert(t, row);
         }
+    } for (const c of s.activityControls) {
+        db.prepare('UPDATE activity_controls SET wbs_id=?,activity_code=? WHERE project_id=? AND activity_id=?').run(c.wbs_id===null?null:map.get(c.wbs_id)!,c.activity_code,id,map.get(c.activity_id)!);
     } for (const l of s.links)
         insert('activity_checklists', { project_id: id, activity_id: map.get(l.activity_id)!, checklist_id: map.get(l.checklist_id)! }); return snapshot(id); }); }
     function importDefinition(p: string, rev: number, o: Record<string, unknown>) {
@@ -199,6 +236,8 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         case 'rename': return mutate(p, rev, () => { repo.renameProject(p, nonempty(o.name)); });
         case 'delete': return tx(() => { if (repo.deleteProject(p, rev).changes !== 1)
             throw new Conflict('프로젝트 변경 충돌'); return { deleted: true }; });
+        case 'wbs_save': return saveWbs(p,rev,o.patch);
+        case 'activity_control_save': return saveActivityControl(p,rev,o.patch);
         case 'save': return saveEntity(p, rev, o.table as Table, o.patches as unknown[]);
         case 'link': return link(p, rev, String(o.activity), String(o.checklist), o.on === true);
         default: throw Error('지원하지 않는 작업');
