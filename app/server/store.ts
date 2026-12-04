@@ -13,6 +13,7 @@ import {
 import { checkDay, compileCalendar } from '../core/calendar.ts';
 import { captureBaseline, validateProgress, type ProgressPatch } from '../core/project-controls.ts';
 import { validateConstraints, type ConstraintRecord } from '../core/constraints.ts';
+import { captureForecast } from '../core/forecast-revision.ts';
 import { summarizeWbs } from '../core/wbs.ts';
 import { validateDates } from '../core/timeline.ts';
 import { loadStandardLibrary, definitionFields } from './template.ts';
@@ -188,6 +189,7 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       activityProgress: repo.activityProgress(p),
       activityConstraints: repo.activityConstraints(p) as ConstraintRecord[],
       baselines: repo.baselines(p),
+      forecastRevisions: repo.forecastRevisions(p),
       activeBaselineId: repo.activeBaseline(p)?.baseline_id ?? null,
       calendars: repo.calendars(p),
       calendarExceptions: repo.calendarExceptions(p),
@@ -630,6 +632,23 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       history(p, 'activity_constraints', id, before, constraints);
     });
   }
+  function saveForecast(p: string, rev: number, raw: unknown) {
+    const name = nonempty(raw);
+    return mutate(p, rev, () => {
+      const s = snapshot(p);
+      const id = randomUUID();
+      const record = {
+        id,
+        project_id: p,
+        name,
+        created_at: new Date().toISOString(),
+        source_revision: s.project.revision,
+        payload_json: JSON.stringify(captureForecast(s)),
+      };
+      insert('forecast_revisions', record);
+      history(p, 'forecast_revisions', id, null, { name, source_revision: s.project.revision });
+    });
+  }
   function createBaseline(p: string, rev: number, raw: unknown) {
     const name = nonempty(raw);
     return mutate(p, rev, () => {
@@ -825,6 +844,8 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         return setDataDate(p, rev, o.data_date);
       case 'progress_save':
         return saveProgress(p, rev, o.patch);
+      case 'forecast_save':
+        return saveForecast(p, rev, o.name);
       case 'baseline_create':
         return createBaseline(p, rev, o.name);
       case 'constraints_save':
