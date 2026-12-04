@@ -109,10 +109,16 @@ test('edge autoscroll keeps one captured preview and supports escape and commit'
   };
   await page.goto('/');
   await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(initial.project.id);
+  await expect(page.locator('.top .muted').filter({ hasText: /^SQLite · r\d+$/ })).toHaveText(
+    'SQLite · r' + initial.project.revision,
+  );
   const pane = page.locator('.gantt');
   const move = pane.locator(`[data-id="${a.id}"] [data-mode="move"]`);
   async function begin() {
-    await move.scrollIntoViewIfNeeded();
+    await expect(move).toBeVisible();
+    await expect(async () => {
+      await move.scrollIntoViewIfNeeded({ timeout: 1000 });
+    }).toPass({ timeout: 5000 });
     const bar = await move.boundingBox();
     const bounds = await pane.boundingBox();
     if (!bar || !bounds) throw Error('Missing gesture geometry');
@@ -141,9 +147,7 @@ test('edge autoscroll keeps one captured preview and supports escape and commit'
   const endScroll = await pane.evaluate((el) => el.scrollLeft);
   const delta = snapDelta((finishX - drag.x + endScroll - drag.scroll.x) / 12, 'half-week');
   await page.mouse.up();
-  await expect
-    .poll(async () => (await read()).project.revision)
-    .toBe(initial.project.revision + 1);
+  await expect.poll(async () => (await read()).project.revision).toBe(initial.project.revision + 1);
   const saved = await read();
   expect(saved.activities.find((row) => row.id === a.id)).toMatchObject({
     start_day: a.start_day + delta,
