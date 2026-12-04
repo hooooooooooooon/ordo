@@ -1,9 +1,11 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { analyzeStatusedCpm } from '../../core/statused-cpm.ts';
+import { forecastPayload } from '../../core/forecast-revision.ts';
 import { fromDay, type Snapshot } from '../../core/model.ts';
 import { DataTable } from '../../components/shared/data-table.tsx';
 import { WorkspaceHeading } from '../../components/layout/workspace-heading.tsx';
 import { ConstraintDiagnostics } from './constraint-diagnostics.tsx';
+import { ForecastRevisions } from './forecast-revisions.tsx';
 
 const columns = [
   'Activity',
@@ -23,18 +25,30 @@ const violationColumns = ['관계', '후행 Activity', '요구 경계', '실제 
 );
 const date = (day: number | null) => (day === null ? '—' : fromDay(day));
 
-export function StatusedCpmWorkspace({ snapshot }: { snapshot: Snapshot }) {
-  const result = useMemo(() => analyzeStatusedCpm(snapshot), [snapshot]);
-  const names = new Map(snapshot.activities.map((a) => [a.id, a.name]));
-  const relationships = new Map(snapshot.dependencies.map((d) => [d.id, d]));
+type Props = {
+  snapshot: Snapshot;
+  busy: boolean;
+  onSave(name: string): Promise<boolean>;
+};
+
+export function StatusedCpmWorkspace({ snapshot, busy, onSave }: Props) {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = snapshot.forecastRevisions?.find((record) => record.id === selectedId);
+  const saved = useMemo(() => (selected ? forecastPayload(selected) : null), [selected]);
+  const live = useMemo(() => analyzeStatusedCpm(snapshot), [snapshot]);
+  const result = saved?.result ?? live;
+  const inputs = saved?.inputs ?? snapshot;
+  const names = new Map(inputs.activities.map((a) => [a.id, a.name]));
+  const relationships = new Map(inputs.dependencies.map((d) => [d.id, d]));
   return (
     <section className="react-workspace">
       <WorkspaceHeading title="Statused CPM" description="Data Date 기반 잔여 작업 계산" />
       <div className="body">
-        <p>Data Date: {date(snapshot.dataDate)}</p>
+        <p>{selected ? '저장 Forecast: ' + selected.name : '현재 계산'}</p>
+        <p>Data Date: {date(inputs.dataDate)}</p>
         <p className="muted">
           Retained Logic · 실제 착수와 완료는 고정됩니다. 미보고 업무만 계획 근무기간을 추정값으로
-          사용합니다. 제약조건은 계산에 반영하며 Forecast 저장·Apply는 아직 지원하지 않습니다.
+          사용합니다. 저장 Forecast는 원본 입력과 계산 결과를 보존하며 Apply는 제한됩니다.
         </p>
         {!result.calculationPossible && (
           <p className="ui-validation" role="alert">
@@ -42,6 +56,13 @@ export function StatusedCpmWorkspace({ snapshot }: { snapshot: Snapshot }) {
           </p>
         )}
       </div>
+      <ForecastRevisions
+        snapshot={snapshot}
+        busy={busy}
+        selectedId={selected?.id ?? null}
+        onSelect={setSelectedId}
+        onSave={onSave}
+      />
       {result.calculationPossible && (
         <>
           <div className="ui-section-heading">
