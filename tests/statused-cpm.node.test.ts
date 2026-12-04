@@ -585,7 +585,7 @@ test('feasible mixed v2 forecast applies and reverses only unstarted plan on a r
       audit.names.map((item) => ({ ...item, id: 'foreign' })),
       audit.names.map((item) => ({ ...item, name: '' })),
     ]) {
-      const malformed = {
+      const malformed: typeof application = {
         ...application,
         payload_json: JSON.stringify({ ...audit.payload, activity_names }),
       };
