@@ -291,10 +291,9 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
           if (table === 'activities') {
             if (get('SELECT 1 FROM activity_progress WHERE project_id=? AND activity_id=?', p, id))
               throw Error('실제 진행 기록을 먼저 명시적으로 삭제하세요.');
-            if (
-              get('SELECT 1 FROM activity_constraints WHERE project_id=? AND activity_id=?', p, id)
-            )
-              throw Error('제약조건을 먼저 명시적으로 삭제하세요.');
+            const constraintQuery =
+              'SELECT 1 FROM activity_constraints WHERE project_id=? AND activity_id=?';
+            if (get(constraintQuery, p, id)) throw Error('제약조건을 먼저 명시적으로 삭제하세요.');
             repo.deleteActivity(p, id);
           } else if (table === 'dependencies') repo.deleteDependency(p, id);
           else db.prepare(`DELETE FROM ${table} WHERE id=? AND project_id=?`).run(id, p);
@@ -622,7 +621,10 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       if (!get('SELECT 1 FROM activities WHERE project_id=? AND id=?', p, id))
         throw Error('Activity 없음');
       const before = repo.activityConstraints(p).filter((item) => item.activity_id === id);
-      db.prepare('DELETE FROM activity_constraints WHERE project_id=? AND activity_id=?').run(p, id);
+      const remove = db.prepare(
+        'DELETE FROM activity_constraints WHERE project_id=? AND activity_id=?',
+      );
+      remove.run(p, id);
       for (const item of constraints)
         insert('activity_constraints', { ...item, project_id: p, activity_id: id });
       history(p, 'activity_constraints', id, before, constraints);
