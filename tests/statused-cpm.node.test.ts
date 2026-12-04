@@ -533,7 +533,8 @@ test('feasible mixed v2 forecast applies and reverses only unstarted plan on a r
     assert.deepEqual(applied.forecastRevisions, original.forecastRevisions);
     for (const a of applied.activities) {
       const old = original.activities.find((item) => item.id === a.id)!;
-      const patch = plan.patches.find((item) => item.id === a.id);
+      const patch: { id: string; start_day: number; end_day: number } | undefined =
+        plan.patches.find((item) => item.id === a.id);
       assert.deepEqual({ ...a }, { ...old, ...patch });
     }
     const application = applied.forecastApplications![0]!;
