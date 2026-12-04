@@ -1,6 +1,6 @@
 # ORDO 디자인 시스템
 
-상태: D04-00 설계 기준을 유지하며 D14까지 실제 소비처에 점진 구현. 구현/미완료 범위는 로드맵과 검증 기록 참조.
+상태: D04-00 설계 기준을 유지하며 D15까지 실제 소비처에 점진 구현. 구현/미완료 범위는 로드맵과 검증 기록 참조.
 
 ## 1. 제품 원칙
 
@@ -62,3 +62,7 @@ Tailwind v4 utility는 React 마크업의 정적 레이아웃/spacing/variants�
 ## D13–D14 실제 소비처
 
 Activity Code는 기존 muted foreground 토큰을 사용한다. 작은 Bar의 Move/Start/End 영역을 시각 geometry와 분리하며 Milestone 조작 영역을 확대했다. WBS reorder handle은 기존 차트 의미 토큰을 재사용한다. 출력은 기존 토큰의 인쇄용 light 팔레트와 A3 named page를 사용하며 편집 화면의 viewport를 출력 권위로 사용하지 않는다. 실제 터치 크기, 색상 대비, 작은 viewport 및 공통 Tooltip/DropdownMenu/Tabs/Popover의 소비처 확장은 아직 완료되지 않았다.
+
+## D15 출력 및 조작
+
+기존 토큰과 컴포넌트 경계를 유지한다. Excel Bake는 브라우저 테마와 독립한 고정 문서 팔레트, 병합 헤더, 일정 셀 및 명시적 A3 인쇄 설정을 사용한다. 편집 화면을 그대로 출력하지 않는다. 출력용 시각 위계, 장기간 인쇄 페이지 분할, 실제 Excel 프로그램 및 대상 PC 검증은 남아 있다. 간트 저장 중 aria-busy를 노출하되 저장 보호를 해제하지 않는다.
