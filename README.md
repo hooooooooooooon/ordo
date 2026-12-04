@@ -16,9 +16,9 @@ Open http://127.0.0.1:5173. SQLite defaults to data/design-pm.sqlite; back up be
 
 ## Architecture
 
-React Router Framework Mode, strict TypeScript, SQLite, Drizzle schema, Zod, SVG and Pointer Events. Excel/PDF bake is planned.
+React Router Framework Mode, strict TypeScript, native SQLite, ordered SQL migrations, Zod, SVG and Pointer Events. Excel/PDF bake is planned.
 
-Standard library: library/standard/*.json. User knowledge and independent project instances reside in SQLite; see library/README.md. D01 baseline and owner-reported build succeeded; new library changes, browser E2E and dependency remediation require actual verification. NOT GREEN.
+Standard library: library/standard/*.json. User knowledge and independent project instances reside in SQLite; see library/README.md. Owner-reported c59395b passed strict typecheck, unit/SQLite/library tests, browser E2E and both production builds. Dependency cleanup and subsequent changes require fresh verification. NOT GREEN.
 
 See AGENTS.md and docs/.
 
@@ -26,3 +26,6 @@ See AGENTS.md and docs/.
 Use Library to search standard or local user items, import a chosen version, create a new user definition or revise an existing user definition. Project checklist rows can be edited, added, removed or copied to the user library; their execution fields never enter the standard library. Metadata editing of existing project definitions and profile automation are not yet provided.
 
 Offline server: npm run offline (Node 24, no npm dependencies required for this route). It strips types from canonical client source; generated public/offline assets are not authoritative.
+
+## Verification
+`npm test` runs native functional tests (including SQLite and library tests). `npm run test:offline` is a compatibility alias; do not run both redundantly. `npm run test:e2e` runs browser workflows. SQL migrations in `migrations/` are the sole database schema authority; add new numbered migrations without rewriting applied files. No ORM generator is required.
