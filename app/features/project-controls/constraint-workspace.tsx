@@ -64,27 +64,29 @@ function ConstraintEditor({ snapshot, busy, actions, activityId }: Props & { act
         </select>
       </label>
       {dated.map(({ kind, label }) => (
-        <label className="row" key={kind}>
-          {label}
-          <Input
-            type="date"
-            value={dates[kind] ?? ''}
-            min="0001-01-01"
-            max="9999-12-31"
-            disabled={busy}
-            onChange={(e) => setDates((old) => ({ ...old, [kind]: e.target.value }))}
-          />
+        <div className="row" key={kind}>
+          <label className="row">
+            {label}
+            <Input
+              type="date"
+              value={dates[kind] ?? ''}
+              min="0001-01-01"
+              max="9999-12-31"
+              disabled={busy}
+              onChange={(e) => setDates((old) => ({ ...old, [kind]: e.target.value }))}
+            />
+          </label>
           <Button
             disabled={busy || !dates[kind]}
             onClick={() => setDates((old) => ({ ...old, [kind]: '' }))}
           >
             해제
           </Button>
-        </label>
+        </div>
       ))}
       <p className="muted">
-        날짜 미입력은 제약조건 없음입니다. 저장 일정 및 실제 진행은 변경하지 않습니다.
-        계산 엔진 연결 전까지 제약조건의 충족 여부는 확정하지 않습니다.
+        날짜 미입력은 제약조건 없음입니다. 저장 일정 및 실제 진행은 변경하지 않습니다. 계산 엔진
+        연결 전까지 제약조건의 충족 여부는 확정하지 않습니다.
       </p>
       <Button variant="primary" disabled={busy} onClick={() => void save()}>
         제약조건 저장
