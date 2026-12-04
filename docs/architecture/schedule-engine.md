@@ -51,9 +51,16 @@ Project Controls connects Data Date, actual progress editing, immutable baseline
 - Statused CPM provides a live calculation, named Forecast save, historical reopen, currency indicator and guarded application preview/confirmation. Existing engine-level live Apply remains false; constrained Planned CPM Apply remains disabled. This increment is not a complete constraint solver or final product validation.
 - When calculation semantics change, introduce a new policy version and preserve historical result decoding. Do not reinterpret frozen records using a new algorithm. Performance, SSR/offline equivalence and broader constraint witnesses remain gates.
 
+## D10 forecast consumption and WBS integration
+
+- Master Schedule selects current or saved Forecast by ID. Historical remaining intervals and the saved Data Date come from the immutable result; the live plan, live actuals and selected Baseline remain independent. Stale inputs and missing Activities are indicated. Infeasible bars are suppressed. Unsupported or invalid stored payloads fail visibly instead of silently recalculating.
+- Migration 0008 records immutable Forecast reversals separately from applications. Only the latest application at its exact applied project Revision is eligible. The server validates source audit and current endpoints and restores eligible unstarted plan intervals within one transaction. Repeated, stale or incompatible reversals fail. Original application, Forecast, Baseline and Actual data are unchanged. This supersedes the D09 absence of audited reversal; delayed reversal is not authorized by this initial policy.
+- Baseline variance compares actual start/finish and calculated forecast start/finish separately in civil days. Unreported actual endpoints stay absent. Historical Forecast variance uses frozen result endpoints and the independently selected Baseline; this is not working-day float.
+- Activity creation may supply a WBS assignment only for a new Activity. The store updates its trigger-created control in the same revision-checked transaction; FK failure rolls back creation. Undo/Redo retains classification. Existing Activity classification uses the separate control command; discipline remains independent. WBS row creation and schedule Undo/Redo have browser evidence; direct group drag and detail classification have implementation but still need specific browser witnesses.
+
 ## Outstanding contracts
 
-- Complete D08 verification, broader constrained network witnesses, actual/forecast comparison and authoritative constraint Apply.
-- Frozen calendar duration and actual/forecast variance; print, narrow viewport and performance verification.
-- Verify the D09 Forecast revision and application implementation, SSR/offline parity, audited reversal, saved-forecast comparison and large network performance. Verify deadline authority, boundary cases and infeasibility diagnostics.
+- Broader constrained network witnesses, explicit excluded constraints and relationship endpoint diagnostics, independent project deadline authority and authoritative constrained Planned Apply.
+- Frozen calendar working durations, delayed reversal policy, print, narrow viewport and performance verification.
+- Production SSR/offline parity, file-backed reopen and migration, large network performance, deadline boundary cases and infeasibility diagnostics.
 - Extend the engine and apply policy only after these domain contracts are defined. Preserve calendar-day compatibility, existing undo and revisions, and the append-only migration sequence.

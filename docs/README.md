@@ -8,6 +8,8 @@
 - [UX/UI workspaces](design/workspaces.md)
 - [Roadmap and acceptance gates](roadmap.md)
 - [ADR 0001: UI architecture](adr/0001-ui-architecture.md)
+- [D10 continuous verification](verification/2026-12-04-d10-continuous.md)
+- [D09 continuous verification](verification/2026-12-04-d09-continuous.md)
 - [D08 continuous verification](verification/2026-12-04-d08-continuous.md)
 - [D07 continuous verification](verification/2026-12-04-d07-continuous.md)
 - [D06 continuous verification](verification/2026-12-04-d06-continuous.md)
