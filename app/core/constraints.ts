@@ -1,15 +1,6 @@
-import { checkDay, type CompiledCalendar } from './calendar.ts';
+import { checkDay, MIN_DAY, type CompiledCalendar } from './calendar.ts';
 
-export const constraintKinds = [
-  'ASAP',
-  'ALAP',
-  'SNET',
-  'SNLT',
-  'FNET',
-  'FNLT',
-  'MS',
-  'MF',
-] as const;
+export const constraintKinds = ['ASAP', 'ALAP', 'SNET', 'SNLT', 'FNET', 'FNLT', 'MS', 'MF'] as const;
 export type ConstraintKind = (typeof constraintKinds)[number];
 export type Placement = 'ASAP' | 'ALAP';
 export type DatedConstraintKind = Exclude<ConstraintKind, Placement>;
@@ -125,11 +116,8 @@ export function auditConstraints(
     const fixed = start ? endpoints.fixedStart : endpoints.fixedFinish;
     const exact = item.kind === 'MS' || item.kind === 'MF';
     const lower = item.kind === 'SNET' || item.kind === 'FNET';
-    const violated = exact
-      ? calculated !== item.day
-      : lower
-        ? calculated < item.day
-        : calculated > item.day;
+    let violated = calculated !== item.day;
+    if (!exact) violated = lower ? calculated < item.day : calculated > item.day;
     const calendarConflict =
       exact &&
       !fixed &&
@@ -148,7 +136,7 @@ export function auditConstraints(
 
 function isWorkingFinish(day: number, calendar: CompiledCalendar) {
   // A positive-duration interval cannot finish at the first supported day.
-  return day > -719162 && calendar.isWorking(day - 1);
+  return day > MIN_DAY && calendar.isWorking(day - 1);
 }
 
 export function signedWorkingFloat(calendar: CompiledCalendar, early: number, late: number) {
