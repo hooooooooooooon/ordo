@@ -7,6 +7,8 @@ import { forecastInputKey, forecastPayload, type ForecastRevision } from './fore
 type Interval = Pick<Activity, 'start_day' | 'end_day'>;
 export type ApplicationChange = { id: string; before: Interval; after: Interval };
 export type ApplicationPayload = {
+  audit_version?: 2;
+  activity_names?: { id: string; name: string }[];
   changes: ApplicationChange[];
   excluded: { id: string; reason: 'not-applicable' | 'complete' | 'in-progress' }[];
 };
@@ -54,6 +56,19 @@ export function applicationPayload(record: ForecastApplication): ApplicationPayl
     )
       throw Error('Invalid audit exclusion');
     ids.add(item.id);
+  }
+  if (payload.audit_version !== undefined || payload.activity_names !== undefined) {
+    if (
+      payload.audit_version !== 2 ||
+      !Array.isArray(payload.activity_names) ||
+      payload.activity_names.length !== ids.size
+    )
+      throw Error('Invalid application name evidence');
+    const pending = new Set(ids);
+    for (const entry of payload.activity_names) {
+      if (!entry || !pending.delete(entry.id) || typeof entry.name !== 'string' || !entry.name.trim())
+        throw Error('Invalid application name evidence');
+    }
   }
   return payload;
 }
@@ -144,7 +159,12 @@ function checkedApplication(
   for (const excluded of payload.excluded)
     if (exclusions.get(excluded.id) !== excluded.reason)
       throw Error('Exclusion differs from frozen forecast');
-  return { payload, frozen };
+  return {
+    payload,
+    frozen,
+    names: payload.activity_names ?? frozen.inputs.activities.map(({ id, name }) => ({ id, name })),
+    nameSource: payload.activity_names ? ('application' as const) : ('forecast' as const),
+  };
 }
 
 export function readForecastApplication(
@@ -193,7 +213,13 @@ export function readForecastReversal(
         throw Error('Reversal differs from original forecast application');
       expected.delete(change.id);
     }
-    return { ok: true as const, changes: payload.changes, frozen: original.frozen };
+    return {
+      ok: true as const,
+      changes: payload.changes,
+      frozen: original.frozen,
+      names: original.names,
+      nameSource: original.nameSource,
+    };
   } catch (error) {
     return { ok: false as const, error: String(error) };
   }
