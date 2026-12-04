@@ -79,7 +79,7 @@ export function AppShell() {
           {state.snapshot && state.menu==='Calendars' && <CalendarWorkspace key={state.projectId} snapshot={state.snapshot} busy={state.busy} actions={actions}/>}
           {state.snapshot && state.menu==='WBS' && <WbsWorkspace key={state.projectId} snapshot={state.snapshot} busy={state.busy} actions={actions}/>}
           {activities && state.snapshot && <ActivitiesWorkspace key={state.projectId} snapshot={state.snapshot} busy={state.busy} onCreate={()=>setActivityDialog({group:'설계 총괄'})} onEdit={actions.editActivity} />}
-          {cpm && state.snapshot && <CpmWorkspace key={state.projectId} snapshot={state.snapshot} busy={state.busy} onSave={actions.saveDependency} />}
+          {cpm && state.snapshot && <CpmWorkspace key={state.projectId} snapshot={state.snapshot} busy={state.busy} onSave={actions.saveDependency} onApply={actions.updateActivities} />}
           {overview && state.snapshot && <ProjectOverview key={state.projectId} title={state.menu} snapshot={state.snapshot} busy={state.busy} actions={actions} />}
           {records && state.snapshot && recordTable && <RecordsWorkspace key={state.projectId + ':' + recordTable} table={recordTable} title={state.menu} snapshot={state.snapshot} busy={state.busy} onSave={actions.saveRecord} />}
           {checklist && state.snapshot && <ChecklistWorkspace key={state.projectId+':'+state.menu} snapshot={state.snapshot} permit={state.menu==='인허가'} busy={state.busy} actions={actions} />}

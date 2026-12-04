@@ -2,13 +2,13 @@ import type { CpmResult } from '../../core/cpm.ts';
 import { fromDay } from '../../core/model.ts';
 import { DataTable } from '../../components/shared/data-table.tsx';
 
-const columns = ['Activity','기간','ES','EF','LS','LF','TF','FF','주공정'].map(label => ({ key: label, label, numeric: ['기간','TF','FF'].includes(label) }));
+const columns = ['Activity','기간 (근무일)','ES','EF','LS','LF','TF (근무일)','FF (근무일)','주공정'].map(label => ({ key: label, label, numeric: label.includes('근무일') }));
 
 export function CpmResults({ result, names }: { result: CpmResult; names: ReadonlyMap<string, string> }) {
   return <>
     <div className="body">
       <h2>계산 결과</h2>
-      <p>{result.start === null || result.finish === null ? '적용 Activity 없음' : fromDay(result.start) + ' ~ ' + fromDay(result.finish) + ' / ' + (result.finish - result.start) + '일'}</p>
+      <p>{result.start === null || result.finish === null ? '적용 Activity 없음' : fromDay(result.start) + ' ~ ' + fromDay(result.finish) + ' / ' + (result.finish - result.start) + ' 달력일'}</p>
       <p className="muted">저장 일정 위반 {result.violations.length}건 / 미적용 관계 {result.excludedEdges.length}건</p>
     </div>
     <DataTable columns={columns} label="CPM 계산 결과" empty={!result.rows.length}>
