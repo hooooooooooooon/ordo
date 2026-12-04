@@ -240,7 +240,9 @@ export function AppShell() {
               actions={actions}
             />
           )}
-          {output && <OutputWorkspace snapshot={output} onExport={actions.exportProject} />}
+          {output && state.snapshot && (
+            <OutputWorkspace snapshot={state.snapshot} onExport={actions.exportProject} />
+          )}
           {projectDialog && (
             <NameDialog
               title={projectDialog === 'demo' ? '샘플 프로젝트 생성' : '새 프로젝트'}

@@ -314,7 +314,7 @@ test('mixed actual, retained logic, holidays, relationships and target policies 
   const conflicting = analyzeStatusedCpm({
     ...snapshot,
     activityConstraints: [
-      ...snapshot.activityConstraints,
+      ...(snapshot.activityConstraints ?? []),
       { project_id: 'p', activity_id: 'a', kind: 'MF', day: d - 3 },
       { project_id: 'p', activity_id: 'd', kind: 'FNLT', day: d + 7 },
     ],
