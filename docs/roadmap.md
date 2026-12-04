@@ -3,8 +3,10 @@
 ## D04-00 설계 및 정리 (이번 단계)
 디자인 시스템, 작업공간 UX, 모듈 경계, conventional docs, EditorConfig, 안전한 theme 모듈 분리 및 설정 파일 정렬. Tailwind/shadcn 미설치.
 ## D04-01 foundation
+D04-01A compiled offline bridge and D04-02A React component shell are committed; dependency install is blocked by registry DNS. See verification/D04-01A.md.
 공식 호환성 확인, Tailwind v4 + Vite plugin, shadcn Radix registry / components.json (rsc false, tsx true, CSS vars true), semantic token mapping, cn, Lucide, formatter/lint. 실제 lockfile npm 생성, audit 및 build 검증. root theme SSR/CSR bridge; legacy styles isolate. 먼저 compiled offline entry 확인. Acceptance: system/light/dark, FOUC/hydration, same SQLite, offline no network, 기존 E2E.
 ## D04-02 shell
+Initial AppShell, ProjectHeader/Picker, ThemeToggle, Sidebar and StatusBar implemented. Feature view controller is still imperative.
 React AppShell, header/project picker/theme, navigation, toolbar/status, resizable panel. React owns one subtree; legacy schedule bridge preserves gestures. URL navigation/project ID, stale fetch protection.
 ## D04-03 simple views
 Overview/Settings, BoD/Decision/Deliverable forms, Library, Checklist/Activities. TanStack Table only where required; keep import/upgrade conflicts and revision safeguards. Feature-specific browser functional tests.

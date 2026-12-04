@@ -14,12 +14,13 @@
     "test": "node --test tests/*.node.test.ts",
     "test:e2e": "playwright test",
     "db:migrate": "node --experimental-strip-types scripts/migrate.ts",
-    "build:offline": "tsc -p tsconfig.offline.json",
-    "offline": "node --experimental-strip-types scripts/offline.ts",
+    "build:offline": "vite build --config vite.offline.config.ts",
+    "offline": "node scripts/offline.ts",
     "test:offline": "npm run test",
     "db:backup": "node --experimental-strip-types scripts/backup.ts backup",
     "db:restore": "node --experimental-strip-types scripts/backup.ts restore",
-    "test:library": "node --test tests/library.node.test.ts"
+    "test:library": "node --test tests/library.node.test.ts",
+    "preoffline": "npm run build:offline"
   },
   "dependencies": {
     "@react-router/node": "^7.9.0",

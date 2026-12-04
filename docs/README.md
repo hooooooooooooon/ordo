@@ -5,6 +5,7 @@
 - [UX/UI workspaces](design/workspaces.md)
 - [Roadmap and acceptance gates](roadmap.md)
 - [ADR 0001: UI architecture](adr/0001-ui-architecture.md)
+- [D04-01A component increment](verification/D04-01A.md)
 ## Historical evidence / handoff (not current instructions)
 - [D01 verification](archive/D01-VERIFICATION.md)
 - [D02 next](archive/D02-NEXT.md)

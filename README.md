@@ -20,12 +20,12 @@ React Router Framework Mode, strict TypeScript, native SQLite, Drizzle ORM, orde
 
 Standard library: library/standard/*.json. User knowledge and independent project instances reside in SQLite; see library/README.md. Owner-reported c59395b passed strict typecheck, unit/SQLite/library tests, browser E2E and both production builds. Dependency cleanup and subsequent changes require fresh verification. NOT GREEN.
 
-See [AGENTS.md](AGENTS.md) and [documentation index](docs/README.md). UI architecture targets Tailwind CSS v4 and shadcn/ui; current legacy CSS/DOM implementation remains until staged migration. See [design system](docs/design/design-system.md) and [workspace design](docs/design/workspaces.md).
+See [AGENTS.md](AGENTS.md) and [documentation index](docs/README.md). UI architecture targets Tailwind CSS v4 and shadcn/ui; React shell is shared by framework and offline clients; feature views remain legacy until staged migration. See [design system](docs/design/design-system.md) and [workspace design](docs/design/workspaces.md).
 
 ## Knowledge library
 Use Library to search standard or local user items, import a chosen version, create a new user definition or revise an existing user definition. Project checklist rows can be edited, added, removed or copied to the user library; their execution fields never enter the standard library. Metadata editing of existing project definitions and profile automation are not yet provided.
 
-Offline server: npm run offline (Node 24, npm dependencies installed once; no network at runtime). It strips types from canonical client source; generated public/offline assets are not authoritative.
+Offline server: npm run offline (Node 24, npm dependencies installed once; no network at runtime). It builds the shared React client with local Vite dependencies before serving compiled assets from build/offline/. No source modules are served to the browser.
 
 ## Verification
 `npm test` runs native functional tests (including SQLite and library tests). `npm run test:offline` is a compatibility alias; do not run both redundantly. `npm run test:e2e` runs browser workflows. SQL migrations in `migrations/` are the sole database schema authority; add new numbered migrations without rewriting applied files. Drizzle schema mirrors SQL migrations; Drizzle Kit is not required. The typed repository compiles ORM queries onto the same synchronous SQLite connection.

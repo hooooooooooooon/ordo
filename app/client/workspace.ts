@@ -1,7 +1,7 @@
 import { groups, fromDay, toDay, today, type Snapshot, type Project, type Activity, type ActivityPatch, type Checklist, type LibraryDefinition } from '../core/model.ts';
 import { dayToX, xToDay, dragDates, dateRange, snapDelta, monthHeaders, yearHeaders, weekHeaders, monday, type DragMode, type Snap, type Scale } from '../core/timeline.ts';
 import { analyzeCpm } from '../core/cpm.ts';
-import { applyTheme, nextTheme, readTheme, themeLabels } from './theme.ts';
+import type { WorkspaceActions, WorkspaceState } from './workspace-contract.ts';
 const ns = 'http://www.w3.org/2000/svg';
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', txt = ''): HTMLElementTagNameMap[K] { const e = document.createElement(tag); if (cls)
     e.className = cls; if (txt)
@@ -20,26 +20,24 @@ function field(label: string, control: HTMLElement) { const l = el('label'); l.a
 function checkbox(text: string, value: boolean, fn: (v: boolean) => void) { const l = el('label', 'checkrow'); const c = input('', 'checkbox'); c.checked = value; c.onchange = () => fn(c.checked); l.append(c, document.createTextNode(text)); return l; }
 async function api<T>(body?: unknown, id?: string): Promise<T> { const r = await fetch('/api' + (id ? '?project=' + encodeURIComponent(id) : ''), body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined); const d = await r.json(); if (!r.ok)
     throw Error(d.error ?? '저장 실패'); return d as T; }
-const menus = ['프로젝트 개요', 'BoD', '공종별 체크리스트', 'Activities', 'Master Schedule', 'CPM', '인허가', '의사결정 및 변경이력', '성과품', '출력', '설정', 'Library'];
 type Undo = {
     before: ActivityPatch[];
     after: ActivityPatch[];
 };
-export function mountWorkspace(root: HTMLElement) {
-    let theme = readTheme();
-    applyTheme(theme);
+export function mountWorkspace(main: HTMLElement, publish: (state: WorkspaceState) => void): WorkspaceActions & { dispose(): void } {
     let projects: Project[] = [], data: Snapshot | undefined, menu = 'Master Schedule', selected = '', groupFilter = '전체', scale: Scale = 'week', snap: Snap = 'half-week', zoom = 1, hideNA = true, printOnly = false, summary = false, showLabel = true, collapsed = new Set<string>(), busy = false, disposed = false, undo: Undo[] = [], redo: Undo[] = [], msg = '준비', err = false, scrollX = 0, scrollY = 0, originOverride: number | undefined;
     let libraryItems: LibraryDefinition[] = [], libraryFilter = '전체', librarySource = '전체', librarySearch = '', libraryLoaded = false;
-    const top = el('header', 'top'), shell = el('div', 'shell'), nav = el('nav'), main = el('main'), status = el('footer', 'status');
-    shell.append(nav, main);
-    root.replaceChildren(top, shell);
-    function say(s: string, error = false) { msg = s; err = error; status.textContent = s; status.className = 'status' + (error ? ' error' : ''); }
+    function emit() {
+        if (disposed) return;
+        publish({ projects: [...projects], projectId: data?.project.id ?? '', revision: data?.project.revision ?? null, menu, busy, message: msg, error: err });
+    }
+    function say(s: string, error = false) { msg = s; err = error; emit(); }
     function heading(title: string, sub = '') { const h = el('div', 'heading'), box = el('div'); box.append(el('h1', '', title)); if (sub)
         box.append(el('div', 'muted', sub)); h.append(box); main.append(h); return h; }
-    function setData(s: Snapshot) { data = s; projects = projects.map(p => p.id === s.project.id ? s.project : p); if (!projects.some(p => p.id === s.project.id))
+    function setData(s: Snapshot) { if (disposed) return; data = s; projects = projects.map(p => p.id === s.project.id ? s.project : p); if (!projects.some(p => p.id === s.project.id))
         projects.unshift(s.project); localStorage.setItem('design-pm-project', s.project.id); }
     async function open(id: string) { if (busy)
-        return; busy = true; try {
+        return; busy = true; emit(); try {
         setData(await api<Snapshot>(undefined, id));
         selected = '';
         undo = [];
@@ -56,7 +54,7 @@ export function mountWorkspace(root: HTMLElement) {
         render();
     } }
     async function command(op: Record<string, unknown>, record?: Undo) { if (busy || !data)
-        return false; busy = true; try {
+        return false; busy = true; emit(); try {
         const s = await api<Snapshot>({ project: data.project.id, revision: data.project.revision, ...op });
         setData(s);
         if (record) {
@@ -89,7 +87,7 @@ export function mountWorkspace(root: HTMLElement) {
         render();
     } }
     async function createProject(demo = false) { const name = prompt('프로젝트 이름', demo ? 'DC 설계 샘플' : ''); if (!name?.trim() || busy)
-        return; busy = true; try {
+        return; busy = true; emit(); try {
         setData(await api<Snapshot>({ op: 'create', name, demo }));
         selected = '';
         undo = [];
@@ -106,14 +104,7 @@ export function mountWorkspace(root: HTMLElement) {
         render();
     } }
     function navigate(m: string) { if (busy) return; menu = m; selected = ''; render(); if (m === 'Library') void loadLibrary(); }
-    function render() { if (disposed)
-        return; top.replaceChildren(el('div', 'brand', 'ORDO'), el('span', 'muted', 'D03')); const picker = el('select'); const none = el('option', '', '프로젝트 선택'); none.value = ''; picker.append(none); for (const p of projects) {
-        const o = el('option', '', p.name);
-        o.value = p.id;
-        picker.append(o);
-    } picker.value = data?.project.id ?? ''; picker.onchange = () => { if (picker.value)
-        void open(picker.value); }; const themeButton=btn(themeLabels[theme],()=>{theme=nextTheme(theme);applyTheme(theme);themeButton.textContent=themeLabels[theme];themeButton.setAttribute('aria-label','화면 테마: '+themeLabels[theme]);},'theme-toggle'); themeButton.setAttribute('aria-label','화면 테마: '+themeLabels[theme]);themeButton.title='시스템 / 라이트 / 다크 전환'; top.append(picker, btn('+ 프로젝트', () => void createProject()), el('span', 'spacer'), themeButton, el('span', 'muted', data ? 'SQLite · r' + data.project.revision : '로컬 작업공간')); nav.replaceChildren(); for (const m of menus)
-        nav.append(btn(m, () => navigate(m), menu === m ? 'active' : '')); main.replaceChildren(); if (menu === 'Library') library(); else if (!data) {
+    function render() { if (disposed) return; main.replaceChildren(); if (menu === 'Library') library(); else if (!data) {
         heading('프로젝트 시작', '데이터센터 설계관리');
         const b = el('div', 'body');
         b.append(el('p', '', '새 프로젝트를 생성하거나 샘플 일정으로 편집기를 검토하세요.'), btn('새 프로젝트', () => void createProject(), 'primary'), btn('샘플 프로젝트 생성', () => void createProject(true)));
@@ -136,7 +127,7 @@ export function mountWorkspace(root: HTMLElement) {
         const b = el('div', 'body guide');
         b.append(el('p', '', 'Excel Bake 및 PDF 출력은 후속 단계입니다. 현재는 브라우저 인쇄 및 원본 JSON 내보내기만 제공합니다.'), btn('프로젝트 JSON 내보내기', download), btn('브라우저 인쇄', () => window.print()));
         main.append(b);
-    } main.append(status); say(msg, err); }
+    } emit(); }
     function download() { if (!data)
         return; const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob), a = el('a'); a.href = url; a.download = 'design-pm-' + data.project.id + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
     function overview() { heading(menu, data!.project.name); const b = el('div', 'body'), s = el('div', 'summary'); for (const [label, n] of [['체크리스트', data!.checklists.length], ['Activities', data!.activities.length], ['의사결정', data!.decisions.length], ['성과품', data!.deliverables.length]]) {
@@ -591,5 +582,10 @@ export function mountWorkspace(root: HTMLElement) {
         render();
     } })();
     render();
-    return () => { disposed = true; root.replaceChildren(); };
+    return {
+        openProject: (id) => { void open(id); },
+        createProject: () => { void createProject(); },
+        navigate,
+        dispose: () => { disposed = true; main.replaceChildren(); },
+    };
 }
