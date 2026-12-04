@@ -10,6 +10,7 @@ import type {
   CalendarPatch,
 } from '../core/model.ts';
 
+import type { ConstraintInput } from '../core/constraints.ts';
 import type { ProgressPatch } from '../core/project-controls.ts';
 
 export type WorkspaceState = {
@@ -43,6 +44,7 @@ export type WorkspaceActions = {
   editActivity(id: string): void;
   setDataDate(day: number | null): Promise<boolean>;
   saveProgress(patch: ProgressPatch | { activity_id: string; deleted: true }): Promise<boolean>;
+  saveConstraints(activity: string, constraints: ConstraintInput[]): Promise<boolean>;
   createBaseline(name: string): Promise<boolean>;
   selectBaseline(id: string | null): Promise<boolean>;
   saveCalendar(patch: CalendarPatch): Promise<boolean>;
