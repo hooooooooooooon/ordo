@@ -56,7 +56,7 @@ export function renderRowLabels(layout: ScheduleLayout, options: Options): SVGGE
         const max = Math.max(1, Math.floor((codeWidth - 6) / 8));
         layer.append(
           text(indent, y + 19, code.length > max ? code.slice(0, max - 1) + '…' : code, {
-            fill: 'var(--muted)',
+            fill: 'var(--muted-foreground)',
             'data-activity-code': a.id,
           }),
         );
