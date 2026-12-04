@@ -22,7 +22,11 @@ const activity = (id: string, start_day: number, end_day: number): Activity => (
 
 test('relationship witnesses expose all endpoint types and successor-calendar lag', () => {
   const snapshot = {
-    activities: [activity('a', 4, 8), activity('b', 4, 11), { ...activity('x', 4, 4), applicable: 0 }],
+    activities: [
+      activity('a', 4, 8),
+      activity('b', 4, 11),
+      { ...activity('x', 4, 4), applicable: 0 },
+    ],
     dependencies: [
       ...['FS', 'SS', 'FF', 'SF'].map((kind) => ({
         id: kind,
@@ -32,7 +36,14 @@ test('relationship witnesses expose all endpoint types and successor-calendar la
         kind,
         lag_days: -1,
       })),
-      { id: 'excluded', project_id: 'p', predecessor_id: 'b', successor_id: 'x', kind: 'FS', lag_days: 0 },
+      {
+        id: 'excluded',
+        project_id: 'p',
+        predecessor_id: 'b',
+        successor_id: 'x',
+        kind: 'FS',
+        lag_days: 0,
+      },
     ],
     calendars: [{ id: 'c', project_id: 'p', name: 'Weekdays', week_mask: 31 }],
     calendarExceptions: [{ project_id: 'p', calendar_id: 'c', day: 7, working: 0 }],
@@ -57,24 +68,46 @@ test('relationship witnesses expose all endpoint types and successor-calendar la
 test('statused witness separates historical violation from retained restart', () => {
   const snapshot = {
     activities: [activity('a', 4, 8), activity('b', 4, 10)],
-    dependencies: [{ id: 'ab', project_id: 'p', predecessor_id: 'a', successor_id: 'b', kind: 'FS', lag_days: 0 }],
+    dependencies: [
+      {
+        id: 'ab',
+        project_id: 'p',
+        predecessor_id: 'a',
+        successor_id: 'b',
+        kind: 'FS',
+        lag_days: 0,
+      },
+    ],
     calendars: [],
     calendarExceptions: [],
     defaultCalendarId: null,
     activityCalendars: [],
     dataDate: 6,
-    activityProgress: [{
-      project_id: 'p',
-      activity_id: 'b',
-      actual_start: 4,
-      actual_finish: null,
-      original_duration: 6,
-      remaining_duration: 3,
-      progress: 25,
-      activity_status: 'in_progress',
-    }],
+    activityProgress: [
+      {
+        project_id: 'p',
+        activity_id: 'b',
+        actual_start: 4,
+        actual_finish: null,
+        original_duration: 6,
+        remaining_duration: 3,
+        progress: 25,
+        activity_status: 'in_progress',
+      },
+    ],
     activityConstraints: [{ project_id: 'p', activity_id: 'b', kind: 'SNET', day: 5 }],
-  } satisfies Pick<Snapshot, 'activities' | 'dependencies' | 'calendars' | 'calendarExceptions' | 'defaultCalendarId' | 'activityCalendars' | 'dataDate' | 'activityProgress' | 'activityConstraints'>;
+  } satisfies Pick<
+    Snapshot,
+    | 'activities'
+    | 'dependencies'
+    | 'calendars'
+    | 'calendarExceptions'
+    | 'defaultCalendarId'
+    | 'activityCalendars'
+    | 'dataDate'
+    | 'activityProgress'
+    | 'activityConstraints'
+  >;
   const result = analyzeStatusedCpm(snapshot);
   assert.ok(result.calculationPossible);
   const witnesses = boundaryDiagnostics(snapshot, result);

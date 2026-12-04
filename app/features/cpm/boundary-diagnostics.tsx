@@ -1,4 +1,8 @@
-import type { RelationBoundary, RelationWitness, ConstraintWitness } from '../../core/boundary-diagnostics.ts';
+import type {
+  RelationBoundary,
+  RelationWitness,
+  ConstraintWitness,
+} from '../../core/boundary-diagnostics.ts';
 import { fromDay } from '../../core/model.ts';
 import { DataTable } from '../../components/shared/data-table.tsx';
 
@@ -35,12 +39,18 @@ const date = (day: number | null) => (day === null ? '—' : fromDay(day));
 function boundaryCells(boundary: RelationBoundary | null) {
   return boundary ? (
     <>
-      <td>{authority[boundary.source.authority]} → {authority[boundary.target.authority]}</td>
+      <td>
+        {authority[boundary.source.authority]} → {authority[boundary.target.authority]}
+      </td>
       <td>{date(boundary.source.day)}</td>
       <td>{date(boundary.required)}</td>
       <td>{date(boundary.target.day)}</td>
       <td className="numeric">{boundary.deficit}</td>
-      <td>{boundary.retainedRestart === null ? '—' : date(boundary.retainedRestart) + ' / ' + boundary.retainedDeficit}</td>
+      <td>
+        {boundary.retainedRestart === null
+          ? '—'
+          : date(boundary.retainedRestart) + ' / ' + boundary.retainedDeficit}
+      </td>
     </>
   ) : (
     <td colSpan={6}>미적용 Activity</td>
@@ -88,7 +98,13 @@ export function BoundaryDiagnostics({
                 <td>{states[item.state]}</td>
                 <td>{date(item.required)}</td>
                 <td>{date(item.calculated)}</td>
-                <td>{item.violation ? reasons[item.violation.reason] : item.state === 'excluded' || item.required === null ? '—' : '충족'}</td>
+                <td>
+                  {item.violation
+                    ? reasons[item.violation.reason]
+                    : item.state === 'excluded' || item.required === null
+                      ? '—'
+                      : '충족'}
+                </td>
               </tr>
             ))}
           </DataTable>

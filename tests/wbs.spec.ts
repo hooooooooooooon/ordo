@@ -121,7 +121,10 @@ test('drag creation in WBS and detail reassignment preserve dates and discipline
   expect(response.ok()).toBeTruthy();
   let snapshot: Snapshot = await response.json();
   const pid = snapshot.project.id;
-  for (const [id, code] of [['drag-a', '01'], ['drag-b', '02']]) {
+  for (const [id, code] of [
+    ['drag-a', '01'],
+    ['drag-b', '02'],
+  ]) {
     const r = await request.post('/api', {
       data: {
         op: 'wbs_save',
@@ -171,7 +174,9 @@ test('drag creation in WBS and detail reassignment preserve dates and discipline
   const created = await read();
   const activity = created.activities.find((a) => a.name === 'Gesture created')!;
   expect(activity).toMatchObject({ start_day: start, end_day: finish, group_name: '전기' });
-  expect(created.activityControls.find((c) => c.activity_id === activity.id)?.wbs_id).toBe('drag-a');
+  expect(created.activityControls.find((c) => c.activity_id === activity.id)?.wbs_id).toBe(
+    'drag-a',
+  );
   expect(created.project.revision).toBe(snapshot.project.revision + 1);
   const bar = pane.locator('[data-id="' + activity.id + '"] [data-mode="move"]');
   await expect(bar).toBeVisible();
@@ -180,11 +185,18 @@ test('drag creation in WBS and detail reassignment preserve dates and discipline
   await expect(detail).toBeVisible();
   await detail.getByRole('combobox', { name: 'WBS', exact: true }).selectOption('drag-b');
   await detail.getByRole('button', { name: '분류 저장' }).click();
-  await expect.poll(async () => (await read()).activityControls.find((c) => c.activity_id === activity.id)?.wbs_id).toBe('drag-b');
+  await expect
+    .poll(
+      async () =>
+        (await read()).activityControls.find((c) => c.activity_id === activity.id)?.wbs_id,
+    )
+    .toBe('drag-b');
   const reassigned = await read();
   expect(reassigned.activities.find((a) => a.id === activity.id)).toEqual(activity);
   expect(reassigned.project.revision).toBe(created.project.revision + 1);
   await page.reload();
   await expect(page.locator('[data-id="' + activity.id + '"]')).toBeVisible();
-  expect((await read()).activityControls.find((c) => c.activity_id === activity.id)?.wbs_id).toBe('drag-b');
+  expect((await read()).activityControls.find((c) => c.activity_id === activity.id)?.wbs_id).toBe(
+    'drag-b',
+  );
 });

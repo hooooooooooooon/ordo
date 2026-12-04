@@ -82,7 +82,11 @@ export function boundaryDiagnostics(snapshot: Inputs, result: Result) {
     const sourceStart = edge.kind[0] === 'S';
     const targetStart = edge.kind[1] === 'S';
     const successorCalendar = calendar(b.id);
-    function boundary(source: Endpoint, target: Endpoint, restart: number | null): RelationBoundary {
+    function boundary(
+      source: Endpoint,
+      target: Endpoint,
+      restart: number | null,
+    ): RelationBoundary {
       const required = successorCalendar.shift(source.day, edge.lag_days);
       return {
         source,
