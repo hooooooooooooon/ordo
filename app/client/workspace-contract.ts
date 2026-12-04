@@ -1,7 +1,10 @@
-import type { Project, Snapshot, Dependency, LibraryDefinition } from '../core/model.ts';
+import type { Project, Snapshot, Dependency, LibraryDefinition, Activity, ActivityPatch } from '../core/model.ts';
 
 export type WorkspaceState = {
   snapshot: Snapshot | null;
+  selectedActivityId:string;
+  canUndo:boolean;
+  canRedo:boolean;
   libraryItems: readonly LibraryDefinition[];
   libraryLoaded: boolean;
   projects: readonly Project[];
@@ -15,9 +18,16 @@ export type WorkspaceState = {
 
 export type WorkspaceActions = {
   openProject(id: string): void;
-  createProject(): void;
+  createProject(name:string,demo?:boolean): Promise<boolean>;
   navigate(menu: string): void;
-  createActivity(): void;
+  createActivity(draft:ActivityDraft): Promise<boolean>;
+  updateActivities(patches:ActivityPatch[]):Promise<boolean>;
+  deleteActivity(id:string):Promise<boolean>;
+  linkChecklist(activity:string,checklist:string,on:boolean):Promise<boolean>;
+  undo():void;
+  redo():void;
+  closeActivity():void;
+  report(message:string,error?:boolean):void;
   editActivity(id: string): void;
   saveDependency(patch: DependencyPatch): Promise<boolean>;
   saveRecord(table: RecordTable, patch: RecordPatch): Promise<boolean>;
@@ -32,6 +42,7 @@ export type WorkspaceActions = {
   upgradeDefinition(checklist:string,expectedVersion:number,version:number): Promise<boolean>;
 };
 
+export type ActivityDraft=Pick<Activity,'name'|'group_name'|'start_day'|'end_day'|'milestone'|'applicable'|'printable'|'status'|'note'>;
 export type DefinitionInput = { group_name:string; section:string; title:string; metadata?:Record<string,unknown> };
 export type ChecklistPatch = (Partial<DefinitionInput> & {id?:string;applicable?:number;value?:string;unit?:string;owner?:string;status?:string;evidence?:string;target_day?:number|null}) | {id:string;deleted:true};
 
@@ -42,6 +53,9 @@ export type DependencyPatch = (Pick<Dependency, 'predecessor_id' | 'successor_id
 
 export const initialWorkspaceState: WorkspaceState = {
   snapshot: null,
+  selectedActivityId:'',
+  canUndo:false,
+  canRedo:false,
   libraryItems: [],
   libraryLoaded: false,
   projects: [],

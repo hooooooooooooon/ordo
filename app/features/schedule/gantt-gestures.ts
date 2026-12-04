@@ -14,6 +14,8 @@ type GestureOptions={
 export function bindGanttGestures(options:GestureOptions){
   const {pane,s,layout,activities,snap,showLabel,scrollX,scrollY,isBusy,say,onSelect,newActivity,activityPatch,getHost,onScroll}=options;
   const {all,origin,ppd,left,rowH,w,rows,x}=layout;
+  const abort=new AbortController();
+  const listen=<K extends keyof SVGElementEventMap>(type:K,handler:(event:SVGElementEventMap[K])=>void)=>s.addEventListener(type,handler,{signal:abort.signal});
         // Single pointer gesture: preview only; server mutation occurs at pointerup.
         type Gesture = {
             id: number;
@@ -49,7 +51,7 @@ export function bindGanttGestures(options:GestureOptions){
             t.node.setAttribute('pointer-events', 'none');
             s.append(t.node);
         } }
-        s.addEventListener('pointerdown', e => { if (e.button !== 0 || isBusy())
+        listen('pointerdown', e => { if (e.button !== 0 || isBusy() || gesture)
             return; const target = e.target as SVGElement; const id = target.closest('[data-id]')?.getAttribute('data-id') ?? target.getAttribute('data-reorder'); const a = all.find(a => a.id === id); const g = target.getAttribute('data-group'); const mode = target.getAttribute('data-mode') as DragMode | null; if (!g && !a)
             return; if (a && !mode && !target.hasAttribute('data-reorder'))
             return; const row = rows.find(r => a ? r.a?.id === a.id : r.group && r.g === g); if (!row)
@@ -65,11 +67,11 @@ export function bindGanttGestures(options:GestureOptions){
         else if (t.a)
             t.preview = dragDates(t.a, t.mode, delta, snap); drawPreview(t); if (t.preview)
             say(`미리보기 · ${fromDay(t.preview.start_day)} → ${fromDay(t.preview.end_day)}`); }
-        s.addEventListener('pointermove', update);
+        listen('pointermove', update);
         function clear() { const t = gesture; if (!t)
             return; gesture = undefined; t.node?.remove(); t.old?.removeAttribute('opacity'); if (s.hasPointerCapture(t.id))
             s.releasePointerCapture(t.id); return t; }
-        s.addEventListener('pointerup', e => { if (!gesture || e.pointerId !== gesture.id)
+        listen('pointerup', e => { if (!gesture || e.pointerId !== gesture.id)
             return; const moved = Math.abs(px(e) - gesture.startX) > 3 || Math.abs(py(e) - gesture.startY) > 3; if (moved)
             update(e); const t = clear(); if (!t)
             return; if (!moved) {
@@ -95,25 +97,26 @@ export function bindGanttGestures(options:GestureOptions){
             void activityPatch([{ id: t.a.id, ...t.preview }]);
         else
             say('변경 없음'); });
-        s.addEventListener('pointercancel', () => { clear(); say('일정 변경 취소'); });
-        s.addEventListener('lostpointercapture', () => { if (gesture) {
+        listen('pointercancel', () => { clear(); say('일정 변경 취소'); });
+        listen('lostpointercapture', () => { if (gesture) {
             clear();
             say('일정 변경 취소');
         } });
-        s.addEventListener('dblclick', e => { const id = (e.target as SVGElement).closest('[data-id]')?.getAttribute('data-id'); if (id) {
+        listen('dblclick', e => { const id = (e.target as SVGElement).closest('[data-id]')?.getAttribute('data-id'); if (id) {
             onSelect(id);
         } });
-        s.addEventListener('keydown', e => { if (e.key === 'Escape') {
+        listen('keydown', e => { if (e.key === 'Escape') {
             clear();
             say('일정 변경 취소');
             return;
-        } const id = (e.target as SVGElement).closest('[data-id]')?.getAttribute('data-id'); const a = all.find(a => a.id === id); if (!a || !['ArrowLeft', 'ArrowRight', 'Enter'].includes(e.key))
+        } if(isBusy())return; const id = (e.target as SVGElement).closest('[data-id]')?.getAttribute('data-id'); const a = all.find(a => a.id === id); if (!a || !['ArrowLeft', 'ArrowRight', 'Enter'].includes(e.key))
             return; e.preventDefault(); if (e.key === 'Enter') {
             onSelect(a.id);
             return;
-        } const n = (e.key === 'ArrowLeft' ? -1 : 1) * (snap === 'week' ? 7 : snap === 'half-week' ? 3 : 1); const mode = e.shiftKey ? 'end' : e.altKey ? 'start' : 'move'; void activityPatch([{ id: a.id, ...dragDates(a, mode, n, 'day') }]).then(() => { const target = getHost().querySelector<SVGElement>(`[data-id="${a.id}"] [data-mode="move"]`); target?.focus(); }); });
+        } const n = (e.key === 'ArrowLeft' ? -1 : 1) * (snap === 'week' ? 7 : snap === 'half-week' ? 3 : 1); const mode = e.shiftKey ? 'end' : e.altKey ? 'start' : 'move'; void activityPatch([{ id: a.id, ...dragDates(a, mode, n, 'day') }]).then(() => { requestAnimationFrame(()=>{ const target = getHost().querySelector<SVGElement>(`[data-id="${a.id}"] [data-mode="move"]`); target?.focus(); }); }); });
         pane.scrollLeft = scrollX;
         pane.scrollTop = scrollY;
-        pane.addEventListener('scroll', () => onScroll(pane.scrollLeft,pane.scrollTop));
+        pane.addEventListener('scroll', () => onScroll(pane.scrollLeft,pane.scrollTop),{signal:abort.signal});
+  return ()=>{abort.abort();clear();};
 
 }

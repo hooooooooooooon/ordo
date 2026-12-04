@@ -1,0 +1,22 @@
+import type {Snap,Scale} from '../../core/timeline.ts';
+import {Toolbar} from '../../components/layout/toolbar.tsx';
+import {Button} from '../../components/ui/button.tsx';
+import {Select} from '../../components/ui/select.tsx';
+import {Checkbox} from '../../components/ui/checkbox.tsx';
+
+export type ScheduleView={scale:Scale;snap:Snap;zoom:number;hideNA:boolean;printOnly:boolean;summary:boolean;showLabel:boolean;originOverride?:number};
+type Props={view:ScheduleView;busy:boolean;canUndo:boolean;canRedo:boolean;onChange(patch:Partial<ScheduleView>):void;onUndo():void;onRedo():void;onToday():void;onFit():void};
+export function ScheduleToolbar({view,busy,canUndo,canRedo,onChange,onUndo,onRedo,onToday,onFit}:Props){
+  return <Toolbar label="일정 도구">
+    <Button disabled={busy||!canUndo} onClick={onUndo}>↶ 실행 취소</Button><Button disabled={busy||!canRedo} onClick={onRedo}>↷ 다시 실행</Button>
+    <span className="sep"/>
+    <Select aria-label="달력 단위" disabled={busy} value={view.scale} options={['day','week','month'].map(value=>({value,label:value}))} onChange={e=>onChange({scale:e.target.value as Scale,zoom:1})}/>
+    <Select aria-label="스냅 단위" disabled={busy} value={view.snap} options={['day','half-week','week'].map(value=>({value,label:value}))} onChange={e=>onChange({snap:e.target.value as Snap})}/>
+    <Button aria-label="축소" disabled={busy} onClick={()=>onChange({zoom:Math.max(.5,view.zoom/1.25)})}>−</Button><Button aria-label="확대" disabled={busy} onClick={()=>onChange({zoom:Math.min(3,view.zoom*1.25)})}>+</Button>
+    <Button disabled={busy} onClick={onToday}>오늘</Button><Button disabled={busy} onClick={onFit}>전체 일정</Button><span className="sep"/>
+    <Checkbox label="미적용 숨김" checked={view.hideNA} disabled={busy} onChange={e=>onChange({hideNA:e.target.checked})}/>
+    <Checkbox label="출력 대상만" checked={view.printOnly} disabled={busy} onChange={e=>onChange({printOnly:e.target.checked})}/>
+    <Checkbox label="요약" checked={view.summary} disabled={busy} onChange={e=>onChange({summary:e.target.checked})}/>
+    <Checkbox label="업무명" checked={view.showLabel} disabled={busy} onChange={e=>onChange({showLabel:e.target.checked})}/>
+  </Toolbar>;
+}
