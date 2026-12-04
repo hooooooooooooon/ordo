@@ -6,7 +6,7 @@ import {
   type Snapshot,
   type WbsNode,
 } from '../../core/model.ts';
-import { summarizeWbs } from '../../core/wbs.ts';
+import { groupWbsActivities, summarizeWbs } from '../../core/wbs.ts';
 import type { WorkspaceActions } from '../../client/workspace-contract.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Input } from '../../components/ui/input.tsx';
@@ -37,7 +37,7 @@ const activityColumns = [
   { key: 'name', label: 'Activity' },
   { key: 'code', label: 'Activity Code' },
   { key: 'wbs', label: 'WBS' },
-  { key: 'action', label: '저장' },
+  { key: 'action', label: '순서 / 저장' },
 ];
 function Assignment({
   activity,
@@ -45,12 +45,16 @@ function Assignment({
   options,
   busy,
   actions,
+  first,
+  last,
 }: {
   activity: Activity;
   control: ActivityControl;
   options: { value: string; label: string }[];
   busy: boolean;
   actions: WorkspaceActions;
+  first: boolean;
+  last: boolean;
 }) {
   const [code, setCode] = useState(control.activity_code),
     [wbs, setWbs] = useState(control.wbs_id ?? '');
@@ -78,22 +82,38 @@ function Assignment({
         />
       </td>
       <td>
-        <Button
-          disabled={
-            busy ||
-            !code.trim() ||
-            (code === control.activity_code && wbs === (control.wbs_id ?? ''))
-          }
-          onClick={() =>
-            void actions.saveActivityControl({
-              activity_id: activity.id,
-              activity_code: code,
-              wbs_id: wbs || null,
-            })
-          }
-        >
-          저장
-        </Button>
+        <div className="row">
+          <Button
+            disabled={busy || first}
+            aria-label={activity.name + ' Activity 위로'}
+            onClick={() => void actions.reorderWbsActivity(activity.id, -1)}
+          >
+            ↑
+          </Button>
+          <Button
+            disabled={busy || last}
+            aria-label={activity.name + ' Activity 아래로'}
+            onClick={() => void actions.reorderWbsActivity(activity.id, 1)}
+          >
+            ↓
+          </Button>
+          <Button
+            disabled={
+              busy ||
+              !code.trim() ||
+              (code === control.activity_code && wbs === (control.wbs_id ?? ''))
+            }
+            onClick={() =>
+              void actions.saveActivityControl({
+                activity_id: activity.id,
+                activity_code: code,
+                wbs_id: wbs || null,
+              })
+            }
+          >
+            저장
+          </Button>
+        </div>
       </td>
     </tr>
   );
@@ -110,6 +130,8 @@ export function WbsWorkspace({ snapshot, busy, actions, onCreate }: Props) {
     else siblingBounds.set(node.parent_id, { first: node.id, last: node.id });
   }
   const controls = new Map(snapshot.activityControls.map((c) => [c.activity_id, c]));
+  const ordered = groupWbsActivities(snapshot.activities, snapshot.activityControls);
+  const activityGroups = [...rows.map(({ node }) => node.id), null];
   const [draft, setDraft] = useState<Draft | null>(null);
   const [remove, setRemove] = useState<WbsNode | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -292,18 +314,23 @@ export function WbsWorkspace({ snapshot, busy, actions, onCreate }: Props) {
         label="Activity WBS 분류"
         empty={!snapshot.activities.length}
       >
-        {snapshot.activities.map((activity) => {
-          const control = controls.get(activity.id);
-          return control ? (
-            <Assignment
-              key={JSON.stringify(control)}
-              activity={activity}
-              control={control}
-              options={options}
-              busy={busy}
-              actions={actions}
-            />
-          ) : null;
+        {activityGroups.flatMap((group) => {
+          const items = ordered.get(group) ?? [];
+          return items.map((activity, index) => {
+            const control = controls.get(activity.id);
+            return control ? (
+              <Assignment
+                key={JSON.stringify([control.activity_id, control.wbs_id, control.activity_code])}
+                activity={activity}
+                control={control}
+                options={options}
+                busy={busy}
+                actions={actions}
+                first={index === 0}
+                last={index === items.length - 1}
+              />
+            ) : null;
+          });
         })}
       </DataTable>
       {remove && (

@@ -58,6 +58,7 @@ export type WorkspaceActions = {
   setActivityCalendar(activity: string, id: string | null): Promise<boolean>;
   saveWbs(patch: WbsPatch): Promise<boolean>;
   reorderWbs(id: string, direction: -1 | 1): Promise<boolean>;
+  reorderWbsActivity(id: string, direction: -1 | 1): Promise<boolean>;
   saveActivityControl(patch: ActivityControlPatch): Promise<boolean>;
   saveDependency(patch: DependencyPatch): Promise<boolean>;
   saveRecord(table: RecordTable, patch: RecordPatch): Promise<boolean>;

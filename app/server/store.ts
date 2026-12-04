@@ -387,8 +387,11 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
           if (!before) throw Error('Activity classification missing');
           if (
             db
-              .prepare('UPDATE activity_controls SET wbs_id=? WHERE project_id=? AND activity_id=?')
-              .run(wbs, p, id).changes !== 1
+              .prepare(
+                'UPDATE activity_controls SET wbs_id=?,wbs_sort_order=? WHERE project_id=? AND activity_id=?',
+              )
+              .run(wbs, wbs === null ? before.wbs_sort_order : nextWbsOrder(p, wbs), p, id)
+              .changes !== 1
           )
             throw Error('Activity classification failed');
           history(
@@ -499,6 +502,52 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       );
     });
   }
+  function nextWbsOrder(p: string, wbs: string | null) {
+    const row = get(
+      'SELECT COALESCE(MAX(wbs_sort_order),-1)+1 AS next_order FROM activity_controls WHERE project_id=? AND wbs_id IS ?',
+      p,
+      wbs,
+    );
+    const order = Number(row?.next_order);
+    if (!Number.isSafeInteger(order) || order < 0) throw Error('Invalid WBS activity order');
+    return order;
+  }
+  function reorderWbsActivity(p: string, rev: number, raw: unknown, direction: unknown) {
+    const id = nonempty(raw);
+    if (direction !== -1 && direction !== 1) throw Error('Invalid WBS activity direction');
+    return mutate(p, rev, () => {
+      const controls = repo.activityControls(p);
+      const current = controls.find((c) => c.activity_id === id);
+      if (!current) throw Error('Activity classification missing');
+      const siblings = controls
+        .filter((c) => c.wbs_id === current.wbs_id)
+        .sort((a, b) => a.wbs_sort_order - b.wbs_sort_order);
+      const index = siblings.findIndex((c) => c.activity_id === id);
+      const other = siblings[index + direction];
+      if (!other) throw Error('WBS activity move outside sibling range');
+      const update = db.prepare(
+        'UPDATE activity_controls SET wbs_sort_order=? WHERE project_id=? AND activity_id=?',
+      );
+      // A free temporary slot avoids violating the unique group rank during a swap.
+      for (const [order, activity] of [
+        [nextWbsOrder(p, current.wbs_id), current.activity_id],
+        [current.wbs_sort_order, other.activity_id],
+        [other.wbs_sort_order, current.activity_id],
+      ] as const) {
+        if (update.run(order, p, activity).changes !== 1)
+          throw Error('WBS activity reorder failed');
+      }
+      for (const [before, order] of [
+        [current, other.wbs_sort_order],
+        [other, current.wbs_sort_order],
+      ] as const) {
+        history(p, 'activity_controls', before.activity_id, before, {
+          ...before,
+          wbs_sort_order: order,
+        });
+      }
+    });
+  }
   function saveActivityControl(p: string, rev: number, raw: unknown) {
     const input = object(raw);
     return mutate(p, rev, () => {
@@ -512,8 +561,8 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       );
       if (!old || code.length > 80) throw Error('Activity 코드 또는 대상 오류');
       db.prepare(
-        'UPDATE activity_controls SET wbs_id=?,activity_code=? WHERE project_id=? AND activity_id=?',
-      ).run(wbs, code, p, id);
+        'UPDATE activity_controls SET wbs_id=?,activity_code=?,wbs_sort_order=? WHERE project_id=? AND activity_id=?',
+      ).run(wbs, code, old.wbs_id === wbs ? old.wbs_sort_order : nextWbsOrder(p, wbs), p, id);
       history(
         p,
         'activity_controls',
@@ -952,12 +1001,22 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
           insert(t, row);
         }
       }
+      // The default trigger populated the copy's unassigned ranks. Move them
+      // above every source rank before restoring the original group membership.
+      const offset = s.activityControls.reduce(
+        (max, c) => Math.max(max, (c.wbs_sort_order ?? 0) + 1),
+        nextWbsOrder(id, null),
+      );
+      db.prepare(
+        'UPDATE activity_controls SET wbs_sort_order=wbs_sort_order+? WHERE project_id=?',
+      ).run(offset, id);
       for (const c of s.activityControls) {
         db.prepare(
-          'UPDATE activity_controls SET wbs_id=?,activity_code=? WHERE project_id=? AND activity_id=?',
+          'UPDATE activity_controls SET wbs_id=?,activity_code=?,wbs_sort_order=? WHERE project_id=? AND activity_id=?',
         ).run(
           c.wbs_id === null ? null : wbsMap.get(c.wbs_id)!,
           c.activity_code,
+          c.wbs_sort_order ?? 0,
           id,
           map.get(c.activity_id)!,
         );
@@ -1093,6 +1152,8 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         return setActivityCalendar(p, rev, o.patch);
       case 'wbs_reorder':
         return reorderWbs(p, rev, o.wbs_id, o.direction);
+      case 'wbs_activity_reorder':
+        return reorderWbsActivity(p, rev, o.activity_id, o.direction);
       case 'wbs_save':
         return saveWbs(p, rev, o.patch);
       case 'activity_control_save':

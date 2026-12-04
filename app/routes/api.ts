@@ -15,6 +15,7 @@ const input = z
       'library_upgrade',
       'wbs_save',
       'wbs_reorder',
+      'wbs_activity_reorder',
       'activity_control_save',
       'data_date',
       'target_finish',

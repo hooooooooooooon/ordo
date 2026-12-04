@@ -88,3 +88,30 @@ export function summarizeWbs(
   }
   return rows;
 }
+
+// A single ordering view for the WBS workspace and the Master Schedule.
+// Legacy snapshots without rank retain their original discipline sequence.
+export function groupWbsActivities(
+  activities: readonly Activity[],
+  controls: readonly ActivityControl[],
+): Map<string | null, Activity[]> {
+  const byActivity = new Map(controls.map((control) => [control.activity_id, control]));
+  const direct = new Map<string | null, Activity[]>();
+  for (const activity of activities) {
+    const id = byActivity.get(activity.id)?.wbs_id ?? null;
+    const items = direct.get(id) ?? [];
+    items.push(activity);
+    direct.set(id, items);
+  }
+  for (const items of direct.values()) {
+    items.sort((a, b) => {
+      const left = byActivity.get(a.id)?.wbs_sort_order;
+      const right = byActivity.get(b.id)?.wbs_sort_order;
+      if (left !== undefined && right !== undefined) return left - right;
+      if (left !== undefined) return -1;
+      if (right !== undefined) return 1;
+      return a.sort_order - b.sort_order || a.id.localeCompare(b.id);
+    });
+  }
+  return direct;
+}

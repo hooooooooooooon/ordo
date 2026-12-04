@@ -116,6 +116,8 @@ export type ActivityControl = {
   activity_id: string;
   wbs_id: string | null;
   activity_code: string;
+  // Missing only in legacy serialized snapshots and pure fixtures.
+  wbs_sort_order?: number;
 };
 export type WbsPatch =
   | (Pick<WbsNode, 'parent_id' | 'code' | 'name' | 'sort_order'> & { id?: string })

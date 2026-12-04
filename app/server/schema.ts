@@ -215,6 +215,7 @@ export const activityControls = sqliteTable(
     activity_id: text().notNull().primaryKey(),
     wbs_id: text(),
     activity_code: text().notNull(),
+    wbs_sort_order: integer().notNull().default(0),
   },
   (t) => [
     unique().on(t.project_id, t.activity_code),
@@ -227,6 +228,16 @@ export const activityControls = sqliteTable(
       foreignColumns: [wbsNodes.project_id, wbsNodes.id],
     }),
     index('activity_wbs').on(t.project_id, t.wbs_id),
+    uniqueIndex('activity_wbs_order_assigned')
+      .on(t.project_id, t.wbs_id, t.wbs_sort_order)
+      .where(sql`${t.wbs_id} is not null`),
+    uniqueIndex('activity_wbs_order_unassigned')
+      .on(t.project_id, t.wbs_sort_order)
+      .where(sql`${t.wbs_id} is null`),
+    check(
+      'activity_wbs_order',
+      sql`typeof(${t.wbs_sort_order})='integer' and ${t.wbs_sort_order}>=0`,
+    ),
     check('activity_code', sql`length(trim(${t.activity_code})) between 1 and 80`),
   ],
 );

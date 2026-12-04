@@ -106,6 +106,7 @@ export function createWorkspaceController(
           'forecast_reverse',
           'wbs_save',
           'wbs_reorder',
+          'wbs_activity_reorder',
           'activity_control_save',
           'calendar_save',
           'calendar_default',
@@ -327,6 +328,8 @@ export function createWorkspaceController(
       command({ op: 'activity_calendar', patch: { activity_id, calendar_id } }),
     saveWbs: (patch) => command({ op: 'wbs_save', patch }),
     reorderWbs: (wbs_id, direction) => command({ op: 'wbs_reorder', wbs_id, direction }),
+    reorderWbsActivity: (activity_id, direction) =>
+      command({ op: 'wbs_activity_reorder', activity_id, direction }),
     saveActivityControl: (patch) => command({ op: 'activity_control_save', patch }),
     saveDependency: (patch) => save('dependencies', [patch]),
     saveRecord: (table, patch) => save(table, [patch]),

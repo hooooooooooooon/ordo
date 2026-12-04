@@ -1,4 +1,4 @@
-import { summarizeWbs } from '../../core/wbs.ts';
+import { groupWbsActivities, summarizeWbs } from '../../core/wbs.ts';
 import { groups, type Activity, type WbsNode, type ActivityControl } from '../../core/model.ts';
 import { dayToX, monday, type Scale } from '../../core/timeline.ts';
 
@@ -100,14 +100,7 @@ export function buildScheduleLayout(
     const nodes = options.wbs ?? [],
       controls = options.activityControls ?? [];
     const hierarchy = summarizeWbs(nodes, controls, activities);
-    const assignments = new Map(controls.map((c) => [c.activity_id, c.wbs_id]));
-    const direct = new Map<string | null, Activity[]>();
-    for (const a of all) {
-      const id = assignments.get(a.id) ?? null,
-        items = direct.get(id) ?? [];
-      items.push(a);
-      direct.set(id, items);
-    }
+    const direct = groupWbsActivities(all, controls);
     const aggregate = new Map<string, Activity[]>();
     for (const { node } of hierarchy.slice().reverse()) {
       const items = aggregate.get(node.id) ?? [];

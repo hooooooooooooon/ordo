@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openStore, Conflict } from '../app/server/store.ts';
 import type { Snapshot } from '../app/core/model.ts';
-import { summarizeWbs } from '../app/core/wbs.ts';
+import { groupWbsActivities, summarizeWbs } from '../app/core/wbs.ts';
 
 test('WBS persistence, independent discipline, cycle and project isolation, summary and duplication', () => {
   const store = openStore(':memory:');
@@ -163,6 +163,90 @@ test('WBS sibling reorder is atomic, preserves children and rejects stale revisi
     assert.deepEqual(p.activities, before.activities);
     assert.deepEqual(p.activityControls, before.activityControls);
     assert.equal(p.wbs.find((n) => n.id === 'child')?.parent_id, 'a');
+  } finally {
+    store.db.close();
+  }
+});
+
+test('WBS activity ranks swap independently, append on reassignment and reject stale moves', () => {
+  const store = openStore(':memory:');
+  try {
+    let p = store.command({ op: 'create', name: 'Activity order', demo: true }) as Snapshot;
+    const command = (op: string, values: object) =>
+      store.command({
+        op,
+        project: p.project.id,
+        revision: p.project.revision,
+        ...values,
+      }) as Snapshot;
+    const [a, b] = p.activities;
+    const beforeActivities = p.activities;
+    const order = (group: string | null) =>
+      (groupWbsActivities(p.activities, p.activityControls).get(group) ?? []).map(
+        (item) => item.id,
+      );
+    for (const id of ['one', 'two']) {
+      p = command('wbs_save', {
+        patch: { id, parent_id: null, code: id, name: id, sort_order: 0 },
+      });
+    }
+    for (const activity of [a!, b!]) {
+      p = command('activity_control_save', {
+        patch: { activity_id: activity.id, activity_code: activity.id, wbs_id: 'one' },
+      });
+    }
+    assert.deepEqual(order('one'), [a!.id, b!.id]);
+    const before = p;
+    assert.throws(() => command('wbs_activity_reorder', { activity_id: a!.id, direction: -1 }));
+    assert.throws(
+      () =>
+        command('wbs_activity_reorder', {
+          activity_id: b!.id,
+          direction: -1,
+          revision: p.project.revision - 1,
+        }),
+      Conflict,
+    );
+    store.db.exec(
+      "CREATE TRIGGER fail_wbs_order BEFORE UPDATE OF wbs_sort_order ON activity_controls BEGIN SELECT RAISE(ABORT,'rollback order'); END",
+    );
+    assert.throws(
+      () => command('wbs_activity_reorder', { activity_id: b!.id, direction: -1 }),
+      /rollback order/,
+    );
+    assert.deepEqual(store.snapshot(p.project.id), before);
+    store.db.exec('DROP TRIGGER fail_wbs_order');
+    p = command('wbs_activity_reorder', { activity_id: b!.id, direction: -1 });
+    assert.deepEqual(order('one'), [b!.id, a!.id]);
+    assert.deepEqual(p.activities, beforeActivities);
+    assert.throws(() =>
+      store.db
+        .prepare('UPDATE activity_controls SET wbs_sort_order=0 WHERE activity_id=?')
+        .run(a!.id),
+    );
+    p = command('activity_control_save', {
+      patch: { activity_id: b!.id, activity_code: b!.id, wbs_id: 'two' },
+    });
+    assert.deepEqual(order('one'), [a!.id]);
+    assert.deepEqual(order('two'), [b!.id]);
+    p = command('activity_control_save', {
+      patch: { activity_id: b!.id, activity_code: b!.id, wbs_id: 'one' },
+    });
+    assert.deepEqual(order('one'), [a!.id, b!.id]);
+    const copy = store.command({
+      op: 'duplicate',
+      project: p.project.id,
+      name: 'Order copy',
+    }) as Snapshot;
+    const node = copy.wbs.find((item) => item.code === 'one')!;
+    const sourceNames = order('one').map((id) => p.activities.find((item) => item.id === id)!.name);
+    assert.deepEqual(
+      groupWbsActivities(copy.activities, copy.activityControls)
+        .get(node.id)!
+        .map((item) => item.name),
+      sourceNames,
+    );
+    assert.deepEqual(p.activities, beforeActivities);
   } finally {
     store.db.close();
   }
