@@ -8,7 +8,7 @@ import { RecordsWorkspace } from '../../features/design-management/records-works
 import { ChecklistWorkspace } from '../../features/checklists/checklist-workspace.tsx';
 import { LibraryWorkspace } from '../../features/library/library-workspace.tsx';
 import { OutputWorkspace } from '../../features/reports/output-workspace.tsx';
-import { ScheduleWorkspace } from '../../features/schedule/schedule-workspace.tsx';
+import { ScheduleWorkspace, type ScheduleViewCache } from '../../features/schedule/schedule-workspace.tsx';
 import { ActivityCreateDialog, type ActivitySeed } from '../../features/schedule/activity-create-dialog.tsx';
 import { NameDialog } from '../shared/name-dialog.tsx';
 import { WorkspaceHeading } from './workspace-heading.tsx';
@@ -18,6 +18,7 @@ import { Sidebar } from './sidebar.tsx';
 import { StatusBar } from './status-bar.tsx';
 
 export function AppShell() {
+  const scheduleCache = useRef(new Map<string, ScheduleViewCache>());
   const controller = useRef<ReturnType<typeof createWorkspaceController> | null>(null);
   const [state, setState] = useState(initialWorkspaceState);
   const [projectDialog,setProjectDialog]=useState<'new'|'demo'|null>(null);
@@ -67,7 +68,7 @@ export function AppShell() {
         <Sidebar current={state.menu} busy={state.busy} onNavigate={actions.navigate} />
         <main className="workspace-main">
           {!state.snapshot && !library && <section className="react-workspace"><WorkspaceHeading title="프로젝트 시작" description="데이터센터 설계관리"/><div className="body row"><Button variant="primary" disabled={state.busy} onClick={()=>setProjectDialog('new')}>새 프로젝트</Button><Button disabled={state.busy} onClick={()=>setProjectDialog('demo')}>샘플 프로젝트 생성</Button></div></section>}
-          {state.snapshot && state.menu==='Master Schedule' && <ScheduleWorkspace key={state.projectId} state={state} snapshot={state.snapshot} actions={actions} onCreate={setActivityDialog} />}
+          {state.snapshot && state.menu==='Master Schedule' && <ScheduleWorkspace key={state.projectId} state={state} snapshot={state.snapshot} actions={actions} onCreate={setActivityDialog} cache={scheduleCache} />}
           {activities && state.snapshot && <ActivitiesWorkspace key={state.projectId} snapshot={state.snapshot} busy={state.busy} onCreate={()=>setActivityDialog({group:'설계 총괄'})} onEdit={actions.editActivity} />}
           {cpm && state.snapshot && <CpmWorkspace key={state.projectId} snapshot={state.snapshot} busy={state.busy} onSave={actions.saveDependency} />}
           {overview && state.snapshot && <ProjectOverview key={state.projectId} title={state.menu} snapshot={state.snapshot} busy={state.busy} actions={actions} />}

@@ -62,7 +62,7 @@ export const initialWorkspaceState: WorkspaceState = {
   projectId: '',
   revision: null,
   menu: 'Master Schedule',
-  busy: false,
+  busy: true,
   message: '준비',
   error: false,
 };

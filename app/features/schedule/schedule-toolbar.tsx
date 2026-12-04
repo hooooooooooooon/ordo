@@ -4,7 +4,7 @@ import {Button} from '../../components/ui/button.tsx';
 import {Select} from '../../components/ui/select.tsx';
 import {Checkbox} from '../../components/ui/checkbox.tsx';
 
-export type ScheduleView={scale:Scale;snap:Snap;zoom:number;hideNA:boolean;printOnly:boolean;summary:boolean;showLabel:boolean;originOverride?:number};
+export type ScheduleView={scale:Scale;snap:Snap;zoom:number;hideNA:boolean;printOnly:boolean;summary:boolean;showLabel:boolean;showDependencies:boolean;showCritical:boolean;originOverride?:number};
 type Props={view:ScheduleView;busy:boolean;canUndo:boolean;canRedo:boolean;onChange(patch:Partial<ScheduleView>):void;onUndo():void;onRedo():void;onToday():void;onFit():void};
 export function ScheduleToolbar({view,busy,canUndo,canRedo,onChange,onUndo,onRedo,onToday,onFit}:Props){
   return <Toolbar label="일정 도구">
@@ -18,5 +18,7 @@ export function ScheduleToolbar({view,busy,canUndo,canRedo,onChange,onUndo,onRed
     <Checkbox label="출력 대상만" checked={view.printOnly} disabled={busy} onChange={e=>onChange({printOnly:e.target.checked})}/>
     <Checkbox label="요약" checked={view.summary} disabled={busy} onChange={e=>onChange({summary:e.target.checked})}/>
     <Checkbox label="업무명" checked={view.showLabel} disabled={busy} onChange={e=>onChange({showLabel:e.target.checked})}/>
+    <Checkbox label="선후행 연결" checked={view.showDependencies} disabled={busy} onChange={e=>onChange({showDependencies:e.target.checked})}/>
+    <Checkbox label="CPM 주공정" checked={view.showCritical} disabled={busy} onChange={e=>onChange({showCritical:e.target.checked})}/>
   </Toolbar>;
 }

@@ -8,7 +8,7 @@ type Undo = {
     after: ActivityPatch[];
 };
 export function createWorkspaceController(publish: (state: WorkspaceState) => void): WorkspaceActions & { dispose(): void } {
-    let projects: Project[] = [], data: Snapshot | undefined, menu = 'Master Schedule', selected = '', busy = false, disposed = false, undo: Undo[] = [], redo: Undo[] = [], msg = '준비', err = false;
+    let projects: Project[] = [], data: Snapshot | undefined, menu = 'Master Schedule', selected = '', busy = true, disposed = false, undo: Undo[] = [], redo: Undo[] = [], msg = '준비', err = false;
     let libraryItems: LibraryDefinition[] = [], libraryLoaded = false;
     function emit() {
         if (disposed) return;
@@ -82,7 +82,7 @@ export function createWorkspaceController(publish: (state: WorkspaceState) => vo
         busy = false;
         emit();
     } }
-    function navigate(m: string) { if (busy) return; menu = m; selected = ''; emit(); if (m === 'Library') void loadLibrary(); }
+    function navigate(m: string) { if (busy || disposed) return; menu = m; selected = ''; emit(); if (m === 'Library') void loadLibrary(); }
     function download() { if (!data)
         return; const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = 'design-pm-' + data.project.id + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
     async function loadLibrary() {
@@ -122,7 +122,9 @@ export function createWorkspaceController(publish: (state: WorkspaceState) => vo
         projects = await api<Project[]>();
         if (disposed)
             return;
-        const previous = localStorage.getItem('design-pm-project');
+        let previous:string|null=null;
+        try {previous=localStorage.getItem('design-pm-project');} catch { /* optional preference */ }
+        busy=false;
         const p = projects.find(p => p.id === previous) ?? projects[0];
         if (p)
             await open(p.id);
@@ -130,6 +132,7 @@ export function createWorkspaceController(publish: (state: WorkspaceState) => vo
             emit();
     }
     catch (e) {
+        busy=false;
         say(String(e), true);
         emit();
     } })();

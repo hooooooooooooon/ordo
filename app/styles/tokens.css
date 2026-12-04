@@ -45,7 +45,9 @@
   --chart-bar-text:#fff;
   --chart-summary:#637987;
   --chart-reorder:#69747e;
-  --chart-drop:#9b580a
+  --chart-drop:#9b580a;
+  --chart-dependency:#526d7e;
+  --chart-critical:#b42318
 }
 
 :root[data-theme="dark"] {
@@ -92,7 +94,9 @@
   --chart-bar-text:#fff;
   --chart-summary:#96adbd;
   --chart-reorder:#aab7c3;
-  --chart-drop:#ffc274
+  --chart-drop:#ffc274;
+  --chart-dependency:#a5c3d4;
+  --chart-critical:#ffb1a9
 }
 
 @media(prefers-color-scheme:dark) {
@@ -140,7 +144,9 @@
     --chart-bar-text:#fff;
     --chart-summary:#96adbd;
     --chart-reorder:#aab7c3;
-    --chart-drop:#ffc274
+    --chart-drop:#ffc274;
+  --chart-dependency:#a5c3d4;
+  --chart-critical:#ffb1a9
   }
 
 }
