@@ -97,6 +97,14 @@ export function createRepository(db: DatabaseSync) {
             asc(schema.activityConstraints.kind),
           ),
       ),
+    forecastRevisions: (id: string) =>
+      all<typeof schema.forecastRevisions.$inferSelect>(
+        orm
+          .select()
+          .from(schema.forecastRevisions)
+          .where(eq(schema.forecastRevisions.project_id, id))
+          .orderBy(desc(schema.forecastRevisions.created_at), asc(schema.forecastRevisions.id)),
+      ),
     baselines: (id: string) =>
       all<typeof schema.scheduleBaselines.$inferSelect>(
         orm
