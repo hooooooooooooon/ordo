@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { openStore, Conflict } from '../app/server/store.ts';
+import { captureForecast, forecastIsCurrent, forecastPayload } from '../app/core/forecast-revision.ts';
+import type { Snapshot } from '../app/core/model.ts';
+
+test('forecast revisions preserve calculation inputs and results without changing the plan', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ordo-forecast-'));
+  const path = join(dir, 'project.sqlite');
+  let store = openStore(path);
+  try {
+    let p = store.command({ op: 'create', name: 'Forecast', demo: true }) as Snapshot;
+    const other = store.command({ op: 'create', name: 'Other', demo: true }) as Snapshot;
+    const a = p.activities.find((item) => !item.milestone)!;
+    const command = (op: string, values: object = {}) =>
+      store.command({
+        op,
+        project: p.project.id,
+        revision: p.project.revision,
+        ...values,
+      }) as Snapshot;
+    p = command('data_date', { data_date: a.start_day });
+    const before = p;
+    const expected = captureForecast(before);
+    assert.equal(expected.result.calculationPossible, true);
+    p = command('forecast_save', { name: 'First' });
+    const saved = p.forecastRevisions?.[0]!;
+    assert.equal(saved.source_revision, before.project.revision);
+    assert.equal(p.project.revision, before.project.revision + 1);
+    assert.equal(forecastIsCurrent(saved, p), true);
+    assert.deepEqual(forecastPayload(saved), expected);
+    assert.deepEqual(p.activities, before.activities);
+    assert.deepEqual(p.activityProgress, before.activityProgress);
+    assert.deepEqual(p.baselines, before.baselines);
+    assert.equal(forecastIsCurrent(saved, other), false);
+    assert.deepEqual(store.snapshot(other.project.id).forecastRevisions, []);
+    assert.throws(() =>
+      store.db.prepare('UPDATE forecast_revisions SET name=? WHERE id=?').run('Changed', saved.id),
+    );
+    assert.throws(
+      () => command('forecast_save', { name: 'Stale', revision: before.project.revision }),
+      Conflict,
+    );
+    assert.equal(store.snapshot(p.project.id).forecastRevisions?.length, 1);
+    p = command('rename', { name: 'Renamed' });
+    assert.equal(forecastIsCurrent(saved, p), true);
+    p = command('data_date', { data_date: a.start_day + 1 });
+    assert.equal(forecastIsCurrent(saved, p), false);
+    assert.deepEqual(forecastPayload(saved), expected);
+    p = command('forecast_save', { name: 'Second' });
+    assert.equal(p.forecastRevisions?.length, 2);
+    const copy = command('duplicate', { name: 'Copy' });
+    assert.deepEqual(copy.forecastRevisions, []);
+    store.db.close();
+    store = openStore(path);
+    p = store.snapshot(p.project.id);
+    const reopened = p.forecastRevisions?.find((item) => item.id === saved.id)!;
+    assert.deepEqual(reopened, saved);
+    assert.deepEqual(forecastPayload(reopened), expected);
+    assert.equal(forecastIsCurrent(reopened, p), false);
+    assert.equal(p.forecastRevisions?.length, 2);
+  } finally {
+    store.db.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
