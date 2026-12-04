@@ -10,6 +10,7 @@ import { Button } from '../../components/ui/button.tsx';
 import { ConfirmDialog } from '../../components/shared/confirm-dialog.tsx';
 import { ProgressEditor } from '../project-controls/progress-editor.tsx';
 import { LinkedChecklist } from './linked-checklist.tsx';
+import { ActivityClassificationEditor } from './activity-classification-editor.tsx';
 
 type Props = {
   activity: Activity;
@@ -31,6 +32,7 @@ export function ActivityDetailPanel({ activity: a, snapshot, busy, actions, widt
   const [confirm, setConfirm] = useState(false),
     [error, setError] = useState('');
   const record = snapshot.activityProgress.find((p) => p.activity_id === a.id);
+  const control = snapshot.activityControls.find((c) => c.activity_id === a.id);
   async function save() {
     setError('');
     try {
@@ -135,6 +137,18 @@ export function ActivityDetailPanel({ activity: a, snapshot, busy, actions, widt
       <Button variant="primary" disabled={busy} onClick={() => void save()}>
         변경 저장
       </Button>
+      {control && (
+        <>
+          <Separator />
+          <ActivityClassificationEditor
+            key={JSON.stringify(control)}
+            control={control}
+            snapshot={snapshot}
+            busy={busy}
+            actions={actions}
+          />
+        </>
+      )}
       <Separator />
       <ProgressEditor
         key={JSON.stringify(record ?? null)}

@@ -13,6 +13,7 @@ export type ScheduleRow = {
   label?: string;
   depth?: number;
   editableGroup?: boolean;
+  createWbsId?: string | null;
 };
 export type ScheduleLayout = {
   all: Activity[];
@@ -133,6 +134,7 @@ export function buildScheduleLayout(
         depth,
         items: aggregate.get(node.id) ?? [],
         editableGroup: false,
+        createWbsId: node.id,
       });
       y += rowH;
       if (collapsed.has(g)) hidden.add(node.id);
@@ -153,6 +155,7 @@ export function buildScheduleLayout(
         depth: 0,
         items: unassigned,
         editableGroup: false,
+        createWbsId: null,
       });
       y += rowH;
       if (!summary && !collapsed.has(g))

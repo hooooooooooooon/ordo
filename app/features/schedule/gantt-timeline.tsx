@@ -86,7 +86,13 @@ export function GanttTimeline(props: Props) {
       isBusy: () => latest.current.busy,
       say: (message) => latest.current.onStatus(message),
       onSelect: (id) => latest.current.onSelect(id),
-      newActivity: (group, start, end) => latest.current.onCreate({ group, start, end }),
+      newActivity: (group, start, end, wbsId) =>
+        latest.current.onCreate({
+          group: wbsId === undefined ? group : '설계 총괄',
+          start,
+          end,
+          wbsId,
+        }),
       activityPatch: (patches) => latest.current.onPatch(patches),
       getHost: () => pane,
       onScroll: (x, y) => {

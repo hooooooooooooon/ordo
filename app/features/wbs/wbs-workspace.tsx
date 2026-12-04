@@ -15,7 +15,14 @@ import { WorkspaceHeading } from '../../components/layout/workspace-heading.tsx'
 import { DataTable } from '../../components/shared/data-table.tsx';
 import { ConfirmDialog } from '../../components/shared/confirm-dialog.tsx';
 
-type Props = { snapshot: Snapshot; busy: boolean; actions: WorkspaceActions };
+import type { ActivitySeed } from '../schedule/activity-create-dialog.tsx';
+
+type Props = {
+  snapshot: Snapshot;
+  busy: boolean;
+  actions: WorkspaceActions;
+  onCreate(seed: ActivitySeed): void;
+};
 type Draft = Pick<WbsNode, 'parent_id' | 'code' | 'name' | 'sort_order'> & { id?: string };
 const blank: Draft = { parent_id: null, code: '', name: '', sort_order: 0 };
 const columns = [
@@ -91,7 +98,7 @@ function Assignment({
     </tr>
   );
 }
-export function WbsWorkspace({ snapshot, busy, actions }: Props) {
+export function WbsWorkspace({ snapshot, busy, actions, onCreate }: Props) {
   const rows = summarizeWbs(snapshot.wbs, snapshot.activityControls, snapshot.activities);
   const controls = new Map(snapshot.activityControls.map((c) => [c.activity_id, c]));
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -181,6 +188,13 @@ export function WbsWorkspace({ snapshot, busy, actions }: Props) {
             <td>{end === null ? '—' : fromDay(end)}</td>
             <td>
               <div className="row">
+                <Button
+                  disabled={busy}
+                  aria-label={node.name + ' Activity 추가'}
+                  onClick={() => onCreate({ group: '설계 총괄', wbsId: node.id })}
+                >
+                  + Activity
+                </Button>
                 <Button disabled={busy} onClick={() => setDraft({ ...node })}>
                   편집
                 </Button>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { groups, today, fromDay, toDay } from '../../core/model.ts';
+import { groups, today, fromDay, toDay, type WbsNode } from '../../core/model.ts';
 import { validateDates } from '../../core/timeline.ts';
+import { summarizeWbs } from '../../core/wbs.ts';
 import type { ActivityDraft } from '../../client/workspace-contract.ts';
 import { Dialog } from '../../components/ui/dialog.tsx';
 import { Button } from '../../components/ui/button.tsx';
@@ -8,15 +9,27 @@ import { Input } from '../../components/ui/input.tsx';
 import { Select } from '../../components/ui/select.tsx';
 import { Checkbox } from '../../components/ui/checkbox.tsx';
 
-export type ActivitySeed = { group: string; start?: number; end?: number; milestone?: boolean };
+export type ActivitySeed = {
+  group: string;
+  start?: number;
+  end?: number;
+  milestone?: boolean;
+  wbsId?: string | null;
+};
 type Props = {
   seed: ActivitySeed;
+  wbs: readonly WbsNode[];
   onClose(): void;
   onSave(draft: ActivityDraft): Promise<boolean>;
 };
-export function ActivityCreateDialog({ seed, onClose, onSave }: Props) {
+export function ActivityCreateDialog({ seed, wbs, onClose, onSave }: Props) {
   const [name, setName] = useState('');
   const [group, setGroup] = useState(seed.group);
+  const [wbsId, setWbsId] = useState(seed.wbsId ?? '');
+  const options = summarizeWbs(wbs, [], []).map(({ node, depth }) => ({
+    value: node.id,
+    label: '　'.repeat(depth) + node.code + ' · ' + node.name,
+  }));
   const [start, setStart] = useState(fromDay(seed.start ?? today()));
   const [end, setEnd] = useState(fromDay(seed.end ?? (seed.start ?? today()) + 7));
   const [milestone, setMilestone] = useState(!!seed.milestone);
@@ -42,6 +55,7 @@ export function ActivityCreateDialog({ seed, onClose, onSave }: Props) {
               printable: 1,
               status: '미착수',
               note: '',
+              ...(wbsId ? { create_wbs_id: wbsId } : {}),
             };
             validateDates(draft);
             if (await onSave(draft)) onClose();
@@ -71,6 +85,15 @@ export function ActivityCreateDialog({ seed, onClose, onSave }: Props) {
             disabled={busy}
             options={groups.map((g) => ({ value: g, label: g }))}
             onChange={(e) => setGroup(e.target.value)}
+          />
+        </label>
+        <label>
+          WBS
+          <Select
+            value={wbsId}
+            disabled={busy}
+            options={[{ value: '', label: '미지정' }, ...options]}
+            onChange={(e) => setWbsId(e.target.value)}
           />
         </label>
         <label>

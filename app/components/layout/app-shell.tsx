@@ -161,6 +161,7 @@ export function AppShell() {
               snapshot={state.snapshot}
               busy={state.busy}
               actions={actions}
+              onCreate={setActivityDialog}
             />
           )}
           {activities && state.snapshot && (
@@ -241,6 +242,7 @@ export function AppShell() {
           {activityDialog && state.snapshot && (
             <ActivityCreateDialog
               seed={activityDialog}
+              wbs={state.snapshot.wbs}
               onClose={() => setActivityDialog(null)}
               onSave={actions.createActivity}
             />

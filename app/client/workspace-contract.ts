@@ -81,7 +81,7 @@ export type ActivityDraft = Pick<
   | 'printable'
   | 'status'
   | 'note'
->;
+> & { create_wbs_id?: string | null };
 export type DefinitionInput = {
   group_name: string;
   section: string;

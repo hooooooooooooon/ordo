@@ -109,7 +109,7 @@ export function renderGanttSvg(layout: ScheduleLayout, options: RenderOptions): 
   for (const row of rows) {
     const y = row.y;
     if (row.group) {
-      if (row.editableGroup !== false)
+      if (row.editableGroup !== false || row.createWbsId !== undefined)
         root.append(
           rect(left, y, w - left, rowH, 'transparent', { class: 'empty-row', 'data-group': row.g }),
         );

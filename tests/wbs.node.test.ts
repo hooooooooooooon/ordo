@@ -82,3 +82,42 @@ test('WBS persistence, independent discipline, cycle and project isolation, summ
     store.db.close();
   }
 });
+
+test('create Activity with WBS in one transaction, undo and restore classification', () => {
+  const store = openStore(':memory:');
+  try {
+    let p = store.command({ op: 'create', name: 'Atomic WBS', demo: true }) as Snapshot;
+    const command = (op: string, values: object) =>
+      store.command({
+        op,
+        project: p.project.id,
+        revision: p.project.revision,
+        ...values,
+      }) as Snapshot;
+    p = command('wbs_save', { patch: { id: 'target', parent_id: null, code: '01', name: 'Target', sort_order: 0 } });
+    const draft = {
+      id: 'new-activity',
+      group_name: '기계',
+      name: 'Assigned',
+      start_day: p.activities[1]!.start_day,
+      end_day: p.activities[1]!.end_day,
+      create_wbs_id: 'target',
+    };
+    const save = (patches: unknown[]) => command('save', { table: 'activities', patches });
+    const before = p;
+    assert.throws(() => save([{ ...draft, create_wbs_id: 'missing' }]));
+    assert.deepEqual(store.snapshot(p.project.id), before);
+    p = save([draft]);
+    assert.equal(p.project.revision, before.project.revision + 1);
+    assert.equal(p.activities.find((a) => a.id === draft.id)?.group_name, '기계');
+    const control = p.activityControls.find((c) => c.activity_id === draft.id);
+    assert.equal(control?.wbs_id, 'target');
+    assert.throws(() => save([{ id: draft.id, create_wbs_id: null }]));
+    p = save([{ id: draft.id, deleted: true }]);
+    assert.ok(!p.activityControls.some((c) => c.activity_id === draft.id));
+    p = save([draft]);
+    assert.deepEqual(p.activityControls.find((c) => c.activity_id === draft.id), control);
+  } finally {
+    store.db.close();
+  }
+});

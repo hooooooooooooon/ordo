@@ -23,7 +23,7 @@ type GestureOptions = {
   isBusy(): boolean;
   say(message: string): void;
   onSelect(id: string): void;
-  newActivity(group: string, start: number, end: number): void;
+  newActivity(group: string, start: number, end: number, wbsId?: string | null): void;
   activityPatch(patches: ActivityPatch[]): Promise<boolean>;
   getHost(): HTMLElement;
   onScroll(x: number, y: number): void;
@@ -58,6 +58,7 @@ export function bindGanttGestures(options: GestureOptions) {
     mode: DragMode | 'create' | 'reorder';
     a?: Activity;
     g: string;
+    wbsId?: string | null;
     rowY: number;
     startX: number;
     startY: number;
@@ -113,6 +114,7 @@ export function bindGanttGestures(options: GestureOptions) {
       mode: g ? 'create' : target.hasAttribute('data-reorder') ? 'reorder' : mode!,
       a,
       g: row.g,
+      wbsId: row.createWbsId,
       rowY: row.y,
       startX: px(e),
       startY: py(e),
@@ -164,7 +166,8 @@ export function bindGanttGestures(options: GestureOptions) {
       }
       return;
     }
-    if (t.mode === 'create' && t.preview) newActivity(t.g, t.preview.start_day, t.preview.end_day);
+    if (t.mode === 'create' && t.preview)
+      newActivity(t.g, t.preview.start_day, t.preview.end_day, t.wbsId);
     else if (t.mode === 'reorder' && t.a) {
       const target = rows.find(
         (r) => r.a && r.g === t.g && t.rowY >= r.y && t.rowY < r.y + rowH,

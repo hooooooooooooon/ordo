@@ -168,6 +168,7 @@ export type Snapshot = {
 export type ActivityPatch = Pick<Activity, 'id'> &
   Partial<Omit<Activity, 'id' | 'project_id'>> & {
     deleted?: boolean;
+    create_wbs_id?: string | null;
   };
 export const DAY_MS = 86400000;
 export const toDay = (s: string): number => {

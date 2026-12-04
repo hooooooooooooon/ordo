@@ -324,6 +324,8 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
           }
         }
         if (table === 'activities') {
+          if (old && Object.hasOwn(input, 'create_wbs_id'))
+            throw Error('Use Activity classification to change an existing WBS');
           const a = {
             milestone: 0,
             sort_order: 0,
@@ -370,6 +372,27 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
           } as typeof dependencySchema.$inferInsert);
         else insert(table, { ...fields, id, project_id: p });
         history(p, table, id, old ?? null, get(`SELECT * FROM ${table} WHERE id=?`, id) ?? null);
+        if (table === 'activities' && !old && Object.hasOwn(input, 'create_wbs_id')) {
+          const wbs = input.create_wbs_id === null ? null : nonempty(input.create_wbs_id);
+          const before = get(
+            'SELECT * FROM activity_controls WHERE project_id=? AND activity_id=?',
+            p,
+            id,
+          );
+          if (!before) throw Error('Activity classification missing');
+          if (
+            db.prepare('UPDATE activity_controls SET wbs_id=? WHERE project_id=? AND activity_id=?')
+              .run(wbs, p, id).changes !== 1
+          )
+            throw Error('Activity classification failed');
+          history(
+            p,
+            'activity_controls',
+            id,
+            before,
+            get('SELECT * FROM activity_controls WHERE project_id=? AND activity_id=?', p, id),
+          );
+        }
       }
       if (table === 'dependencies') {
         const edges = all(
