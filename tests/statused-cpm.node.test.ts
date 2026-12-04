@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { analyzeStatusedCpm } from '../app/core/statused-cpm.ts';
-import type { Activity, Dependency } from '../app/core/model.ts';
+import { toDay, type Activity, type Dependency } from '../app/core/model.ts';
+import { MIN_DAY, MAX_DAY } from '../app/core/calendar.ts';
+import {
+  captureForecast,
+  forecastPayload,
+  FORECAST_POLICY,
+  TARGET_FORECAST_POLICY,
+} from '../app/core/forecast-revision.ts';
 import type { ProgressRecord } from '../app/core/project-controls.ts';
 
 function activity(id: string, duration = 2): Activity {
@@ -188,4 +195,151 @@ test('retained logic ALAP places only movable work and rechecks relations', () =
   assert.equal(b.remainingStart, 120);
   assert.equal(result.constraintFeasible, true);
   assert.deepEqual(result.violations, []);
+});
+
+test('mixed actual, retained logic, holidays, relationships and target policies remain independent', () => {
+  const d = toDay('2026-12-04'); // Friday
+  const snapshot = input([]);
+  snapshot.dataDate = d;
+  snapshot.activities = [
+    { ...activity('a'), start_day: d - 7, end_day: d - 4 },
+    { ...activity('b'), start_day: d - 7, end_day: d - 2 },
+    { ...activity('c'), start_day: d - 4, end_day: d - 2 },
+    { ...activity('d'), start_day: d - 3, end_day: d - 1 },
+    { ...activity('m'), start_day: d + 8, end_day: d + 8, milestone: 1 },
+    { ...activity('excluded'), applicable: 0 },
+  ];
+  snapshot.activityProgress = [
+    {
+      ...running('a', d - 7, 0),
+      actual_finish: d - 4,
+      activity_status: 'complete',
+      progress: 100,
+    },
+    running('b', d - 6, 3),
+    running('c', d - 2, 2),
+  ];
+  snapshot.calendars = [
+    { id: 'week', project_id: 'p', name: 'Weekdays', week_mask: 31 },
+    { id: 'all', project_id: 'p', name: 'All', week_mask: 127 },
+  ];
+  snapshot.defaultCalendarId = 'all';
+  snapshot.activityCalendars = ['b', 'd'].map((activity_id) => ({
+    project_id: 'p',
+    activity_id,
+    calendar_id: 'week',
+  }));
+  snapshot.calendarExceptions = [{ project_id: 'p', calendar_id: 'week', day: d + 3, working: 0 }];
+  snapshot.dependencies = [
+    { ...edge('FS', 2, 'b'), id: 'ab' },
+    { ...edge('FS', -1, 'c'), id: 'bc', predecessor_id: 'b' },
+    { ...edge('SS', 1, 'd'), id: 'cd-ss', predecessor_id: 'c' },
+    { ...edge('FF', 1, 'd'), id: 'cd-ff', predecessor_id: 'c' },
+    { ...edge('SF', -1, 'd'), id: 'bd-sf', predecessor_id: 'b' },
+    { ...edge('FS', 0, 'm'), id: 'dm', predecessor_id: 'd' },
+    { ...edge('FS', 0, 'm'), id: 'em', predecessor_id: 'excluded' },
+  ];
+  snapshot.activityConstraints = [
+    { project_id: 'p', activity_id: 'm', kind: 'MS', day: d + 8 },
+    { project_id: 'p', activity_id: 'm', kind: 'MF', day: d + 8 },
+  ];
+  const before = structuredClone(snapshot);
+  const legacy = captureForecast(snapshot);
+  assert.equal(legacy.policy, FORECAST_POLICY);
+  assert.ok(legacy.result.calculationPossible);
+  const natural = legacy.result;
+  assert.equal(natural.finish, d + 8);
+  assert.equal(natural.constraintFeasible, true);
+  assert.deepEqual(natural.excludedEdges, ['em']);
+  assert.deepEqual(
+    natural.violations.map((v) => [v.relationshipId, v.source]),
+    [
+      ['ab', 'actual'],
+      ['bc', 'forecast'],
+    ],
+  );
+  assert.deepEqual(
+    natural.rows.map((row) => [
+      row.id,
+      row.calculatedStart,
+      row.calculatedFinish,
+      row.remainingStart,
+    ]),
+    [
+      ['a', d - 7, d - 4, null],
+      ['b', d - 6, d + 6, d],
+      ['c', d - 2, d + 7, d + 5],
+      ['d', d + 6, d + 8, d + 6],
+      ['m', d + 8, d + 8, d + 8],
+    ],
+  );
+  const reopen = (payload: ReturnType<typeof captureForecast>) =>
+    forecastPayload({
+      id: 'revision',
+      project_id: 'p',
+      name: 'Frozen',
+      source_revision: 3,
+      created_at: '2026-12-04T00:00:00.000Z',
+      payload_json: JSON.stringify(payload),
+    });
+  assert.deepEqual(reopen(legacy), legacy);
+  for (const target of [d + 1, d + 8, d + 12]) {
+    const current = captureForecast({ ...snapshot, targetFinishDay: target });
+    assert.equal(current.policy, TARGET_FORECAST_POLICY);
+    assert.ok(current.result.calculationPossible);
+    assert.equal(current.result.finish, natural.finish);
+    assert.equal(current.result.targetOverrunDays, Math.max(0, d + 8 - target));
+    assert.deepEqual(
+      current.result.rows.map((row) => [
+        row.calculatedStart,
+        row.calculatedFinish,
+        row.totalFloat,
+      ]),
+      natural.rows.map((row) => [row.calculatedStart, row.calculatedFinish, row.totalFloat]),
+    );
+    if (target === d + 1) {
+      const working = current.result.rows.find((row) => row.id === 'd')!;
+      assert.equal(current.result.targetOverrunDays, 7);
+      assert.equal(working.targetNegativeFloat, -4);
+    }
+    assert.deepEqual(reopen(current), current);
+  }
+  const conflicting = analyzeStatusedCpm({
+    ...snapshot,
+    activityConstraints: [
+      ...snapshot.activityConstraints,
+      { project_id: 'p', activity_id: 'a', kind: 'MF', day: d - 3 },
+      { project_id: 'p', activity_id: 'd', kind: 'FNLT', day: d + 7 },
+    ],
+  });
+  assert.ok(conflicting.calculationPossible);
+  assert.equal(conflicting.constraintFeasible, false);
+  assert.equal(conflicting.rows.find((row) => row.id === 'a')?.calculatedFinish, d - 4);
+  assert.deepEqual(
+    conflicting.constraintViolations?.map((v) => [v.activityId, v.kind, v.reason]),
+    [
+      ['a', 'MF', 'actual'],
+      ['d', 'FNLT', 'boundary'],
+    ],
+  );
+  assert.deepEqual(snapshot, before);
+});
+
+test('statused CPM accepts representable Gregorian boundaries and rejects overflow', () => {
+  for (const start of [MIN_DAY, MAX_DAY - 2]) {
+    const snapshot = input([]);
+    snapshot.activities = [{ ...activity('a'), start_day: start, end_day: start + 2 }];
+    snapshot.activityProgress = [];
+    snapshot.dataDate = start;
+    snapshot.targetFinishDay = start + 2;
+    const result = analyzeStatusedCpm(snapshot);
+    assert.ok(result.calculationPossible);
+    assert.equal(result.finish, start + 2);
+    assert.equal(result.rows[0]?.totalFloat, 0);
+    assert.equal(result.rows[0]?.targetTotalFloat, 0);
+    if (start > MIN_DAY) {
+      snapshot.dataDate = MAX_DAY;
+      assert.equal(analyzeStatusedCpm(snapshot).calculationPossible, false);
+    }
+  }
 });

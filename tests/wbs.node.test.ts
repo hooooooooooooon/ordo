@@ -288,10 +288,16 @@ test('0012 migrates an existing 0011 file without resetting discipline or projec
     try {
       let p = store.snapshot('project');
       assert.equal(p.project.revision, 7);
-      assert.deepEqual(p.activities.map((a) => a.sort_order), [10, 20, 30]);
+      assert.deepEqual(
+        p.activities.map((a) => a.sort_order),
+        [10, 20, 30],
+      );
       assert.equal(p.activityControls.find((c) => c.activity_id === 'earlier')?.wbs_sort_order, 0);
       assert.equal(p.activityControls.find((c) => c.activity_id === 'later')?.wbs_sort_order, 1);
-      assert.equal(p.activityControls.find((c) => c.activity_id === 'unassigned')?.wbs_sort_order, 0);
+      assert.equal(
+        p.activityControls.find((c) => c.activity_id === 'unassigned')?.wbs_sort_order,
+        0,
+      );
       p = store.command({
         op: 'wbs_activity_reorder',
         project: 'project',
