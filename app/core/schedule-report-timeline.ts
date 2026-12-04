@@ -99,8 +99,7 @@ function containingSlot(timeline: ReportTimeline, day: number) {
 // The exclusive end of the final month is a valid boundary.
 export function reportDayPosition(timeline: ReportTimeline, day: number): number {
   if (!Number.isInteger(day)) throw Error('Invalid report day');
-  if (timeline.slots.length && day === timeline.slots.at(-1)!.end)
-    return timeline.slots.length;
+  if (timeline.slots.length && day === timeline.slots.at(-1)!.end) return timeline.slots.length;
   const index = containingSlot(timeline, day);
   const slot = timeline.slots[index]!;
   return index + (day - slot.start) / (slot.end - slot.start);
