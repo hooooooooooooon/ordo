@@ -71,6 +71,8 @@ export function bindGanttGestures(options: GestureOptions) {
   };
   let gesture: Gesture | undefined;
   let lastPointer: PointerEvent | undefined;
+  let frame: number | undefined;
+  let lastFrame = 0;
   const px = (e: PointerEvent) => e.clientX - pane.getBoundingClientRect().left + pane.scrollLeft;
   const py = (e: PointerEvent) => e.clientY - pane.getBoundingClientRect().top + pane.scrollTop;
   function drawPreview(t: Gesture) {
@@ -143,12 +145,58 @@ export function bindGanttGestures(options: GestureOptions) {
     if (t.preview)
       say(`미리보기 · ${fromDay(t.preview.start_day)} → ${fromDay(t.preview.end_day)}`);
   }
-  listen('pointermove', update);
+  // The frozen label/header never count as usable timeline viewport.
+  // Scroll only the relevant axis after a real drag, with one RAF per capture.
+  function edgeSpeed(value: number, min: number, max: number) {
+    const zone = Math.min(48, (max - min) / 3);
+    if (zone <= 0) return 0;
+    if (value < min + zone) return -Math.min(1, (min + zone - value) / zone) * 720;
+    if (value > max - zone) return Math.min(1, (value - max + zone) / zone) * 720;
+    return 0;
+  }
+  function autoScroll(time: number) {
+    frame = undefined;
+    const t = gesture;
+    const e = lastPointer;
+    if (!t || !e || isBusy()) return;
+    const elapsed = lastFrame ? Math.min(32, time - lastFrame) / 1000 : 0;
+    lastFrame = time;
+    const bounds = pane.getBoundingClientRect();
+    const dx =
+      t.mode === 'reorder'
+        ? 0
+        : edgeSpeed(e.clientX, bounds.left + left, bounds.left + pane.clientWidth);
+    const dy =
+      t.mode === 'reorder'
+        ? edgeSpeed(e.clientY, bounds.top + layout.header, bounds.top + pane.clientHeight)
+        : 0;
+    const oldX = pane.scrollLeft;
+    const oldY = pane.scrollTop;
+    pane.scrollLeft += Math.round(dx * elapsed);
+    pane.scrollTop += Math.round(dy * elapsed);
+    if (oldX !== pane.scrollLeft || oldY !== pane.scrollTop) syncScroll();
+    frame = requestAnimationFrame(autoScroll);
+  }
+  listen('pointermove', (e) => {
+    update(e);
+    if (
+      gesture &&
+      e.pointerId === gesture.id &&
+      frame === undefined &&
+      (Math.abs(px(e) - gesture.startX) > 3 || Math.abs(py(e) - gesture.startY) > 3)
+    ) {
+      lastFrame = 0;
+      frame = requestAnimationFrame(autoScroll);
+    }
+  });
   function clear() {
     const t = gesture;
     if (!t) return;
     gesture = undefined;
     lastPointer = undefined;
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    frame = undefined;
+    lastFrame = 0;
     t.node?.remove();
     t.old?.removeAttribute('opacity');
     if (s.hasPointerCapture(t.id)) s.releasePointerCapture(t.id);

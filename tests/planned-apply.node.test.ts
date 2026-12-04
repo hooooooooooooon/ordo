@@ -107,7 +107,10 @@ test('constrained planned apply is authoritative, revision-checked and atomic on
     store.db.close();
     store = openStore(path);
     assert.deepEqual(store.snapshot(p.project.id), p);
-    assert.deepEqual(readPlannedApplication(store.snapshot(p.project.id).plannedApplications![0]!), decoded);
+    assert.deepEqual(
+      readPlannedApplication(store.snapshot(p.project.id).plannedApplications![0]!),
+      decoded,
+    );
     p = command('target_finish', { target_finish_day: 8 });
     assert.equal(preparePlannedApply(p).allowed, false);
     assert.throws(() => command('planned_apply', { confirmed: true }), /infeasible/);

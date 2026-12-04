@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import type { Snapshot } from '../app/core/model.ts';
+import { snapDelta } from '../app/core/timeline.ts';
 
 test('move, resize, undo, redo, reopen against actual SQLite', async ({ page, request }) => {
   const created = await request.post('/api', {
@@ -87,5 +88,65 @@ test('move, resize, undo, redo, reopen against actual SQLite', async ({ page, re
   expect(reopened.activities.find((x) => x.id === a.id)).toMatchObject({
     start_day: a.start_day + 10,
     end_day: a.end_day + 4,
+  });
+});
+
+test('edge autoscroll keeps one captured preview and supports escape and commit', async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 800 });
+  const created = await request.post('/api', {
+    data: { op: 'create', name: 'Auto scroll', demo: true },
+  });
+  expect(created.ok()).toBeTruthy();
+  const initial: Snapshot = await created.json();
+  const a = initial.activities[1]!;
+  const read = async (): Promise<Snapshot> => {
+    const result = await request.get('/api?project=' + encodeURIComponent(initial.project.id));
+    expect(result.ok()).toBeTruthy();
+    return result.json();
+  };
+  await page.goto('/');
+  await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(initial.project.id);
+  const pane = page.locator('.gantt');
+  const move = pane.locator(`[data-id="${a.id}"] [data-mode="move"]`);
+  async function begin() {
+    await move.scrollIntoViewIfNeeded();
+    const bar = await move.boundingBox();
+    const bounds = await pane.boundingBox();
+    if (!bar || !bounds) throw Error('Missing gesture geometry');
+    const scroll = await pane.evaluate((el) => ({
+      x: el.scrollLeft,
+      width: el.clientWidth,
+    }));
+    const x = bar.x + bar.width / 2;
+    const y = bar.y + bar.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(bounds.x + scroll.width - 5, y, { steps: 5 });
+    await expect.poll(() => pane.evaluate((el) => el.scrollLeft)).toBeGreaterThan(scroll.x + 80);
+    return { x, y, scroll, bounds };
+  }
+  await begin();
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  expect(await read()).toEqual(initial);
+  await pane.evaluate((el) => {
+    el.scrollLeft = 0;
+  });
+  const drag = await begin();
+  const finishX = drag.bounds.x + drag.scroll.width - 100;
+  await page.mouse.move(finishX, drag.y);
+  const endScroll = await pane.evaluate((el) => el.scrollLeft);
+  const delta = snapDelta((finishX - drag.x + endScroll - drag.scroll.x) / 12, 'half-week');
+  await page.mouse.up();
+  await expect
+    .poll(async () => (await read()).project.revision)
+    .toBe(initial.project.revision + 1);
+  const saved = await read();
+  expect(saved.activities.find((row) => row.id === a.id)).toMatchObject({
+    start_day: a.start_day + delta,
+    end_day: a.end_day + delta,
   });
 });

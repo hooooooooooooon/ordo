@@ -119,6 +119,11 @@ test('constrained Planned Apply confirms a separate server audit and rejects an 
   const history = page.getByRole('table', { name: 'Planned 적용 변경' });
   await expect(history.getByRole('row')).toHaveCount(3);
   await expect(history.getByRole('cell', { name: fromDay(20000), exact: true })).toBeVisible();
-  await expect(history.getByRole('cell', { name: fromDay(20005), exact: true })).toBeVisible();
+  await expect(
+    history.getByRole('row').filter({ hasText: b }).getByRole('cell', {
+      name: fromDay(20005),
+      exact: true,
+    }),
+  ).toBeVisible();
   expect((await read()).project.revision).toBe(snapshot.project.revision);
 });
