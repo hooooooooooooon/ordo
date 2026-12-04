@@ -1,18 +1,39 @@
+import { useState } from 'react';
 import { fromDay, type Snapshot } from '../../core/model.ts';
 import { buildScheduleReport } from '../../core/schedule-report.ts';
+import { buildScheduleWorkbook, SCHEDULE_WORKBOOK_MIME } from '../../core/schedule-workbook.ts';
 import { WorkspaceHeading } from '../../components/layout/workspace-heading.tsx';
 import { Button } from '../../components/ui/button.tsx';
 
 export function OutputWorkspace({ snapshot, onExport }: { snapshot: Snapshot; onExport(): void }) {
   const report = buildScheduleReport(snapshot);
+  const [exportError, setExportError] = useState<string | null>(null);
+  function exportWorkbook() {
+    setExportError(null);
+    try {
+      const bytes = buildScheduleWorkbook(report);
+      const url = URL.createObjectURL(new Blob([bytes], { type: SCHEDULE_WORKBOOK_MIME }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'ORDO-schedule-r' + report.revision + '.xlsx';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : 'Excel 내보내기 실패');
+    }
+  }
   return (
     <section className="react-workspace report-workspace">
       <WorkspaceHeading title="출력" description="프로젝트 자료 내보내기">
         <div className="row">
           <Button onClick={onExport}>프로젝트 JSON 내보내기</Button>
+          <Button onClick={exportWorkbook}>Excel 일정표 내보내기</Button>
           <Button onClick={() => window.print()}>계획 일정표 인쇄</Button>
         </div>
       </WorkspaceHeading>
+      {exportError && <p role="alert">{exportError}</p>}
       <article className="body report-sheet" aria-label="계획 일정표">
         <h2>{report.projectName} — 계획 일정표</h2>
         <p>
