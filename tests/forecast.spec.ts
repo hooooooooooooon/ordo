@@ -71,6 +71,17 @@ test('explicit forecast apply changes plan once and preserves frozen revision', 
     expect(r.ok()).toBeTruthy();
     current = await r.json();
   }
+  const renamed = await request.post('/api', {
+    data: {
+      op: 'save',
+      project: pid,
+      revision: current.project.revision,
+      table: 'activities',
+      patches: current.activities.map((a) => ({ id: a.id, name: 'Applied ' + a.name })),
+    },
+  });
+  expect(renamed.ok()).toBeTruthy();
+  current = await renamed.json();
   const before = current;
   async function read(): Promise<Snapshot> {
     const r = await request.get('/api?project=' + encodeURIComponent(pid));
@@ -100,7 +111,16 @@ test('explicit forecast apply changes plan once and preserves frozen revision', 
   await expect(apply).toBeDisabled();
   const history = page.getByRole('table', { name: 'Forecast 적용 이력' });
   await history.getByRole('button', { name: '변경 조회' }).click();
-  await expect(page.getByRole('table', { name: 'Forecast 적용 변경' })).toBeVisible();
+  const detail = page.getByRole('table', { name: 'Forecast 적용 변경' });
+  await expect(detail).toBeVisible();
+  const changed = before.activities.filter((a) =>
+    saved.activities.some(
+      (b) => b.id === a.id && (b.start_day !== a.start_day || b.end_day !== a.end_day),
+    ),
+  );
+  expect(changed.length).toBeGreaterThan(0);
+  for (const a of changed)
+    await expect(detail.getByRole('cell', { name: a.name, exact: true })).toBeVisible();
   await history.getByRole('button', { name: '역적용', exact: true }).click();
   await dialog.getByRole('button', { name: '취소', exact: true }).click();
   expect((await read()).project.revision).toBe(saved.project.revision);
@@ -112,6 +132,25 @@ test('explicit forecast apply changes plan once and preserves frozen revision', 
   expect(reversed.forecastApplications).toEqual(saved.forecastApplications);
   expect(reversed.forecastRevisions).toEqual(saved.forecastRevisions);
   await expect(history.getByRole('button', { name: '역적용', exact: true })).toBeDisabled();
+  const afterRename = await request.post('/api', {
+    data: {
+      op: 'save',
+      project: pid,
+      revision: reversed.project.revision,
+      table: 'activities',
+      patches: changed.map((a) => ({ id: a.id, name: 'Later ' + a.name })),
+    },
+  });
+  expect(afterRename.ok()).toBeTruthy();
+  await page.reload();
+  await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(pid);
+  await nav.getByRole('button', { name: 'Statused CPM', exact: true }).click();
+  await history.getByRole('button', { name: '변경 조회' }).click();
+  const reverseDetail = page.getByRole('table', { name: 'Forecast 역적용 변경' });
+  for (const a of changed) {
+    await expect(detail.getByRole('cell', { name: a.name, exact: true })).toBeVisible();
+    await expect(reverseDetail.getByRole('cell', { name: a.name, exact: true })).toBeVisible();
+  }
 });
 
 test('Master Schedule displays saved Forecast dates independently from current Data Date', async ({
