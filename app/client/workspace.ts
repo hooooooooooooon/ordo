@@ -304,6 +304,7 @@ export function createWorkspaceController(
     saveProgress: (patch) => command({ op: 'progress_save', patch }),
     saveConstraints: (activity_id, constraints) =>
       command({ op: 'constraints_save', patch: { activity_id, constraints } }),
+    saveForecast: (name) => command({ op: 'forecast_save', name }),
     createBaseline: (name) => command({ op: 'baseline_create', name }),
     selectBaseline: (baseline_id) => command({ op: 'baseline_select', baseline_id }),
     saveCalendar: (patch) => command({ op: 'calendar_save', patch }),
