@@ -564,7 +564,7 @@ test('feasible mixed v2 forecast applies and reverses only unstarted plan on a r
     assert.deepEqual(p.forecastReversals, restored.forecastReversals);
     const audit = readForecastApplication(application, record, p.project.id);
     assert.ok(audit.ok);
-    assert.equal(audit.payload.changes.find((change) => change.id === 'c')?.name, 'c');
+    assert.equal(audit.frozen.inputs.activities.find((activity) => activity.id === 'c')?.name, 'c');
     assert.equal(readForecastReversal(reversal, application, record, p.project.id).ok, true);
     store.db.close();
     store = openStore(path);
