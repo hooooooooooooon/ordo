@@ -1,4 +1,5 @@
 import type { Activity, Dependency } from './model.ts';
+import type { ConstraintViolation } from './constraints.ts';
 
 export type CpmActivity = Pick<
   Activity,
@@ -18,6 +19,9 @@ export type CpmRow = {
   totalFloat: number;
   freeFloat: number;
   critical: boolean;
+  scheduledStart?: number;
+  scheduledFinish?: number;
+  negativeFloat?: number;
 };
 export type CpmResult = {
   start: number | null;
@@ -25,6 +29,9 @@ export type CpmResult = {
   rows: CpmRow[];
   violations: { id: string; deficit: number }[];
   excludedEdges: string[];
+  constraintViolations?: (ConstraintViolation & { activityId: string })[];
+  placementViolations?: { id: string; deficit: number }[];
+  constraintFeasible?: boolean;
 };
 type WeightedEdge = { edge: CpmEdge; from: string; to: string; weight: number };
 
