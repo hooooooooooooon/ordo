@@ -156,7 +156,9 @@ test('mixed calendar network preserves natural placement across contractual targ
     assert.equal(result.finish, natural.finish);
     assert.equal(result.targetOverrunDays, overrun);
     assert.deepEqual(
-      result.rows.map(({ targetTotalFloat: _total, targetNegativeFloat: _negative, ...row }) => row),
+      result.rows.map(
+        ({ targetTotalFloat: _total, targetNegativeFloat: _negative, ...row }) => row,
+      ),
       natural.rows,
     );
     const b = result.rows.find((row) => row.id === 'B')!;
