@@ -74,7 +74,12 @@ export function CpmWorkspace({ snapshot, busy, onSave, onApply, onApplyConstrain
           disabled={busy || !count || !!analysis.error || missesTarget}
           onClick={() => {
             setApplyError('');
-            setConfirmation({ revision: snapshot.project.revision, patches, constrained: hasConstraints, count });
+            setConfirmation({
+              revision: snapshot.project.revision,
+              patches,
+              constrained: hasConstraints,
+              count,
+            });
           }}
         >
           계산 일정 적용 ({count})

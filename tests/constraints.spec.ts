@@ -67,7 +67,11 @@ test('constrained Planned Apply confirms a separate server audit and rejects an 
     return r.json();
   };
   const activity = (id: string, start_day: number, end_day: number) => ({
-    id, name: id, group_name: '건축', start_day, end_day,
+    id,
+    name: id,
+    group_name: '건축',
+    start_day,
+    end_day,
   });
   const a = pid + '-a';
   const b = pid + '-b';
