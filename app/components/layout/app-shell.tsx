@@ -61,6 +61,7 @@ export function AppShell() {
     saveProgress: (patch) => controller.current?.saveProgress(patch) ?? Promise.resolve(false),
     saveConstraints: (activity, constraints) =>
       controller.current?.saveConstraints(activity, constraints) ?? Promise.resolve(false),
+    saveForecast: (name) => controller.current?.saveForecast(name) ?? Promise.resolve(false),
     createBaseline: (name) => controller.current?.createBaseline(name) ?? Promise.resolve(false),
     selectBaseline: (id) => controller.current?.selectBaseline(id) ?? Promise.resolve(false),
     saveCalendar: (patch) => controller.current?.saveCalendar(patch) ?? Promise.resolve(false),
@@ -170,7 +171,12 @@ export function AppShell() {
             />
           )}
           {state.snapshot && state.menu === 'Statused CPM' && (
-            <StatusedCpmWorkspace key={state.projectId} snapshot={state.snapshot} />
+            <StatusedCpmWorkspace
+              key={state.projectId}
+              snapshot={state.snapshot}
+              busy={state.busy}
+              onSave={actions.saveForecast}
+            />
           )}
           {cpm && state.snapshot && (
             <CpmWorkspace
