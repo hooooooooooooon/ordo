@@ -212,6 +212,7 @@ test('short bars and milestones retain distinct hit areas at month scale', async
       return current.activities.find((a) => a.id === 'short')?.end_day;
     })
     .toBe(start + 3);
+  await expect(page.locator('.gantt')).toHaveAttribute('aria-busy', 'false');
   await milestone.focus();
   await milestone.press('ArrowRight');
   await expect
