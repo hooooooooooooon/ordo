@@ -2,15 +2,14 @@
 
 Architectural Design & Project Controls
 
-건축설계 PM을 위한 Primavera 지향 로컬 프로젝트 관리 소프트웨어. ALPS와 독립적으로 개발한다.
+Primavera 지향 건축설계 PM 및 프로젝트 공정관리 소프트웨어. ALPS와 독립적으로 개발한다.
 
-## Development contract
+D01 원본 ZIP의 데이터 모델과 일정 엔진을 인수 중이다. 현재 브랜치는 부분 인수이며 실행 가능한 제품 전체가 아니다. NOT GREEN.
 
-- Windows / Node.js 24 LTS / React Router Framework Mode / TypeScript strict / SQLite / Drizzle / Zod.
-- WBS, activities, relationships, calendars, CPM, baseline, progress, BoD, discipline checklists, decisions, permitting and deliverables.
-- SVG and Pointer Events schedule editor; SQLite is the source of truth; Excel and PDF are baked outputs.
-- Localhost only by default. No production project data, credentials, or local databases in Git.
+## Architecture
 
-## Status
+Windows / Node.js 24 LTS / React Router Framework Mode / TypeScript strict / SQLite / Drizzle / Zod. SVG and Pointer Events schedule editor. SQLite source of truth, Excel and PDF baked output.
 
-D01 source package exists separately; this commit initializes the remote repository only. D01 import and Windows/Node 24, Framework Mode and browser E2E verification remain pending. NOT GREEN.
+## Development
+
+See AGENTS.md and docs/D02-NEXT.md. The original D01 verification report records historical Linux/Node 22 tests, not a verified result for this remote commit.

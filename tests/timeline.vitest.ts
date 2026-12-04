@@ -1,0 +1,4 @@
+import { describe, it, expect } from 'vitest';
+import { dragDates, monthHeaders, snapDelta, dateRange } from '../app/core/timeline.ts';
+import { toDay } from '../app/core/model.ts';
+describe('timeline', () => { it('uses actual Gregorian months', () => expect(monthHeaders(toDay('2028-02-01'), toDay('2028-04-01')).map(m => m.end - m.start)).toEqual([29, 31])); it('moves and clamps end/start', () => { const a = { start_day: 100, end_day: 110, milestone: 0 }; expect(dragDates(a, 'move', 7, 'week')).toEqual({ start_day: 107, end_day: 117 }); expect(dragDates(a, 'start', 99, 'day').start_day).toBe(109); expect(dragDates(a, 'end', -99, 'day').end_day).toBe(101); }); it('snaps both directions and creates reverse ranges', () => { expect(snapDelta(-3, 'half-week')).toBe(-3); expect(dateRange(8, 4)).toEqual({ start_day: 4, end_day: 8 }); }); });
