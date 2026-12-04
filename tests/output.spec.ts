@@ -42,7 +42,9 @@ test('report uses saved printable rows and excludes editor chrome in multipage p
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Excel 일정표 내보내기' }).click(),
   ]);
-  expect(download.suggestedFilename()).toBe('ORDO-schedule-r' + persisted.project.revision + '.xlsx');
+  expect(download.suggestedFilename()).toBe(
+    'ORDO-schedule-r' + persisted.project.revision + '.xlsx',
+  );
   const parts = readWorkbookPackage(await readFile(await download.path()));
   const register = parts.get('xl/worksheets/sheet2.xml')!;
   expect(register).toContain('<dimension ref="A1:H119"/>');
