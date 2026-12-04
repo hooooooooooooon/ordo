@@ -1,6 +1,7 @@
 import type { CpmResult } from '../../core/cpm.ts';
 import { fromDay } from '../../core/model.ts';
 import { DataTable } from '../../components/shared/data-table.tsx';
+import { ConstraintDiagnostics } from './constraint-diagnostics.tsx';
 
 const columns = [
   'Activity',
@@ -21,6 +22,15 @@ export function CpmResults({
   result: CpmResult;
   names: ReadonlyMap<string, string>;
 }) {
+  const constrained = result.constraintFeasible !== undefined;
+  const resultColumns = constrained
+    ? [
+        ...columns,
+        { key: 'placedStart', label: '배치 착수', numeric: false },
+        { key: 'placedFinish', label: '배치 종료', numeric: false },
+        { key: 'negative', label: 'Negative Float', numeric: true },
+      ]
+    : columns;
   return (
     <>
       <div className="body">
@@ -39,7 +49,7 @@ export function CpmResults({
           저장 일정 위반 {result.violations.length}건 / 미적용 관계 {result.excludedEdges.length}건
         </p>
       </div>
-      <DataTable columns={columns} label="CPM 계산 결과" empty={!result.rows.length}>
+      <DataTable columns={resultColumns} label="CPM 계산 결과" empty={!result.rows.length}>
         {result.rows.map((row) => (
           <tr key={row.id} className={row.critical ? 'critical-row' : undefined}>
             <td>{names.get(row.id) ?? row.id}</td>
@@ -51,9 +61,23 @@ export function CpmResults({
             <td className="numeric">{row.totalFloat}</td>
             <td className="numeric">{row.freeFloat}</td>
             <td>{row.critical ? 'Critical' : ''}</td>
+            {constrained && (
+              <>
+                <td>{fromDay(row.scheduledStart!)}</td>
+                <td>{fromDay(row.scheduledFinish!)}</td>
+                <td className="numeric">{row.negativeFloat}</td>
+              </>
+            )}
           </tr>
         ))}
       </DataTable>
+      {result.constraintFeasible !== undefined && (
+        <ConstraintDiagnostics
+          violations={result.constraintViolations ?? []}
+          names={names}
+          feasible={result.constraintFeasible}
+        />
+      )}
     </>
   );
 }
