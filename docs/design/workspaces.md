@@ -35,7 +35,7 @@ CPM은 계산/저장 날짜와 위반의 차이를 명시하고 산정 기준(�
 
 ## 6. Library / 출력
 
-Library는 표준/사용자/프로젝트 인스턴스 구분, version 및 출처, 검색/필터, explicit import/upgrade 및 conflict 표시. 표준 정의 편집과 프로젝트 수행값은 분리. 출력은 실제 계산과 독립한 report renderer; A3 가로 Excel 4주/8반주 매핑, 월 경계 보존 및 왜곡 표시, PDF page break. 현재 원본 JSON 및 저장 Revision 기반 계획 일정표의 독립 브라우저 인쇄를 구현했다. Excel Bake, 그래픽 간트 보고서 및 전용 PDF 엔진은 미구현.
+Library는 표준/사용자/프로젝트 인스턴스 구분, version 및 출처, 검색/필터, explicit import/upgrade 및 conflict 표시. 표준 정의 편집과 프로젝트 수행값은 분리. 출력은 실제 계산과 독립한 report renderer; A3 가로 Excel 4주/8반주 매핑, 월 경계 보존 및 왜곡 표시, PDF page break. 현재 원본 JSON 및 저장 Revision 기반 계획 일정표의 독립 브라우저 인쇄를 구현했다. D15에서 실제 OOXML Excel Bake를 연결했다. 그래픽 간트 보고서 및 전용 PDF 엔진은 미구현.
 
 ## 7. 상태 및 성능
 
@@ -52,3 +52,9 @@ WBS Workspace와 Master Schedule의 WBS Activity 순서는 공통 모델을 소�
 Forecast 및 Planned 감사 기록은 현재 일정과 독립된 원본 날짜와 역적용 날짜를 조회한다. 손상된 기록은 표시 및 적용 권위에서 제외한다. 정확한 현재 Revision 이외에는 역적용을 허용하지 않는다.
 
 출력 작업공간은 저장 Snapshot의 프로젝트 이름, Revision, Data Date, WBS/Activity Code, 공종 및 계획 기간을 읽기 전용 모델로 제공한다. 적용 및 출력 제외 Activity는 생략한다. 계획 종료일은 배타적 경계로 표시한다. A3 가로 인쇄는 편집 UI와 분리하고 반복 헤더 및 행 분할 방지를 적용한다. 다중 페이지 Chromium PDF 증인은 확보했다. Excel Bake의 실제 OOXML, 그래픽 간트, 독립 PDF renderer, 사용자가 선택할 보고 형식 및 실제 페이지 내용 검증은 후속 범위다.
+
+## D15 구현 경계
+
+WBS 재정렬은 수직 Auto-scroll 중 고정 헤더 뒤와 작업공간 외부를 대상에서 제외하고 현재 행 모델을 직접 조회한다. 저장 중 키보드 조작 제한은 유지한다. Forecast 이력은 적용 당시 Activity 명칭과 날짜를 보존하며 기존 기록은 Forecast 저장 시점 명칭임을 명시한다.
+
+Excel 출력은 Master Schedule과 Schedule Register 두 시트로 분리한다. Master Schedule은 업무명, 코드, 공종, WBS 및 월 4주/8칸 압축 간트, 실제 날짜 범위 헤더, 병합 셀, Milestone, 인쇄 설정을 사용한다. 정확한 착수/종료 경계와 달력일 기간은 별도 Register에 유지한다. 셀 간트는 날짜와 겹치는 칸을 표시하는 방식이며 그래픽 간트의 정밀한 도형 좌표는 후속 범위다. 사용자 PC의 실제 Excel 인쇄 및 페이지 가독성은 미검증이다.
