@@ -18,8 +18,16 @@ type Props = {
   busy: boolean;
   actions: WorkspaceActions;
   width: number;
+  collapsed: boolean;
 };
-export function ActivityDetailPanel({ activity: a, snapshot, busy, actions, width }: Props) {
+export function ActivityDetailPanel({
+  activity: a,
+  snapshot,
+  busy,
+  actions,
+  width,
+  collapsed,
+}: Props) {
   const [name, setName] = useState(a.name),
     [group, setGroup] = useState(a.group_name),
     [start, setStart] = useState(fromDay(a.start_day)),
@@ -57,7 +65,12 @@ export function ActivityDetailPanel({ activity: a, snapshot, busy, actions, widt
     }
   }
   return (
-    <aside className="detail" style={{ width, maxWidth: '65%' }} aria-label="Activity 상세">
+    <aside
+      className="detail"
+      style={{ width, maxWidth: '65%' }}
+      hidden={collapsed}
+      aria-label="Activity 상세"
+    >
       <div className="row">
         <h2>Activity 상세</h2>
         <span className="spacer" />

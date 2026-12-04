@@ -46,6 +46,7 @@ export function ScheduleWorkspace({
     [collapsed, setCollapsed] = useState<ReadonlySet<string>>(saved?.collapsed ?? new Set()),
     [resetKey, setResetKey] = useState(0);
   const [detailWidth, setDetailWidth] = useState(saved?.detailWidth ?? 288);
+  const [detailCollapsed, setDetailCollapsed] = useState(false);
   const scroll = useRef(saved?.scroll ?? { x: 0, y: 0 });
   useEffect(
     () => () => {
@@ -73,6 +74,15 @@ export function ScheduleWorkspace({
     <section className="react-workspace schedule-workspace">
       <WorkspaceHeading title="Master Schedule" description="설계 마스터스케줄 · 실제 달력 기반">
         <div className="row">
+          {selected && (
+            <Button
+              aria-expanded={!detailCollapsed}
+              disabled={state.busy}
+              onClick={() => setDetailCollapsed((value) => !value)}
+            >
+              {detailCollapsed ? '상세 열기' : '상세 접기'}
+            </Button>
+          )}
           <Button
             variant="primary"
             disabled={state.busy}
@@ -153,7 +163,10 @@ export function ScheduleWorkspace({
           busy={state.busy}
           scroll={scroll}
           resetKey={resetKey}
-          onSelect={actions.editActivity}
+          onSelect={(id) => {
+            setDetailCollapsed(false);
+            actions.editActivity(id);
+          }}
           onToggle={(g) =>
             setCollapsed((previous) => {
               const next = new Set(previous);
@@ -168,14 +181,16 @@ export function ScheduleWorkspace({
         />
         {selected && (
           <>
-            <ResizableHandle
-              label="Activity 상세 패널 폭"
-              value={detailWidth}
-              min={240}
-              max={520}
-              direction={-1}
-              onChange={setDetailWidth}
-            />
+            {!detailCollapsed && (
+              <ResizableHandle
+                label="Activity 상세 패널 폭"
+                value={detailWidth}
+                min={240}
+                max={520}
+                direction={-1}
+                onChange={setDetailWidth}
+              />
+            )}
             <ActivityDetailPanel
               key={JSON.stringify(selected)}
               activity={selected}
@@ -183,6 +198,7 @@ export function ScheduleWorkspace({
               busy={state.busy}
               actions={actions}
               width={detailWidth}
+              collapsed={detailCollapsed}
             />
           </>
         )}
