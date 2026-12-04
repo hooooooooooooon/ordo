@@ -31,7 +31,8 @@ test('forecast revisions preserve calculation inputs and results without changin
     const expected = captureForecast(before);
     assert.equal(expected.result.calculationPossible, true);
     p = command('forecast_save', { name: 'First' });
-    const saved = p.forecastRevisions?.[0]!;
+    const saved = p.forecastRevisions?.[0];
+    assert.ok(saved);
     assert.equal(saved.source_revision, before.project.revision);
     assert.equal(p.project.revision, before.project.revision + 1);
     assert.equal(forecastIsCurrent(saved, p), true);
@@ -61,7 +62,8 @@ test('forecast revisions preserve calculation inputs and results without changin
     store.db.close();
     store = openStore(path);
     p = store.snapshot(p.project.id);
-    const reopened = p.forecastRevisions?.find((item) => item.id === saved.id)!;
+    const reopened = p.forecastRevisions?.find((item) => item.id === saved.id);
+    assert.ok(reopened);
     assert.deepEqual(reopened, saved);
     assert.deepEqual(forecastPayload(reopened), expected);
     assert.equal(forecastIsCurrent(reopened, p), false);
