@@ -4,7 +4,11 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openStore, Conflict } from '../app/server/store.ts';
-import { preparePlannedApply, PLANNED_APPLY_POLICY } from '../app/core/planned-apply.ts';
+import {
+  preparePlannedApply,
+  readPlannedApplication,
+  PLANNED_APPLY_POLICY,
+} from '../app/core/planned-apply.ts';
 import type { Snapshot } from '../app/core/model.ts';
 
 test('constrained planned apply is authoritative, revision-checked and atomic on disk', () => {
@@ -76,6 +80,24 @@ test('constrained planned apply is authoritative, revision-checked and atomic on
     const record = p.plannedApplications![0]!;
     assert.equal(JSON.parse(record.payload_json).policy, PLANNED_APPLY_POLICY);
     assert.equal(record.applied_revision, p.project.revision);
+    const decoded = readPlannedApplication(record);
+    assert.ok(decoded.ok);
+    assert.deepEqual(decoded.payload.changes, plan.changes);
+    const corrupt = structuredClone(decoded.payload);
+    corrupt.changes[0]!.after.start_day++;
+    assert.equal(
+      readPlannedApplication({ ...record, payload_json: JSON.stringify(corrupt) }).ok,
+      false,
+    );
+    assert.equal(readPlannedApplication({ ...record, project_id: 'foreign' }).ok, false);
+    assert.equal(readPlannedApplication({ ...record, applied_revision: 0 }).ok, false);
+    assert.equal(
+      readPlannedApplication({
+        ...record,
+        payload_json: JSON.stringify({ ...decoded.payload, policy: 'unknown' }),
+      }).ok,
+      false,
+    );
     assert.throws(() =>
       store.db
         .prepare('UPDATE planned_applications SET payload_json=? WHERE id=?')
@@ -85,6 +107,7 @@ test('constrained planned apply is authoritative, revision-checked and atomic on
     store.db.close();
     store = openStore(path);
     assert.deepEqual(store.snapshot(p.project.id), p);
+    assert.deepEqual(readPlannedApplication(store.snapshot(p.project.id).plannedApplications![0]!), decoded);
     p = command('target_finish', { target_finish_day: 8 });
     assert.equal(preparePlannedApply(p).allowed, false);
     assert.throws(() => command('planned_apply', { confirmed: true }), /infeasible/);

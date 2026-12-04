@@ -9,6 +9,7 @@ import { WorkspaceHeading } from '../../components/layout/workspace-heading.tsx'
 import { DataTable } from '../../components/shared/data-table.tsx';
 import { RelationshipRow } from './relationship-row.tsx';
 import { CpmResults } from './cpm-results.tsx';
+import { PlannedApplicationHistory } from './planned-application-history.tsx';
 import { boundaryDiagnostics } from '../../core/boundary-diagnostics.ts';
 import { BoundaryDiagnostics } from './boundary-diagnostics.tsx';
 
@@ -143,6 +144,7 @@ export function CpmWorkspace({ snapshot, busy, onSave, onApply, onApplyConstrain
           <BoundaryDiagnostics {...boundaryDiagnostics(snapshot, analysis.result)} names={names} />
         </>
       )}
+      <PlannedApplicationHistory key={snapshot.project.id} snapshot={snapshot} />
       {confirmation && (
         <ConfirmDialog
           confirmLabel="확인"
