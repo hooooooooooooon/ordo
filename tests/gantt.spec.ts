@@ -154,3 +154,73 @@ test('edge autoscroll keeps one captured preview and supports escape and commit'
     end_day: a.end_day + delta,
   });
 });
+
+test('short bars and milestones retain distinct hit areas at month scale', async ({
+  page,
+  request,
+}) => {
+  const r = await request.post('/api', { data: { op: 'create', name: 'Compact hit areas' } });
+  expect(r.ok()).toBeTruthy();
+  let p: Snapshot = await r.json();
+  const start = Math.floor(Date.now() / 86400000);
+  const saved = await request.post('/api', {
+    data: {
+      op: 'save',
+      project: p.project.id,
+      revision: p.project.revision,
+      table: 'activities',
+      patches: [
+        { id: 'short', name: 'Short', group_name: '건축', start_day: start, end_day: start + 1 },
+        {
+          id: 'milestone',
+          name: 'Milestone',
+          group_name: '건축',
+          start_day: start + 3,
+          end_day: start + 3,
+          milestone: 1,
+        },
+      ],
+    },
+  });
+  expect(saved.ok()).toBeTruthy();
+  p = await saved.json();
+  await page.goto('/');
+  await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(p.project.id);
+  await page.getByRole('combobox', { name: '달력 단위' }).selectOption('month');
+  await page.getByRole('combobox', { name: '스냅 단위' }).selectOption('day');
+  const short = page.locator('[data-id="short"]');
+  const left = short.locator('[data-mode="start"]');
+  const center = short.locator('[data-mode="move"]');
+  const right = short.locator('[data-mode="end"]');
+  const milestone = page.locator('[data-id="milestone"] [data-mode="move"]');
+  await expect(left).toHaveAttribute('width', '12');
+  await expect(center).toHaveAttribute('width', '12');
+  await expect(right).toHaveAttribute('width', '12');
+  await expect(milestone).toHaveAttribute('width', '24');
+  const area = await right.boundingBox();
+  if (!area) throw Error('Missing resize hit area');
+  const x = area.x + area.width / 2;
+  const y = area.y + area.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 8, y, { steps: 4 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => {
+      const response = await request.get('/api?project=' + encodeURIComponent(p.project.id));
+      const current: Snapshot = await response.json();
+      return current.activities.find((a) => a.id === 'short')?.end_day;
+    })
+    .toBe(start + 3);
+  await milestone.focus();
+  await milestone.press('ArrowRight');
+  await expect
+    .poll(async () => {
+      const response = await request.get('/api?project=' + encodeURIComponent(p.project.id));
+      const current: Snapshot = await response.json();
+      const a = current.activities.find((item) => item.id === 'milestone');
+      return [a?.start_day, a?.end_day];
+    })
+    .toEqual([start + 4, start + 4]);
+  await expect(milestone).toBeFocused();
+});

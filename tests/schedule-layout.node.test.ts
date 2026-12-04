@@ -111,6 +111,8 @@ test('WBS grouping preserves discipline, shows unassigned activities and hides c
     ['a', 'b'],
   );
   assert.equal(layout.rows[0]?.items?.[0]?.group_name, '건축');
+  assert.equal(layout.rows.find((r) => r.a?.id === 'a')?.activityCode, 'A1');
+  assert.equal(layout.rows.find((r) => r.a?.id === 'b')?.activityCode, 'A2');
   assert.equal(
     layout.rows.every((r) => r.editableGroup === false),
     true,

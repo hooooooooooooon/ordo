@@ -11,6 +11,7 @@ export type ScheduleRow = {
   group: boolean;
   items?: Activity[];
   label?: string;
+  activityCode?: string;
   depth?: number;
   editableGroup?: boolean;
   createWbsId?: string | null;
@@ -90,6 +91,7 @@ export function buildScheduleLayout(
   const w = Math.max(950, left + (end - origin) * ppd);
   const rows: ScheduleRow[] = [];
   let y = header;
+  const codes = new Map(options.activityControls?.map((c) => [c.activity_id, c.activity_code]));
   const grouped = new Map<string, Activity[]>();
   for (const a of all) {
     const items = grouped.get(a.group_name) ?? [];
@@ -133,7 +135,15 @@ export function buildScheduleLayout(
       if (collapsed.has(g)) hidden.add(node.id);
       else if (!summary)
         for (const a of direct.get(node.id) ?? []) {
-          rows.push({ g, a, y, group: false, depth: depth + 1, editableGroup: false });
+          rows.push({
+            g,
+            a,
+            y,
+            group: false,
+            depth: depth + 1,
+            editableGroup: false,
+            activityCode: codes.get(a.id),
+          });
           y += rowH;
         }
     }
@@ -153,7 +163,15 @@ export function buildScheduleLayout(
       y += rowH;
       if (!summary && !collapsed.has(g))
         for (const a of unassigned) {
-          rows.push({ g, a, y, group: false, depth: 1, editableGroup: false });
+          rows.push({
+            g,
+            a,
+            y,
+            group: false,
+            depth: 1,
+            editableGroup: false,
+            activityCode: codes.get(a.id),
+          });
           y += rowH;
         }
     }
@@ -164,7 +182,7 @@ export function buildScheduleLayout(
       y += rowH;
       if (!summary && !collapsed.has(g)) {
         for (const a of items) {
-          rows.push({ g, a, y, group: false });
+          rows.push({ g, a, y, group: false, activityCode: codes.get(a.id) });
           y += rowH;
         }
       }

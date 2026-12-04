@@ -33,12 +33,17 @@ export function renderActivityShape(
       points: `${start},${mid - 8} ${start + 8},${mid} ${start},${mid + 8} ${start - 8},${mid}`,
       fill: color,
       ...(critical ? { stroke: 'var(--chart-critical)', 'stroke-width': 2 } : {}),
-      class: 'milestone',
-      tabindex: 0,
-      'aria-label': a.name,
-      'data-mode': 'move',
+      'pointer-events': 'none',
     });
-    g.append(p);
+    g.append(
+      p,
+      rect(start - 12, mid - 12, 24, 24, 'transparent', {
+        class: 'milestone',
+        tabindex: 0,
+        'aria-label': a.name,
+        'data-mode': 'move',
+      }),
+    );
     if (showLabel) g.append(text(start + 12, mid + 4, a.name));
   } else {
     const ww = Math.max(2, finish - start),
@@ -47,16 +52,28 @@ export function renderActivityShape(
       points: `${start},${mid} ${start + tip},${mid - 9} ${finish - tip},${mid - 9} ${finish},${mid} ${finish - tip},${mid + 9} ${start + tip},${mid + 9}`,
       fill: color,
       ...(critical ? { stroke: 'var(--chart-critical)', 'stroke-width': 2 } : {}),
-      class: 'bar',
-      tabindex: 0,
-      'aria-label': a.name,
-      'data-mode': 'move',
+      'pointer-events': 'none',
     });
-    g.append(p);
-    const hw = Math.min(9, ww / 3);
+    // Keep three disjoint hit regions even when a one-day bar is only a few pixels.
+    // The rendered geometry and saved dates remain unchanged.
+    const moveWidth = Math.max(12, ww - 12);
+    const moveLeft = start + (ww - moveWidth) / 2;
     g.append(
-      rect(start, mid - 12, hw, 24, 'transparent', { class: 'handle', 'data-mode': 'start' }),
-      rect(finish - hw, mid - 12, hw, 24, 'transparent', { class: 'handle', 'data-mode': 'end' }),
+      p,
+      rect(moveLeft, mid - 12, moveWidth, 24, 'transparent', {
+        class: 'bar',
+        tabindex: 0,
+        'aria-label': a.name,
+        'data-mode': 'move',
+      }),
+      rect(moveLeft - 12, mid - 12, 12, 24, 'transparent', {
+        class: 'handle',
+        'data-mode': 'start',
+      }),
+      rect(moveLeft + moveWidth, mid - 12, 12, 24, 'transparent', {
+        class: 'handle',
+        'data-mode': 'end',
+      }),
     );
     if (showLabel && ww > 25) {
       const max = Math.floor((ww - 12) / 12);

@@ -47,12 +47,24 @@ export function renderRowLabels(layout: ScheduleLayout, options: Options): SVGGE
       const a = row.a;
       label.onclick = () => onSelect(a.id);
       const indent = Math.min(left - 60, 20 + (row.depth ?? 0) * 12);
-      const maxChars = Math.max(1, Math.floor((left - indent - 34) / 12));
-      label.append(svg('title', {}, a.name));
+      const code = row.activityCode;
+      const available = left - indent - 34;
+      const codeWidth = code && available >= 120 ? Math.min(72, available - 84) : 0;
+      const maxChars = Math.max(1, Math.floor((available - codeWidth) / 12));
+      label.append(svg('title', {}, code ? code + ' / ' + a.name : a.name));
+      if (code && codeWidth) {
+        const max = Math.max(1, Math.floor((codeWidth - 6) / 8));
+        layer.append(
+          text(indent, y + 19, code.length > max ? code.slice(0, max - 1) + '…' : code, {
+            fill: 'var(--muted)',
+            'data-activity-code': a.id,
+          }),
+        );
+      }
       layer.append(
         label,
         text(
-          indent,
+          indent + codeWidth,
           y + 19,
           a.name.length > maxChars ? a.name.slice(0, maxChars - 1) + '…' : a.name,
         ),
