@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../../components/shared/confirm-dialog.tsx';
 import { DataTable } from '../../components/shared/data-table.tsx';
 
 type Props = { snapshot: Snapshot; busy: boolean; actions: WorkspaceActions };
+const progressLabels = { not_started: '미착수', in_progress: '진행 중', complete: '완료' };
 
 function DataDateEditor({ snapshot, busy, actions }: Props) {
   const [date, setDate] = useState(snapshot.dataDate === null ? '' : fromDay(snapshot.dataDate));
@@ -126,7 +127,9 @@ export function ControlsWorkspace({ snapshot, busy, actions }: Props) {
             <tr key={a.id}>
               <td>{a.name}</td>
               <td>
-                {progress ? progress.activity_status + ' · ' + progress.progress + '%' : '미보고'}
+                {progress
+                  ? progressLabels[progress.activity_status] + ' · ' + progress.progress + '%'
+                  : '미보고'}
               </td>
               <td>{variance?.start ?? (active ? '신규' : '—')}</td>
               <td>{variance?.finish ?? (active ? '신규' : '—')}</td>
@@ -142,10 +145,12 @@ export function ControlsWorkspace({ snapshot, busy, actions }: Props) {
           .filter((a) => !currentById.has(a.id))
           .map((a) => (
             <tr key={a.id}>
-              <td>{a.name}</td>
+              <td>
+                {a.name} · {fromDay(a.start_day)} ~ {fromDay(a.end_day)}
+              </td>
               <td>현재 계획에서 삭제됨</td>
-              <td>{fromDay(a.start_day)}</td>
-              <td>{fromDay(a.end_day)}</td>
+              <td>—</td>
+              <td>—</td>
               <td>Baseline 기록</td>
             </tr>
           ))}
