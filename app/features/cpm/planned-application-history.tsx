@@ -6,10 +6,12 @@ import { ConfirmDialog } from '../../components/shared/confirm-dialog.tsx';
 import { DataTable } from '../../components/shared/data-table.tsx';
 import { Button } from '../../components/ui/button.tsx';
 
-const columns = ['원본 Revision', '적용 Revision', '변경', '상태', '조회', '역적용'].map((label) => ({
-  key: label,
-  label,
-}));
+const columns = ['원본 Revision', '적용 Revision', '변경', '상태', '조회', '역적용'].map(
+  (label) => ({
+    key: label,
+    label,
+  }),
+);
 const detailColumns = ['Activity', '이전 착수', '이전 종료', '적용 착수', '적용 종료'].map(
   (label) => ({ key: label, label }),
 );
@@ -61,7 +63,9 @@ export function PlannedApplicationHistory({
                 <Button
                   disabled={busy || !plan.allowed}
                   title={!plan.allowed ? plan.reason : undefined}
-                  onClick={() => setConfirmation({ id: record.id, revision: snapshot.project.revision })}
+                  onClick={() =>
+                    setConfirmation({ id: record.id, revision: snapshot.project.revision })
+                  }
                 >
                   역적용
                 </Button>

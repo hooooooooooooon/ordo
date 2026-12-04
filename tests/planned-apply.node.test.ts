@@ -115,7 +115,9 @@ test('constrained planned apply is authoritative, revision-checked and atomic on
     const applied = p;
     const reversal = preparePlannedReversal(record, p);
     assert.ok(reversal.allowed);
-    assert.throws(() => command('planned_reverse', { application_id: record.id, confirmed: false }));
+    assert.throws(() =>
+      command('planned_reverse', { application_id: record.id, confirmed: false }),
+    );
     assert.throws(
       () =>
         command('planned_reverse', {

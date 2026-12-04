@@ -14,8 +14,7 @@ export type PlannedReversal = {
   payload_json: string;
 };
 type Change = ReturnType<typeof plannedApplicationPayload>['changes'][number];
-type ReversalPlan =
-  { allowed: true; changes: Change[] } | { allowed: false; reason: string };
+type ReversalPlan = { allowed: true; changes: Change[] } | { allowed: false; reason: string };
 
 // A historical restoration, not a new CPM application. In particular the
 // pre-application plan may violate the same constraints that prompted Apply.

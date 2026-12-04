@@ -129,7 +129,10 @@ export function createRepository(db: DatabaseSync) {
           .select()
           .from(schema.plannedReversals)
           .where(eq(schema.plannedReversals.project_id, id))
-          .orderBy(desc(schema.plannedReversals.reversed_revision), asc(schema.plannedReversals.id)),
+          .orderBy(
+            desc(schema.plannedReversals.reversed_revision),
+            asc(schema.plannedReversals.id),
+          ),
       ),
     forecastReversals: (id: string) =>
       all<typeof schema.forecastReversals.$inferSelect>(
