@@ -1,6 +1,6 @@
 # ORDO 개발 로드맵
 
-기준: 2026-12-04, D10-CONTINUOUS. 실제 실행 증거는 [D10 검증 기록](verification/2026-12-04-d10-continuous.md) 참조. 제품 전체 판정은 NOT GREEN.
+기준: 2026-12-04, D11-CONTINUOUS. 실제 실행 증거는 [D11 검증 기록](verification/2026-12-04-d11-continuous.md) 참조. 제품 전체 판정은 NOT GREEN.
 
 ## 구현된 기반
 
@@ -20,11 +20,11 @@ Lint와 format 검증을 유지한다. Workspace Controller를 기능별로 분�
 
 ## P3 — WBS
 
-저장 및 계층 관리, Activity 분류 및 고유 코드, 요약과 간트 그룹 전환을 구현했다. D10에서 WBS 행 및 간트 그룹 직접 생성, 상세 분류 편집, 원자적 생성과 Undo/Redo 분류 보존을 구현했다. 그룹 드래그 생성과 상세 패널 재배정의 별도 브라우저 증인, 계층 이동 및 정렬 편의, 대량 트리 성능이 남아 있다. 공종과 WBS를 합치지 않는다.
+저장 및 계층 관리, Activity 분류 및 고유 코드, 요약과 간트 그룹 전환을 구현했다. D10에서 WBS 행 및 간트 그룹 직접 생성, 상세 분류 편집, 원자적 생성과 Undo/Redo 분류 보존을 구현했다. D11에서 그룹 드래그 생성과 상세 재배정의 브라우저 증인을 확보하고 형제 순서 이동 명령 및 하위 노드 선택 방지를 추가했다. 순서 이동의 별도 브라우저 증인, 계층 이동 편의, Activity 배치 및 대량 트리 성능이 남아 있다. 공종과 WBS를 합치지 않는다.
 
 ## P4 — Calendar and project controls
 
-프로젝트/Activity Calendar, 예외일, 근무일 기간/Lag/CPM/Float, 일정 미리보기 및 적용을 구현했다. D06에서 Data Date·Actual Progress·복수 Baseline 저장 명령과 별도 권위를 추가했다. D07에서 실제 진행 및 Baseline UI, Retained Logic 기반 독립 Statused CPM, 관계 위반 진단, 잔여기간·Float, 읽기 전용 Forecast 작업공간 및 간트 비교를 구현했다. D08에서 Constraint 8종의 저장 및 편집, Planned/Statused CPM 경계 및 ALAP 배치, Negative Float와 진단을 연결했다. D09에서 별도 Forecast Revision 및 Application 저장, 입력 변경 감지, 재개방과 명시적 Apply를 구현했다. D10에서 저장 Forecast 비교, 명시적 즉시 역적용 및 불변 감사 기록, 저장 결과 검증, Actual/Forecast의 Baseline 달력일 편차를 구현했다. 제약조건 진단, 독립 목표 종료일 권위, Frozen Calendar 근무일 기간, 지연 역적용 정책, constrained Planned Apply 및 확대 경계 검증이 남아 있다. 저장 일정 자동 변경 금지. [엔진 계약](architecture/schedule-engine.md)을 따른다.
+프로젝트/Activity Calendar, 예외일, 근무일 기간/Lag/CPM/Float, 일정 미리보기 및 적용을 구현했다. D06에서 Data Date·Actual Progress·복수 Baseline 저장 명령과 별도 권위를 추가했다. D07에서 실제 진행 및 Baseline UI, Retained Logic 기반 독립 Statused CPM, 관계 위반 진단, 잔여기간·Float, 읽기 전용 Forecast 작업공간 및 간트 비교를 구현했다. D08에서 Constraint 8종의 저장 및 편집, Planned/Statused CPM 경계 및 ALAP 배치, Negative Float와 진단을 연결했다. D09에서 별도 Forecast Revision 및 Application 저장, 입력 변경 감지, 재개방과 명시적 Apply를 구현했다. D10에서 저장 Forecast 비교, 명시적 즉시 역적용 및 불변 감사 기록, 저장 결과 검증, Actual/Forecast의 Baseline 달력일 편차를 구현했다. D11에서 독립 목표 종료일 및 목표 기준 Float, 버전 분리 Forecast, 선후행 경계와 제약조건 진단, Frozen Calendar 근무일 기간/편차, 제약조건 기반 Planned Apply의 별도 트랜잭션과 UI를 구현했다. 추가 Calendar/휴일/음수 Lag/Milestone/실제 충돌의 조합 검증, 목표 경계 극단값, 불변 Planned 적용 이력 조회 및 역적용 정책, 지연 Forecast 역적용 정책, SSR/offline 명령 실측이 남아 있다. 저장 일정 자동 변경 금지. [엔진 계약](architecture/schedule-engine.md)을 따른다.
 
 ## Integration and later scope
 

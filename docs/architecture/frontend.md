@@ -70,3 +70,7 @@ README = run/overview; AGENTS = mandatory short contracts; docs/architecture and
 - https://ui.shadcn.com/docs/components-json
 - https://ui.shadcn.com/docs/theming
 - https://tanstack.com/table/latest/docs/framework/react/guide/virtualization
+
+## D11 increment
+
+Project Controls adds target-finish editing; CPM and Statused CPM display separate natural and target Float and detailed boundary witnesses. Frozen-calendar comparison logic lives in pure core, not in the table. Constrained Planned Apply sends only the explicit operation/confirmation and project Revision, while the server recalculates placement and records an immutable audit. WBS sibling move uses a distinct mutation; UI derives eligible parents and sibling buttons from the current snapshot. Preserve the existing React/Radix/Tailwind ownership and avoid introducing an independent client schedule authority.
