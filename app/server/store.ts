@@ -881,7 +881,15 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         source_revision: rev,
         applied_revision: rev + 1,
         created_at: new Date().toISOString(),
-        payload_json: JSON.stringify({ changes, excluded: plan.excluded }),
+        payload_json: JSON.stringify({
+          audit_version: 2,
+          changes,
+          excluded: plan.excluded,
+          activity_names: [...changes, ...plan.excluded].map(({ id }) => ({
+            id,
+            name: activities.get(id)!.name,
+          })),
+        }),
       };
       insert('forecast_applications', application);
       history(p, 'forecast_applications', id, null, {
