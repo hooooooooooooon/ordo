@@ -45,6 +45,19 @@ test('move, resize, undo, redo, reopen against actual SQLite', async ({ page, re
         await expect(group.locator('[data-mode="move"]')).toBeVisible();
     }
 
+    // Cancel from a real pointer gesture without requiring SVG keyboard focus.
+    const move = group.locator('[data-mode="move"]');
+    await move.scrollIntoViewIfNeeded();
+    const before = await move.boundingBox();
+    if (!before) throw Error('missing initial move target');
+    await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(before.x + before.width / 2 + 84, before.y + before.height / 2);
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    const cancelled = await read();
+    expect(cancelled.project.revision).toBe(revision);
+    expect(cancelled.activities.find(x=>x.id===a.id)).toMatchObject({start_day:a.start_day,end_day:a.end_day});
     await drag('move', 84);
     await expectSaved(a.start_day + 7, a.end_day + 7);
     await drag('start', 36);
