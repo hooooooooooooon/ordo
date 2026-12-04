@@ -1,3 +1,4 @@
+import type { ConstraintRecord } from './constraints.ts';
 import type { BaselineRecord, ProgressRecord } from './project-controls.ts';
 
 export type Activity = {
@@ -136,6 +137,8 @@ export type CalendarPatch =
   | { id: string; deleted: true };
 export type Snapshot = {
   dataDate: number | null;
+  // Legacy serialized snapshots may predate the constraint migration.
+  activityConstraints?: ConstraintRecord[];
   activityProgress: ProgressRecord[];
   baselines: BaselineRecord[];
   activeBaselineId: string | null;
