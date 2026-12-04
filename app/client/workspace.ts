@@ -1,6 +1,7 @@
 import { groups, fromDay, toDay, today, type Snapshot, type Project, type Activity, type ActivityPatch, type Checklist, type LibraryDefinition } from '../core/model.ts';
 import { dayToX, xToDay, dragDates, dateRange, snapDelta, monthHeaders, yearHeaders, weekHeaders, monday, type DragMode, type Snap, type Scale } from '../core/timeline.ts';
 import { analyzeCpm } from '../core/cpm.ts';
+import { applyTheme, nextTheme, readTheme, themeLabels } from './theme.ts';
 const ns = 'http://www.w3.org/2000/svg';
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', txt = ''): HTMLElementTagNameMap[K] { const e = document.createElement(tag); if (cls)
     e.className = cls; if (txt)
@@ -24,18 +25,9 @@ type Undo = {
     before: ActivityPatch[];
     after: ActivityPatch[];
 };
-type ThemePreference = 'system' | 'light' | 'dark';
-const themeLabels: Record<ThemePreference,string> = {system:'시스템',light:'라이트',dark:'다크'};
-function readTheme(): ThemePreference {
-    try { const v=localStorage.getItem('ordo-theme'); return v==='light'||v==='dark'?v:'system'; } catch { return 'system'; }
-}
-function applyTheme(value: ThemePreference) {
-    if(value==='system')delete document.documentElement.dataset.theme;
-    else document.documentElement.dataset.theme=value;
-    try {localStorage.setItem('ordo-theme',value);} catch { /* preference is optional */ }
-}
 export function mountWorkspace(root: HTMLElement) {
-    let theme=readTheme();applyTheme(theme);
+    let theme = readTheme();
+    applyTheme(theme);
     let projects: Project[] = [], data: Snapshot | undefined, menu = 'Master Schedule', selected = '', groupFilter = '전체', scale: Scale = 'week', snap: Snap = 'half-week', zoom = 1, hideNA = true, printOnly = false, summary = false, showLabel = true, collapsed = new Set<string>(), busy = false, disposed = false, undo: Undo[] = [], redo: Undo[] = [], msg = '준비', err = false, scrollX = 0, scrollY = 0, originOverride: number | undefined;
     let libraryItems: LibraryDefinition[] = [], libraryFilter = '전체', librarySource = '전체', librarySearch = '', libraryLoaded = false;
     const top = el('header', 'top'), shell = el('div', 'shell'), nav = el('nav'), main = el('main'), status = el('footer', 'status');
@@ -120,7 +112,7 @@ export function mountWorkspace(root: HTMLElement) {
         o.value = p.id;
         picker.append(o);
     } picker.value = data?.project.id ?? ''; picker.onchange = () => { if (picker.value)
-        void open(picker.value); }; const themeButton=btn(themeLabels[theme],()=>{theme=theme==='system'?'light':theme==='light'?'dark':'system';applyTheme(theme);themeButton.textContent=themeLabels[theme];themeButton.setAttribute('aria-label','화면 테마: '+themeLabels[theme]);},'theme-toggle'); themeButton.setAttribute('aria-label','화면 테마: '+themeLabels[theme]);themeButton.title='시스템 / 라이트 / 다크 전환'; top.append(picker, btn('+ 프로젝트', () => void createProject()), el('span', 'spacer'), themeButton, el('span', 'muted', data ? 'SQLite · r' + data.project.revision : '로컬 작업공간')); nav.replaceChildren(); for (const m of menus)
+        void open(picker.value); }; const themeButton=btn(themeLabels[theme],()=>{theme=nextTheme(theme);applyTheme(theme);themeButton.textContent=themeLabels[theme];themeButton.setAttribute('aria-label','화면 테마: '+themeLabels[theme]);},'theme-toggle'); themeButton.setAttribute('aria-label','화면 테마: '+themeLabels[theme]);themeButton.title='시스템 / 라이트 / 다크 전환'; top.append(picker, btn('+ 프로젝트', () => void createProject()), el('span', 'spacer'), themeButton, el('span', 'muted', data ? 'SQLite · r' + data.project.revision : '로컬 작업공간')); nav.replaceChildren(); for (const m of menus)
         nav.append(btn(m, () => navigate(m), menu === m ? 'active' : '')); main.replaceChildren(); if (menu === 'Library') library(); else if (!data) {
         heading('프로젝트 시작', '데이터센터 설계관리');
         const b = el('div', 'body');

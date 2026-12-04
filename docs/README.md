@@ -1,0 +1,14 @@
+# ORDO documentation
+## Current design and decisions
+- [Frontend architecture and code conventions](architecture/frontend.md)
+- [Design system](design/design-system.md)
+- [UX/UI workspaces](design/workspaces.md)
+- [Roadmap and acceptance gates](roadmap.md)
+- [ADR 0001: UI architecture](adr/0001-ui-architecture.md)
+## Historical evidence / handoff (not current instructions)
+- [D01 verification](archive/D01-VERIFICATION.md)
+- [D02 next](archive/D02-NEXT.md)
+- [D03 dependencies](archive/D03-DEPENDENCIES.md)
+- [D03 CPM](archive/D03-01-CPM.md)
+- [D03 ORM](archive/D03-ORM.md) — supersedes dependency decision to remove ORM.
+Original docs preserved byte-for-byte in archive. Current owner decisions and AGENTS prevail over outdated notes. New actual verification records: docs/verification/YYYY-MM-DD-<scope>.md. Store no credentials, private project data or generated artifacts.

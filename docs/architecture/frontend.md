@@ -1,0 +1,56 @@
+# ORDO 프런트엔드 및 코드 아키텍처
+상태: 목표 설계. 현재 React shell + imperative workspace에서 단계적으로 전환한다.
+## 1. 기술 결정
+- React Router Framework Mode와 React 19, TypeScript strict 유지. 기존 ORM/SQLite/CPM 계약 유지.
+- Tailwind CSS v4 + @tailwindcss/vite: CSS-first, Vite 통합. shadcn/ui 공식 registry에서 필요한 소스를 선택 도입. Radix 계열 일관 선택, Lucide React. registry 생성물은 repo 소유, upstream 변경 검토 후 반영.
+- cn(clsx + tailwind-merge), class-variance-authority 등은 실제 컴포넌트에 필요할 때 설치. TanStack Table은 Checklist/Activities 전환 시 안정 호환 major 검증 후 도입; Virtual은 측정 후. RHF는 복잡한 폼에서만, Zod 공유. Zustand/dnd-kit은 상태/drag 필요 확인 후 도입. 모든 패키지를 선설치하지 않는다.
+- Vitest 제거 유지, Node test와 Playwright. Prettier, ESLint flat config는 dev only, 버전/lock/audit 검증 후 별도 커밋. 무관한 major upgrade, audit fix --force 금지.
+## 2. 목표 구조
+```
+app/
+  root.tsx, routes.ts
+  routes/                   # framework route modules, loader/action, thin UI
+  components/
+    ui/                     # shadcn primitives; no domain
+    layout/                 # AppShell, ProjectHeader, Sidebar, Toolbar, StatusBar
+    shared/                 # DataTable, EmptyState, ConfirmDialog
+  features/
+    projects/
+    knowledge-library/
+    design-management/
+    activities/
+    wbs/
+    schedule/               # Gantt workspace, chart/gesture adapters
+    cpm/
+    calendars/
+    controls/
+    permitting/
+    deliverables/
+    reports/
+  core/                     # pure TS domain types, date, CPM, schedule rules
+  server/                   # store, schema, repository, services, validators
+  lib/                      # cn, http, theme (generic only)
+  styles/                   # app.css, tokens.css, print.css
+  client/                   # temporary legacy bridge, remove after parity
+library/standard/           # versioned knowledge definitions
+migrations/                 # immutable SQL
+public/                     # local assets
+scripts/                    # backup, migrate, offline/start
+tests/                      # native and browser tests; organize by feature as grows
+docs/                       # architecture/design/ADR/verification
+```
+Do not create empty folders as implementation evidence. Feature internals: components/, hooks/, model.ts, api.ts as necessary. No barrel exports by default; explicit import paths. Core cannot import browser/React/DB. UI never imports server; routes bridge request to server, only serialize domain DTO. No import of feature internals across feature boundaries; shared components do not know projects.
+## 3. Route/state boundary
+Existing /api operation contract remains during migration. Root layout owns resolved theme; project routes own active ID and request/revalidation. Target nested project routes with stable URL and back/forward, no duplicate authority in localStorage (last project preference only). Start with React workspace shell bridging legacy panel; don't mount React and imperative DOM into same subtree. Each feature migration must preserve selection, keyboard, accessibility, errors, data revision, undo/redo. Gantt pointer gesture stays isolated from React rendering; use explicit refs and cleanup, render chart through one adapter; React owns toolbar/row model, no parallel calculations. Domain calculation unchanged.
+## 4. Offline compatibility
+Current scripts/offline.ts strips TypeScript and serves shared imperative JS; cannot directly serve React TSX, bare imports, or Tailwind source. Before first React feature replaces legacy, establish one compiled client entry and CSS from normal build (or dedicated Vite build), served locally by offline HTTP; prefer normal production build/start as canonical offline path after parity. Retain START-OFFLINE.cmd behavior or document migration with equivalent local launcher; no CDN/external assets or network at runtime. Verify React Router production route + standalone/offline behavior against same DB file, Host/Origin safeguards, revisions. Do not remove legacy until both supported paths have parity.
+## 5. Coding conventions
+2-space indent, single quotes TS/JS, trailing commas where valid, semicolons, UTF-8 LF (Windows cmd CRLF acceptable). Prettier canonical formatting, ESLint recommended TS/React Hooks rules; no indiscriminate formatter on legacy files in behavior changes. PascalCase components/types; camelCase functions/variables; kebab-case filenames for non-route modules; DB snake_case stays. React Router framework names root/routes as specified. Explicit public types at boundaries, infer local types, no any or assertion to hide validation. Validate external payload at boundary. Named exports preferred except framework defaults. Imports order: external, app, relative; type-only import. Prefer standard ~/ alias for React/Vite compiled graph after configuring TS+Vite; pure Node scripts/core keep relative .ts imports to preserve native runtime. No alias unresolved by native loader. SQL migrations append only, ORM mirror tested. No generated artifacts or real DB in git.
+## 6. Docs/changes
+README = run/overview; AGENTS = mandatory short contracts; docs/architecture and docs/design = current normative references; docs/adr = numbered durable decisions, superseded link; docs/archive = immutable historical records; docs/verification = dated evidence with commit SHA and PASS/FAIL/NOT RUN; docs/roadmap.md = outstanding scope, not duplicate status files. Move existing historical files once, preserve exact content; new docs in appropriate path. Commit conventional prefixes feat/fix/refactor/docs/chore/test with cohesive scope; do not rewrite prior history. No main force push. Separate mechanical refactor and behavior change.
+## 7. References
+- https://tailwindcss.com/docs/installation/using-vite
+- https://ui.shadcn.com/docs/installation/manual
+- https://ui.shadcn.com/docs/components-json
+- https://ui.shadcn.com/docs/theming
+- https://tanstack.com/table/latest/docs/framework/react/guide/virtualization

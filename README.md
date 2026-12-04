@@ -20,7 +20,7 @@ React Router Framework Mode, strict TypeScript, native SQLite, Drizzle ORM, orde
 
 Standard library: library/standard/*.json. User knowledge and independent project instances reside in SQLite; see library/README.md. Owner-reported c59395b passed strict typecheck, unit/SQLite/library tests, browser E2E and both production builds. Dependency cleanup and subsequent changes require fresh verification. NOT GREEN.
 
-See AGENTS.md and docs/.
+See [AGENTS.md](AGENTS.md) and [documentation index](docs/README.md). UI architecture targets Tailwind CSS v4 and shadcn/ui; current legacy CSS/DOM implementation remains until staged migration. See [design system](docs/design/design-system.md) and [workspace design](docs/design/workspaces.md).
 
 ## Knowledge library
 Use Library to search standard or local user items, import a chosen version, create a new user definition or revise an existing user definition. Project checklist rows can be edited, added, removed or copied to the user library; their execution fields never enter the standard library. Metadata editing of existing project definitions and profile automation are not yet provided.
