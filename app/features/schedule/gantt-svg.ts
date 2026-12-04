@@ -38,7 +38,7 @@ export function renderGanttSvg(layout:ScheduleLayout, options:RenderOptions):SVG
   for(const row of rows){
     const y=row.y;
     if(row.group){
-      root.append(rect(left,y,w-left,rowH,'transparent',{class:'empty-row','data-group':row.g}));
+      if(row.editableGroup!==false)root.append(rect(left,y,w-left,rowH,'transparent',{class:'empty-row','data-group':row.g}));
       if((summary||collapsed.has(row.g))&&row.items?.length){
         const lo=row.items.reduce((n,a)=>Math.min(n,a.start_day),Infinity),hi=row.items.reduce((n,a)=>Math.max(n,a.end_day),-Infinity);
         root.append(rect(x(lo),y+11,Math.max(4,x(hi)-x(lo)),8,'var(--chart-summary)',{'pointer-events':'none'}));

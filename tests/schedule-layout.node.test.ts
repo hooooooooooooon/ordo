@@ -28,3 +28,18 @@ test('adjustable frozen label width preserves the day scale and clamps bounds',(
     assert.equal(layout.x(layout.origin+7)-layout.x(layout.origin),84);
   }
 });
+
+test('WBS grouping preserves discipline, shows unassigned activities and hides collapsed descendants',()=>{
+  const a=activity('a','건축',90,120),b=activity('b','전기',95,110);
+  const wbs=[{id:'root',project_id:'p',parent_id:null,code:'01',name:'Design',sort_order:0},{id:'child',project_id:'p',parent_id:'root',code:'01.1',name:'Package',sort_order:0}];
+  const activityControls=[{project_id:'p',activity_id:'a',wbs_id:'child',activity_code:'A1'},{project_id:'p',activity_id:'b',wbs_id:null,activity_code:'A2'}];
+  const options:LayoutOptions={...defaults,groupBy:'wbs',wbs,activityControls};
+  const layout=buildScheduleLayout([a,b],options);
+  assert.deepEqual(layout.rows.filter(r=>r.group).map(r=>r.g),['wbs:root','wbs:child','wbs:unassigned']);
+  assert.deepEqual(layout.rows.filter(r=>!r.group).map(r=>r.a?.id),['a','b']);
+  assert.equal(layout.rows[0]?.items?.[0]?.group_name,'건축');
+  assert.equal(layout.rows.every(r=>r.editableGroup===false),true);
+  const collapsed=buildScheduleLayout([a,b],{...options,collapsed:new Set(['wbs:root'])});
+  assert.deepEqual(collapsed.rows.filter(r=>!r.group).map(r=>r.a?.id),['b']);
+  assert.equal(collapsed.rows[0]?.items?.length,1);
+});

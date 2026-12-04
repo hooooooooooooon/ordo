@@ -1,5 +1,5 @@
 import {useLayoutEffect,useRef,type RefObject} from 'react';
-import {today,type Activity,type ActivityPatch,type Dependency} from '../../core/model.ts';
+import {today,type Activity,type ActivityPatch,type Dependency,type WbsNode,type ActivityControl} from '../../core/model.ts';
 import {analyzeCpm} from '../../core/cpm.ts';
 import {buildScheduleLayout} from './schedule-layout.ts';
 import {renderGanttSvg} from './gantt-svg.ts';
@@ -7,22 +7,22 @@ import {bindGanttGestures} from './gantt-gestures.ts';
 import type {ScheduleView} from './schedule-toolbar.tsx';
 import type {ActivitySeed} from './activity-create-dialog.tsx';
 
-type Props={activities:readonly Activity[];dependencies:readonly Dependency[];view:ScheduleView;selected:string;collapsed:ReadonlySet<string>;busy:boolean;scroll:RefObject<{x:number;y:number}>;resetKey:number;onSelect(id:string):void;onToggle(group:string):void;onCreate(seed:ActivitySeed):void;onPatch(patches:ActivityPatch[]):Promise<boolean>;onStatus(message:string):void};
+type Props={activities:readonly Activity[];dependencies:readonly Dependency[];wbs:readonly WbsNode[];activityControls:readonly ActivityControl[];view:ScheduleView;selected:string;collapsed:ReadonlySet<string>;busy:boolean;scroll:RefObject<{x:number;y:number}>;resetKey:number;onSelect(id:string):void;onToggle(group:string):void;onCreate(seed:ActivitySeed):void;onPatch(patches:ActivityPatch[]):Promise<boolean>;onStatus(message:string):void};
 export function GanttTimeline(props:Props){
   const host=useRef<HTMLDivElement>(null);
   const latest=useRef(props);
   useLayoutEffect(()=>{latest.current=props;});
-  const {activities,dependencies,view,selected,collapsed,resetKey}=props;
+  const {activities,dependencies,wbs,activityControls,view,selected,collapsed,resetKey}=props;
   useLayoutEffect(()=>{
     const pane=host.current;if(!pane)return;
     const currentDay=today();
-    const layout=buildScheduleLayout(activities,{...view,collapsed,today:currentDay});
+    const layout=buildScheduleLayout(activities,{...view,collapsed,today:currentDay,wbs,activityControls});
     let criticalIds:ReadonlySet<string>|undefined;
     if(view.showCritical){try{criticalIds=new Set(analyzeCpm(activities,dependencies).rows.filter(r=>r.critical).map(r=>r.id));}catch(e){latest.current.onStatus('CPM 주공정 표시 불가: '+String(e));}}
     const s=renderGanttSvg(layout,{...view,selected,collapsed,currentDay,dependencies:view.showDependencies?dependencies:undefined,criticalIds,onToggleGroup:g=>{if(!latest.current.busy)latest.current.onToggle(g);},onSelect:id=>{if(!latest.current.busy)latest.current.onSelect(id);}});
     pane.replaceChildren(s);
     const cleanup=bindGanttGestures({pane,s,layout,activities,snap:view.snap,showLabel:view.showLabel,scrollX:props.scroll.current.x,scrollY:props.scroll.current.y,isBusy:()=>latest.current.busy,say:message=>latest.current.onStatus(message),onSelect:id=>latest.current.onSelect(id),newActivity:(group,start,end)=>latest.current.onCreate({group,start,end}),activityPatch:patches=>latest.current.onPatch(patches),getHost:()=>pane,onScroll:(x,y)=>{props.scroll.current={x,y};}});
     return ()=>{cleanup();pane.replaceChildren();};
-  },[activities,dependencies,view,selected,collapsed,resetKey,props.scroll]);
+  },[activities,dependencies,wbs,activityControls,view,selected,collapsed,resetKey,props.scroll]);
   return <div className="gantt" ref={host}/>;
 }

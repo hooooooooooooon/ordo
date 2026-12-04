@@ -16,13 +16,18 @@ export function renderRowLabels(layout:ScheduleLayout,options:Options):SVGGEleme
     const label=rect(0,y,left,rowH,'transparent',{class:'row-label'});
     if(row.group){
       label.onclick=()=>onToggleGroup(row.g);
-      layer.append(label,text(10,y+19,(collapsed.has(row.g)||summary?'▸ ':'▾ ')+row.g,{'font-weight':600}),text(left-12,y+19,String(row.items?.length??0),{'text-anchor':'end'}));
+      const indent=Math.min(left-72,10+(row.depth??0)*12),name=row.label??row.g;
+      const max=Math.max(1,Math.floor((left-indent-48)/12));
+      label.append(svg('title',{},name));
+      layer.append(label,text(indent,y+19,(collapsed.has(row.g)||summary?'▸ ':'▾ ')+(name.length>max?name.slice(0,max-1)+'…':name),{'font-weight':600}),text(left-12,y+19,String(row.items?.length??0),{'text-anchor':'end'}));
     }else if(row.a){
       const a=row.a;
       label.onclick=()=>onSelect(a.id);
-      const maxChars=Math.max(1,Math.floor((left-54)/12));
+      const indent=Math.min(left-60,20+(row.depth??0)*12);
+      const maxChars=Math.max(1,Math.floor((left-indent-34)/12));
       label.append(svg('title',{},a.name));
-      layer.append(label,text(20,y+19,a.name.length>maxChars?a.name.slice(0,maxChars-1)+'…':a.name),rect(left-24,y+3,20,rowH-6,'transparent',{class:'reorder','data-reorder':a.id}),text(left-13,y+19,'≡',{'text-anchor':'middle',fill:'var(--chart-reorder)'}));
+      layer.append(label,text(indent,y+19,a.name.length>maxChars?a.name.slice(0,maxChars-1)+'…':a.name));
+      if(row.editableGroup!==false)layer.append(rect(left-24,y+3,20,rowH-6,'transparent',{class:'reorder','data-reorder':a.id}),text(left-13,y+19,'≡',{'text-anchor':'middle',fill:'var(--chart-reorder)'}));
     }
   }
   layer.append(line(left,header,left,height,'var(--chart-divider)'));

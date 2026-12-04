@@ -6,7 +6,7 @@ import {Separator} from '../../components/ui/separator.tsx';
 import {LABEL_WIDTH} from './schedule-layout.ts';
 import {Checkbox} from '../../components/ui/checkbox.tsx';
 
-export type ScheduleView={scale:Scale;snap:Snap;zoom:number;hideNA:boolean;printOnly:boolean;summary:boolean;showLabel:boolean;showDependencies:boolean;showCritical:boolean;originOverride?:number;labelWidth?:number};
+export type ScheduleView={scale:Scale;snap:Snap;zoom:number;hideNA:boolean;printOnly:boolean;summary:boolean;showLabel:boolean;showDependencies:boolean;showCritical:boolean;originOverride?:number;labelWidth?:number;groupBy?:'discipline'|'wbs'};
 type Props={view:ScheduleView;busy:boolean;canUndo:boolean;canRedo:boolean;onChange(patch:Partial<ScheduleView>):void;onUndo():void;onRedo():void;onToday():void;onFit():void};
 export function ScheduleToolbar({view,busy,canUndo,canRedo,onChange,onUndo,onRedo,onToday,onFit}:Props){
   return <Toolbar label="일정 도구">
@@ -17,6 +17,7 @@ export function ScheduleToolbar({view,busy,canUndo,canRedo,onChange,onUndo,onRed
     <Button aria-label="축소" disabled={busy} onClick={()=>onChange({zoom:Math.max(.5,view.zoom/1.25)})}>−</Button><Button aria-label="확대" disabled={busy} onClick={()=>onChange({zoom:Math.min(3,view.zoom*1.25)})}>+</Button>
     <Button disabled={busy} onClick={onToday}>오늘</Button><Button disabled={busy} onClick={onFit}>전체 일정</Button><Separator vertical/>
     <label className="inline-flex items-center gap-1.5 whitespace-nowrap">업무명 폭 <input type="range" aria-label="업무명 영역 폭" className="w-24 border-0 p-0 accent-primary" min={LABEL_WIDTH.min} max={LABEL_WIDTH.max} value={view.labelWidth??LABEL_WIDTH.initial} disabled={busy} onChange={e=>onChange({labelWidth:Number(e.target.value)})}/></label>
+    <Select aria-label="간트 그룹 기준" disabled={busy} value={view.groupBy??'discipline'} options={[{value:'discipline',label:'공종별'},{value:'wbs',label:'WBS별'}]} onChange={e=>onChange({groupBy:e.target.value==='wbs'?'wbs':'discipline'})}/>
     <Checkbox label="미적용 숨김" checked={view.hideNA} disabled={busy} onChange={e=>onChange({hideNA:e.target.checked})}/>
     <Checkbox label="출력 대상만" checked={view.printOnly} disabled={busy} onChange={e=>onChange({printOnly:e.target.checked})}/>
     <Checkbox label="요약" checked={view.summary} disabled={busy} onChange={e=>onChange({summary:e.target.checked})}/>
