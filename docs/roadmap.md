@@ -1,6 +1,6 @@
 # ORDO 개발 로드맵
 
-기준: 2026-12-04, D14-CONTINUOUS. 실제 실행 증거는 [D13 검증 기록](verification/2026-12-04-d13-continuous.md) 및 [D14 검증 기록](verification/2026-12-04-d14-continuous.md) 참조. 제품 전체 판정은 NOT GREEN.
+기준: 2026-12-04, D15-CONTINUOUS. 실제 실행 증거는 [D14 검증 기록](verification/2026-12-04-d14-continuous.md) 및 [D15 검증 기록](verification/2026-12-04-d15-continuous.md) 참조. 제품 전체 판정은 NOT GREEN.
 
 ## 구현된 기반
 
@@ -16,7 +16,7 @@ Lint와 format 검증을 유지한다. Workspace Controller를 기능별로 분�
 
 ## P2 — Master Schedule
 
-고정 헤더/업무명 영역, 폭 조절, 공종/WBS 그룹 및 접기, 바 이동과 Resize, 관계선과 주공정을 유지한다. D07에서 Baseline·Actual·Data Date 및 선택형 잔여 Forecast 표시를 추가했다. D10에서 저장 Forecast 선택과 별도 저장 Data Date 표시를 구현했다. D12에서 상세 패널 접기와 미저장 draft 보존, 좁은 화면 overlay, pointer capture 기반 Auto-scroll, Escape 및 실제 저장을 검증했다. 500행 SVG 실측을 확보했다. D13에서 Activity Code, 작은 Bar/Milestone의 분리 Hit Area, 포커스 복원을 추가했다. D14에서 WBS 직접 재정렬과 1,000행/1,960관계 비교 표시 시험을 완료했다. 반복 Drag/Resize, 수직 Auto-scroll, 터치, 대상 PC 및 좁은 화면, 보고용 간트와 성능 원인 분석 후 가상화 여부를 판단한다.
+고정 헤더/업무명 영역, 폭 조절, 공종/WBS 그룹 및 접기, 바 이동과 Resize, 관계선과 주공정을 유지한다. D07에서 Baseline·Actual·Data Date 및 선택형 잔여 Forecast 표시를 추가했다. D10에서 저장 Forecast 선택과 별도 저장 Data Date 표시를 구현했다. D12에서 상세 패널 접기와 미저장 draft 보존, 좁은 화면 overlay, pointer capture 기반 Auto-scroll, Escape 및 실제 저장을 검증했다. 500행 SVG 실측을 확보했다. D13에서 Activity Code, 작은 Bar/Milestone의 분리 Hit Area, 포커스 복원을 추가했다. D14에서 WBS 직접 재정렬과 1,000행/1,960관계 비교 표시 시험을 완료했다. D15에서 WBS 수직 Auto-scroll, 고정 헤더/외부 대상 차단 및 직접 행 인덱스 탐색을 구현했다. 반복 Drag/Resize, 터치, 대상 PC 및 좁은 화면, 보고용 간트와 성능 원인 분석 후 가상화 여부를 판단한다.
 
 ## P3 — WBS
 
@@ -24,13 +24,13 @@ Lint와 format 검증을 유지한다. Workspace Controller를 기능별로 분�
 
 ## P4 — Calendar and project controls
 
-프로젝트/Activity Calendar, 예외일, 근무일 기간/Lag/CPM/Float, 일정 미리보기 및 적용을 구현했다. D06에서 Data Date·Actual Progress·복수 Baseline 저장 명령과 별도 권위를 추가했다. D07에서 실제 진행 및 Baseline UI, Retained Logic 기반 독립 Statused CPM, 관계 위반 진단, 잔여기간·Float, 읽기 전용 Forecast 작업공간 및 간트 비교를 구현했다. D08에서 Constraint 8종의 저장 및 편집, Planned/Statused CPM 경계 및 ALAP 배치, Negative Float와 진단을 연결했다. D09에서 별도 Forecast Revision 및 Application 저장, 입력 변경 감지, 재개방과 명시적 Apply를 구현했다. D10에서 저장 Forecast 비교, 명시적 즉시 역적용 및 불변 감사 기록, 저장 결과 검증, Actual/Forecast의 Baseline 달력일 편차를 구현했다. D11에서 독립 목표 종료일 및 목표 기준 Float, 버전 분리 Forecast, 선후행 경계와 제약조건 진단, Frozen Calendar 근무일 기간/편차, 제약조건 기반 Planned Apply의 별도 트랜잭션과 UI를 구현했다. D12에서 Planned 불변 이력 조회 및 별도 exact-head 역적용(0011), 복수 달력/예외/Lag/제약/목표 종료일 조합 검증, 컴파일된 SSR/offline의 동일 파일 DB 및 Planned 명령 동등성을 확인했다. D13에서 복합 Statused CPM과 Gregorian 경계, Planned 역적용 Reader를 추가했다. D14에서 Forecast Application/Reversal Reader, 복합 파일 DB v1/v2 재개방, Planned/Forecast 교차 충돌, 0010/0011부터 0012 Migration을 검증했다. 지연 역적용 충돌 정책(승인 전 차단), 전체 명령/출력 런타임 동등성 및 실제 네트워크 검증은 남아 있다. 저장 일정 자동 변경 금지. [엔진 계약](architecture/schedule-engine.md)을 따른다.
+프로젝트/Activity Calendar, 예외일, 근무일 기간/Lag/CPM/Float, 일정 미리보기 및 적용을 구현했다. D06에서 Data Date·Actual Progress·복수 Baseline 저장 명령과 별도 권위를 추가했다. D07에서 실제 진행 및 Baseline UI, Retained Logic 기반 독립 Statused CPM, 관계 위반 진단, 잔여기간·Float, 읽기 전용 Forecast 작업공간 및 간트 비교를 구현했다. D08에서 Constraint 8종의 저장 및 편집, Planned/Statused CPM 경계 및 ALAP 배치, Negative Float와 진단을 연결했다. D09에서 별도 Forecast Revision 및 Application 저장, 입력 변경 감지, 재개방과 명시적 Apply를 구현했다. D10에서 저장 Forecast 비교, 명시적 즉시 역적용 및 불변 감사 기록, 저장 결과 검증, Actual/Forecast의 Baseline 달력일 편차를 구현했다. D11에서 독립 목표 종료일 및 목표 기준 Float, 버전 분리 Forecast, 선후행 경계와 제약조건 진단, Frozen Calendar 근무일 기간/편차, 제약조건 기반 Planned Apply의 별도 트랜잭션과 UI를 구현했다. D12에서 Planned 불변 이력 조회 및 별도 exact-head 역적용(0011), 복수 달력/예외/Lag/제약/목표 종료일 조합 검증, 컴파일된 SSR/offline의 동일 파일 DB 및 Planned 명령 동등성을 확인했다. D13에서 복합 Statused CPM과 Gregorian 경계, Planned 역적용 Reader를 추가했다. D14에서 Forecast Application/Reversal Reader, 복합 파일 DB v1/v2 재개방, Planned/Forecast 교차 충돌, 0010/0011부터 0012 Migration을 검증했다. D15에서 적용 가능한 복합 v2 Forecast의 적용/역적용, 실패 Rollback, 재개방 및 적용 시점 명칭의 별도 불변 증거와 조회를 검증했다. 지연 역적용 충돌 정책(승인 전 차단), Legacy 감사 기록 포함 Migration, 전체 명령/출력 런타임 동등성 및 실제 네트워크 검증은 남아 있다. 저장 일정 자동 변경 금지. [엔진 계약](architecture/schedule-engine.md)을 따른다.
 
 ## Integration and later scope
 
 실제 로컬 Windows/WSL, Chrome/Edge, 1920/1440/1280/1024, 라이트/다크/인쇄, 키보드 및 대비, 파일 DB 재개방, production/offline 동등성, npm audit 및 build를 검증한다.
 
-D14에서 저장 Revision 기반 계획 일정표 보고 모델, 출력 대상 필터, A3 가로 별도 인쇄와 다중 페이지 Chromium PDF 증인을 추가했다. 기존 후속 범위 유지: 상세 공종 지식 및 Library, Checklist/BoD/인허가/성과품/의사결정 및 변경관리, Excel Bake, 보고용 그래픽 간트 및 전용 PDF, 로컬 실행 및 백업/복구.
+D14에서 저장 Revision 기반 계획 일정표 보고 모델, 출력 대상 필터, A3 가로 별도 인쇄와 다중 페이지 Chromium PDF 증인을 추가했다. D15에서 실제 OOXML Excel Bake를 연결하고 독립 판독기로 파일 개방을 확인했다. 월 4주/8반주 표현은 실제 날짜를 보존하는 압축 매핑이며 정확한 날짜는 Register에 남긴다. 기존 후속 범위 유지: 상세 공종 지식 및 Library, Checklist/BoD/인허가/성과품/의사결정 및 변경관리, Excel 데스크톱 실측과 출력 디자인 개선, 보고용 그래픽 간트 및 전용 PDF, 로컬 실행 및 백업/복구.
 
 ## Handoff
 
