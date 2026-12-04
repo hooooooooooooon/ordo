@@ -60,9 +60,7 @@ test('ALAP places work late without breaking an ASAP successor', () => {
 
 test('mandatory finish uses exclusive finish and rejects impossible calendar dates', () => {
   const activities = [activity('a', 1)];
-  const constraints = new Map<string, ConstraintInput[]>([
-    ['a', [{ kind: 'MF', day: day + 1 }]],
-  ]);
+  const constraints = new Map<string, ConstraintInput[]>([['a', [{ kind: 'MF', day: day + 1 }]]]);
   const result = analyzeWorkingCpm(activities, [], {
     defaultCalendar: WEEKDAYS,
     constraints,
