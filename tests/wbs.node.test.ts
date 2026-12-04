@@ -94,7 +94,9 @@ test('create Activity with WBS in one transaction, undo and restore classificati
         revision: p.project.revision,
         ...values,
       }) as Snapshot;
-    p = command('wbs_save', { patch: { id: 'target', parent_id: null, code: '01', name: 'Target', sort_order: 0 } });
+    p = command('wbs_save', {
+      patch: { id: 'target', parent_id: null, code: '01', name: 'Target', sort_order: 0 },
+    });
     const draft = {
       id: 'new-activity',
       group_name: '기계',
@@ -116,7 +118,10 @@ test('create Activity with WBS in one transaction, undo and restore classificati
     p = save([{ id: draft.id, deleted: true }]);
     assert.ok(!p.activityControls.some((c) => c.activity_id === draft.id));
     p = save([draft]);
-    assert.deepEqual(p.activityControls.find((c) => c.activity_id === draft.id), control);
+    assert.deepEqual(
+      p.activityControls.find((c) => c.activity_id === draft.id),
+      control,
+    );
   } finally {
     store.db.close();
   }

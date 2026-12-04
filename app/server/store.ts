@@ -381,7 +381,8 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
           );
           if (!before) throw Error('Activity classification missing');
           if (
-            db.prepare('UPDATE activity_controls SET wbs_id=? WHERE project_id=? AND activity_id=?')
+            db
+              .prepare('UPDATE activity_controls SET wbs_id=? WHERE project_id=? AND activity_id=?')
               .run(wbs, p, id).changes !== 1
           )
             throw Error('Activity classification failed');

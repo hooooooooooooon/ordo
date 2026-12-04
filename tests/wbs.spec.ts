@@ -66,7 +66,13 @@ test('create directly inside a WBS and retain assignment through schedule undo a
       op: 'wbs_save',
       project: pid,
       revision: created.project.revision,
-      patch: { id: 'direct-wbs', parent_id: null, code: '01', name: 'Direct package', sort_order: 0 },
+      patch: {
+        id: 'direct-wbs',
+        parent_id: null,
+        code: '01',
+        name: 'Direct package',
+        sort_order: 0,
+      },
     },
   });
   expect(saved.ok()).toBeTruthy();
@@ -89,7 +95,9 @@ test('create directly inside a WBS and retain assignment through schedule undo a
   const after = await read();
   const activity = after.activities.find((a) => a.name === 'Direct activity')!;
   expect(activity.group_name).toBe('기계');
-  expect(after.activityControls.find((c) => c.activity_id === activity.id)?.wbs_id).toBe('direct-wbs');
+  expect(after.activityControls.find((c) => c.activity_id === activity.id)?.wbs_id).toBe(
+    'direct-wbs',
+  );
   await nav.getByRole('button', { name: 'Master Schedule', exact: true }).click();
   await page.getByRole('combobox', { name: '간트 그룹 기준' }).selectOption('wbs');
   const bar = page.locator('[data-id="' + activity.id + '"]');
@@ -98,5 +106,7 @@ test('create directly inside a WBS and retain assignment through schedule undo a
   await expect(bar).toHaveCount(0);
   await page.getByRole('button', { name: '↷ 다시 실행' }).click();
   await expect(bar).toBeVisible();
-  expect((await read()).activityControls.find((c) => c.activity_id === activity.id)?.wbs_id).toBe('direct-wbs');
+  expect((await read()).activityControls.find((c) => c.activity_id === activity.id)?.wbs_id).toBe(
+    'direct-wbs',
+  );
 });
