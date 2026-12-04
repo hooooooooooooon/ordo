@@ -40,7 +40,7 @@ export function ForecastApplicationHistory({
   }
   const detail = current ? read(current) : null;
   const frozenNames = new Map(
-    detail?.ok ? detail.frozen.inputs.activities.map((a) => [a.id, a.name]) : [],
+    detail?.ok ? detail.names.map((a) => [a.id, a.name]) : [],
   );
   const reversal = current ? reversals.get(current.id) : undefined;
   const saved = current ? forecasts.get(current.forecast_id) : undefined;
@@ -91,6 +91,13 @@ export function ForecastApplicationHistory({
         })}
       </DataTable>
       {current && !detail?.ok && <p role="alert">적용 이력 데이터를 읽을 수 없습니다.</p>}
+      {detail?.ok && (
+        <p className="body muted">
+          {detail.nameSource === 'application'
+            ? 'Activity 명칭: 적용 시점'
+            : 'Activity 명칭: Forecast 저장 시점 (기존 기록)'}
+        </p>
+      )}
       {detail?.ok && (
         <DataTable label="Forecast 적용 변경" columns={detailColumns}>
           {detail.payload.changes.map((change) => (
