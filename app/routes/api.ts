@@ -17,6 +17,8 @@ const input = z
       'activity_control_save',
       'data_date',
       'progress_save',
+      'constraints_save',
+      'forecast_save',
       'baseline_create',
       'baseline_select',
       'calendar_save',
