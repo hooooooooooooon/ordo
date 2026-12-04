@@ -7,7 +7,7 @@ import type { StatusedRow } from './statused-cpm.ts';
 type Interval = Pick<Activity, 'id' | 'start_day' | 'end_day'>;
 
 function signedCount(calendar: CompiledCalendar, from: number, to: number) {
-  return to >= from ? calendar.count(from, to) : -calendar.count(to, from);
+  return to >= from ? calendar.count(from, to) : -calendar.count(to, from) || 0;
 }
 
 // All comparisons use the baseline activity's frozen calendar. Never fall back

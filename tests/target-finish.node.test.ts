@@ -60,7 +60,7 @@ test('target is independent, revision guarded, and captured in a distinct foreca
     const target = natural.finish - 2;
     command('target_finish', { target_finish_day: target });
     assert.equal(p.targetFinishDay, target);
-    assert.deepEqual(p.activities, plan);
+    assert.deepEqual(structuredClone(p.activities), plan);
     assert.throws(
       () => command('target_finish', { target_finish_day: null, revision: p.project.revision - 1 }),
       Conflict,
