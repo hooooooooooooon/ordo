@@ -14,6 +14,7 @@ import { checkDay, compileCalendar } from '../core/calendar.ts';
 import { captureBaseline, validateProgress, type ProgressPatch } from '../core/project-controls.ts';
 import { validateConstraints, type ConstraintRecord } from '../core/constraints.ts';
 import { captureForecast } from '../core/forecast-revision.ts';
+import { PLANNED_APPLY_POLICY, preparePlannedApply } from '../core/planned-apply.ts';
 import { prepareForecastApply } from '../core/forecast-apply.ts';
 import { prepareForecastReversal } from '../core/forecast-reversal.ts';
 import { summarizeWbs } from '../core/wbs.ts';
@@ -194,6 +195,7 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       baselines: repo.baselines(p),
       forecastRevisions: repo.forecastRevisions(p),
       forecastApplications: repo.forecastApplications(p),
+      plannedApplications: repo.plannedApplications(p),
       forecastReversals: repo.forecastReversals(p),
       activeBaselineId: repo.activeBaseline(p)?.baseline_id ?? null,
       calendars: repo.calendars(p),
@@ -673,6 +675,53 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       history(p, 'activity_constraints', id, before, constraints);
     });
   }
+  function applyPlanned(p: string, rev: number, confirmed: unknown) {
+    if (confirmed !== true) throw Error('Explicit planned confirmation required');
+    return mutate(p, rev, () => {
+      const current = snapshot(p);
+      const plan = preparePlannedApply(current);
+      if (!plan.allowed) throw Error(plan.reason);
+      const activities = new Map(current.activities.map((activity) => [activity.id, activity]));
+      for (const change of plan.changes) {
+        const before = activities.get(change.id);
+        if (!before) throw Error('Activity not found');
+        const after = { ...before, ...change.after };
+        validateDates(after);
+        if (repo.updateActivity(p, change.id, change.after).changes !== 1)
+          throw Error('Activity update failed');
+        history(p, 'activities', change.id, before, after);
+      }
+      const id = randomUUID();
+      const payload = {
+        policy: PLANNED_APPLY_POLICY,
+        inputs: {
+          activities: current.activities,
+          dependencies: current.dependencies,
+          calendars: current.calendars,
+          calendarExceptions: current.calendarExceptions,
+          defaultCalendarId: current.defaultCalendarId,
+          activityCalendars: current.activityCalendars,
+          activityConstraints: current.activityConstraints ?? [],
+          activityProgress: current.activityProgress,
+          targetFinishDay: current.targetFinishDay ?? null,
+        },
+        result: plan.result,
+        changes: plan.changes,
+      };
+      insert('planned_applications', {
+        id,
+        project_id: p,
+        source_revision: rev,
+        applied_revision: rev + 1,
+        created_at: new Date().toISOString(),
+        payload_json: JSON.stringify(payload),
+      });
+      history(p, 'planned_applications', id, null, {
+        applied_revision: rev + 1,
+        policy: PLANNED_APPLY_POLICY,
+      });
+    });
+  }
   function applyForecast(p: string, rev: number, raw: unknown, confirmed: unknown) {
     if (confirmed !== true) throw Error('Explicit forecast confirmation required');
     const forecastId = nonempty(raw);
@@ -962,6 +1011,8 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         return setDataDate(p, rev, o.data_date);
       case 'progress_save':
         return saveProgress(p, rev, o.patch);
+      case 'planned_apply':
+        return applyPlanned(p, rev, o.confirmed);
       case 'forecast_apply':
         return applyForecast(p, rev, o.forecast_id, o.confirmed);
       case 'forecast_reverse':

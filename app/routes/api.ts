@@ -21,6 +21,7 @@ const input = z
       'constraints_save',
       'forecast_save',
       'forecast_apply',
+      'planned_apply',
       'forecast_reverse',
       'baseline_create',
       'baseline_select',

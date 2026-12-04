@@ -421,6 +421,24 @@ export const forecastRevisions = sqliteTable(
   ],
 );
 
+export const plannedApplications = sqliteTable(
+  'planned_applications',
+  {
+    id: id(),
+    project_id: pid(),
+    source_revision: integer().notNull(),
+    applied_revision: integer().notNull(),
+    created_at: text().notNull(),
+    payload_json: text().notNull(),
+  },
+  (t) => [
+    check('planned_source_revision', sql`${t.source_revision} >= 0`),
+    check('planned_applied_revision', sql`${t.applied_revision} = ${t.source_revision} + 1`),
+    check('planned_application_payload', sql`json_valid(${t.payload_json})`),
+    unique().on(t.project_id, t.applied_revision),
+  ],
+);
+
 export const forecastApplications = sqliteTable(
   'forecast_applications',
   {

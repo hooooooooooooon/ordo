@@ -1,4 +1,5 @@
 import type { ConstraintRecord } from './constraints.ts';
+import type { PlannedApplication } from './planned-apply.ts';
 import type { ForecastApplication } from './forecast-apply.ts';
 import type { ForecastReversal } from './forecast-reversal.ts';
 import type { ForecastRevision } from './forecast-revision.ts';
@@ -149,6 +150,7 @@ export type Snapshot = {
   // Older exported snapshots may predate forecast revision storage.
   forecastRevisions?: ForecastRevision[];
   forecastApplications?: ForecastApplication[];
+  plannedApplications?: PlannedApplication[];
   forecastReversals?: ForecastReversal[];
   activeBaselineId: string | null;
   calendars: ProjectCalendar[];
