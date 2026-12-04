@@ -14,6 +14,7 @@ import { checkDay, compileCalendar } from '../core/calendar.ts';
 import { captureBaseline, validateProgress, type ProgressPatch } from '../core/project-controls.ts';
 import { validateConstraints, type ConstraintRecord } from '../core/constraints.ts';
 import { captureForecast } from '../core/forecast-revision.ts';
+import { prepareForecastApply } from '../core/forecast-apply.ts';
 import { summarizeWbs } from '../core/wbs.ts';
 import { validateDates } from '../core/timeline.ts';
 import { loadStandardLibrary, definitionFields } from './template.ts';
@@ -190,6 +191,7 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       activityConstraints: repo.activityConstraints(p) as ConstraintRecord[],
       baselines: repo.baselines(p),
       forecastRevisions: repo.forecastRevisions(p),
+      forecastApplications: repo.forecastApplications(p),
       activeBaselineId: repo.activeBaseline(p)?.baseline_id ?? null,
       calendars: repo.calendars(p),
       calendarExceptions: repo.calendarExceptions(p),
@@ -632,6 +634,47 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       history(p, 'activity_constraints', id, before, constraints);
     });
   }
+  function applyForecast(p: string, rev: number, raw: unknown, confirmed: unknown) {
+    if (confirmed !== true) throw Error('Explicit forecast confirmation required');
+    const forecastId = nonempty(raw);
+    return mutate(p, rev, () => {
+      const current = snapshot(p);
+      const record = current.forecastRevisions?.find((item) => item.id === forecastId);
+      if (!record) throw Error('Forecast revision not found');
+      const plan = prepareForecastApply(record, current);
+      if (!plan.allowed) throw Error(plan.reason);
+      const activities = new Map(current.activities.map((activity) => [activity.id, activity]));
+      const changes = plan.patches.map(({ id, start_day, end_day }) => {
+        const before = activities.get(id);
+        if (!before) throw Error('Activity not found');
+        const after = { ...before, start_day, end_day };
+        validateDates(after);
+        if (repo.updateActivity(p, id, { start_day, end_day }).changes !== 1)
+          throw Error('Activity update failed');
+        history(p, 'activities', id, before, after);
+        return {
+          id,
+          before: { start_day: before.start_day, end_day: before.end_day },
+          after: { start_day, end_day },
+        };
+      });
+      const id = randomUUID();
+      const application = {
+        id,
+        project_id: p,
+        forecast_id: forecastId,
+        source_revision: rev,
+        applied_revision: rev + 1,
+        created_at: new Date().toISOString(),
+        payload_json: JSON.stringify({ changes, excluded: plan.excluded }),
+      };
+      insert('forecast_applications', application);
+      history(p, 'forecast_applications', id, null, {
+        forecast_id: forecastId,
+        applied_revision: rev + 1,
+      });
+    });
+  }
   function saveForecast(p: string, rev: number, raw: unknown) {
     const name = nonempty(raw);
     return mutate(p, rev, () => {
@@ -844,6 +887,8 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         return setDataDate(p, rev, o.data_date);
       case 'progress_save':
         return saveProgress(p, rev, o.patch);
+      case 'forecast_apply':
+        return applyForecast(p, rev, o.forecast_id, o.confirmed);
       case 'forecast_save':
         return saveForecast(p, rev, o.name);
       case 'baseline_create':
