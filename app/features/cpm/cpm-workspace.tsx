@@ -66,12 +66,12 @@ export function CpmWorkspace({ snapshot, busy, onSave, onApply }: Props) {
         <p className="muted">
           가장 이른 저장 착수일 기준의 계산 미리보기입니다. 기간·Float는 업무 Calendar의 근무일,
           Lag는 후행 업무 Calendar 기준입니다. 저장 일정 위반은 달력일 차이입니다. 실제 진척·Data
-          Date·제약조건은 아직 미반영이며 종료일은 미포함 경계일입니다. 명시적으로 적용하기 전에는
-          저장 일정을 변경하지 않습니다.
+          Date는 별도 Statused CPM에서 처리합니다. 제약조건은 계산에 반영되며 종료일은 미포함
+          경계일입니다. 명시적으로 적용하기 전에는 저장 일정을 변경하지 않습니다.
         </p>
         {hasConstraints && (
           <p role="alert" className="ui-validation">
-            제약조건 계산이 연결되기 전까지 기존 CPM 계산 일정 적용을 제한합니다.
+            제약조건이 설정된 경우 계산 일정 저장 권위 검증 전까지 Apply를 제한합니다.
           </p>
         )}
         {analysis.error && (
