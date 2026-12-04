@@ -18,3 +18,5 @@
 
 - UI contract: docs/design/design-system.md and docs/design/workspaces.md; use compact, flat, theme-aware components. Target Tailwind v4 + shadcn/ui (Radix) + React; migrate incrementally. No new monolithic imperative views. Preserve SVG gestures and offline parity. No dependency installed merely to declare a target stack.
 - Code/document conventions: docs/architecture/frontend.md; conventional commits for new work, preserve history. Do not combine large mechanical formatting with functional changes.
+
+- Component increments: develop reusable primitives and compositional feature views with typed props; keep a single snapshot/command authority and verify actual functional integration. Never claim a hand-written transitional control is shadcn-generated.
