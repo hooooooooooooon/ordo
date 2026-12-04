@@ -66,7 +66,12 @@ export function applicationPayload(record: ForecastApplication): ApplicationPayl
       throw Error('Invalid application name evidence');
     const pending = new Set(ids);
     for (const entry of payload.activity_names) {
-      if (!entry || !pending.delete(entry.id) || typeof entry.name !== 'string' || !entry.name.trim())
+      if (
+        !entry ||
+        !pending.delete(entry.id) ||
+        typeof entry.name !== 'string' ||
+        !entry.name.trim()
+      )
         throw Error('Invalid application name evidence');
     }
   }
