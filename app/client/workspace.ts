@@ -24,11 +24,11 @@ type Undo = {
     after: ActivityPatch[];
 };
 export function mountWorkspace(main: HTMLElement, publish: (state: WorkspaceState) => void): WorkspaceActions & { dispose(): void } {
-    let projects: Project[] = [], data: Snapshot | undefined, menu = 'Master Schedule', selected = '', groupFilter = '전체', scale: Scale = 'week', snap: Snap = 'half-week', zoom = 1, hideNA = true, printOnly = false, summary = false, showLabel = true, collapsed = new Set<string>(), busy = false, disposed = false, undo: Undo[] = [], redo: Undo[] = [], msg = '준비', err = false, scrollX = 0, scrollY = 0, originOverride: number | undefined;
-    let libraryItems: LibraryDefinition[] = [], libraryFilter = '전체', librarySource = '전체', librarySearch = '', libraryLoaded = false;
+    let projects: Project[] = [], data: Snapshot | undefined, menu = 'Master Schedule', selected = '', scale: Scale = 'week', snap: Snap = 'half-week', zoom = 1, hideNA = true, printOnly = false, summary = false, showLabel = true, collapsed = new Set<string>(), busy = false, disposed = false, undo: Undo[] = [], redo: Undo[] = [], msg = '준비', err = false, scrollX = 0, scrollY = 0, originOverride: number | undefined;
+    let libraryItems: LibraryDefinition[] = [], libraryLoaded = false;
     function emit() {
         if (disposed) return;
-        publish({ snapshot: data ?? null, projects: [...projects], projectId: data?.project.id ?? '', revision: data?.project.revision ?? null, menu, busy, message: msg, error: err });
+        publish({ libraryItems, libraryLoaded, snapshot: data ?? null, projects: [...projects], projectId: data?.project.id ?? '', revision: data?.project.revision ?? null, menu, busy, message: msg, error: err });
     }
     function say(s: string, error = false) { msg = s; err = error; emit(); }
     function heading(title: string, sub = '') { const h = el('div', 'heading'), box = el('div'); box.append(el('h1', '', title)); if (sub)
@@ -103,7 +103,7 @@ export function mountWorkspace(main: HTMLElement, publish: (state: WorkspaceStat
         render();
     } }
     function navigate(m: string) { if (busy) return; menu = m; selected = ''; render(); if (m === 'Library') void loadLibrary(); }
-    function render() { if (disposed) return; main.replaceChildren(); if (menu === 'Library') library(); else if (!data) {
+    function render() { if (disposed) return; main.replaceChildren(); if (menu === 'Library') { /* React library view */ } else if (!data) {
         heading('프로젝트 시작', '데이터센터 설계관리');
         const b = el('div', 'body');
         b.append(el('p', '', '새 프로젝트를 생성하거나 샘플 일정으로 편집기를 검토하세요.'), btn('새 프로젝트', () => void createProject(), 'primary'), btn('샘플 프로젝트 생성', () => void createProject(true)));
@@ -114,136 +114,38 @@ export function mountWorkspace(main: HTMLElement, publish: (state: WorkspaceStat
     else if (menu === '프로젝트 개요' || menu === '설정') {
         // React owns the project views.
     }
-    else if (menu === '공종별 체크리스트' || menu === '인허가')
-        checklist(menu === '인허가');
+    else if (menu === '공종별 체크리스트' || menu === '인허가') { /* React checklist view */ }
     else if (menu === 'Activities' || menu === 'CPM') {
         // React owns these views; this host stays empty.
     }
     else if (menu === 'BoD' || menu === '성과품' || menu === '의사결정 및 변경이력') {
         // React owns the record views.
     }
-    else {
-        heading('출력', 'D01 · 출력 경로');
-        const b = el('div', 'body guide');
-        b.append(el('p', '', 'Excel Bake 및 PDF 출력은 후속 단계입니다. 현재는 브라우저 인쇄 및 원본 JSON 내보내기만 제공합니다.'), btn('프로젝트 JSON 내보내기', download), btn('브라우저 인쇄', () => window.print()));
-        main.append(b);
-    } emit(); }
+    else { /* React output view */ } emit(); }
     function download() { if (!data)
         return; const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob), a = el('a'); a.href = url; a.download = 'design-pm-' + data.project.id + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
-    function table(headers: string[]) { const wrap = el('div', 'table-wrap'), t = el('table'), head = el('thead'), tr = el('tr'), body = el('tbody'); for (const h of headers)
-        tr.append(el('th', '', h)); head.append(tr); t.append(head, body); wrap.append(t); return { wrap, body }; }
-    function td(tr: HTMLTableRowElement, v: string | HTMLElement) { const d = el('td'); d.append(typeof v === 'string' ? document.createTextNode(v) : v); tr.append(d); }
-    type DefinitionFields = { group_name: string; section: string; title: string; metadata_json?: string };
-    function definitionDialog(label: string, initial?: DefinitionFields, defaults = '건축', includeMetadata = true): Promise<Record<string, unknown> | undefined> {
-        return new Promise(resolve => {
-            const d = el('dialog', 'definition-dialog'), form = el('form', 'definition-form');
-            form.method = 'dialog';
-            const g = sel(groups, initial?.group_name ?? defaults, () => {});
-            const section = input(initial?.section ?? ''), title = input(initial?.title ?? '');
-            section.required = title.required = true;
-            section.maxLength = title.maxLength = 300;
-            const meta = JSON.parse(initial?.metadata_json ?? '{}') as Record<string, unknown>;
-            const guidance = el('textarea'); guidance.value = typeof meta.guidance === 'string' ? meta.guidance : '';
-            guidance.maxLength = 10000;
-            form.append(el('h2', '', label), field('공종',g), field('분류',section), field('항목명',title));
-            if (includeMetadata) form.append(field('검토 가이드',guidance));
-            const actions = el('div','row');
-            const cancel = btn('취소', () => d.close('cancel')), submit = el('button','primary','저장'); submit.type = 'submit';
-            actions.append(cancel, submit); form.append(actions); d.append(form); document.body.append(d);
-            let result: Record<string, unknown> | undefined;
-            form.onsubmit = e => {
-                e.preventDefault();
-                if (!section.value.trim() || !title.value.trim()) { title.setCustomValidity('항목명과 분류를 입력하세요.'); title.reportValidity(); title.setCustomValidity(''); return; }
-                if (includeMetadata) { if (guidance.value.trim()) meta.guidance = guidance.value.trim(); else delete meta.guidance; }
-                result = { group_name:g.value,section:section.value.trim(),title:title.value.trim(), ...(includeMetadata ? {metadata:meta} : {}) };
-                d.close('save');
-            };
-            d.addEventListener('close', () => { d.remove(); resolve(d.returnValue === 'save' ? result : undefined); }, {once:true});
-            d.showModal();
-        });
-    }
     async function loadLibrary() {
-        if (busy) return;
-        busy = true;
-        try { libraryItems = await api<LibraryDefinition[]>({op:'library_list'}); libraryLoaded = true; say('라이브러리 조회 완료 · '+libraryItems.length+'개'); }
-        catch(e) { say(String(e),true); }
-        finally { busy=false; render(); }
-    }
-    async function editUserDefinition(initial?: DefinitionFields, version?: LibraryDefinition) {
-        if (busy) return;
-        const fields = await definitionDialog(version ? '사용자 정의 새 버전' : '사용자 라이브러리 등록',initial);
-        if (!fields || busy) return;
-        busy=true;
+        if (busy || disposed) return;
+        busy = true; emit();
         try {
-            await api<LibraryDefinition>({op:'library_save',...fields,...(version?{template_key:version.template_key,expected_version:version.version}:{})});
-            libraryItems=await api<LibraryDefinition[]>({op:'library_list'}); libraryLoaded=true;
-            say('사용자 라이브러리 저장 완료');
+            libraryItems = await api<LibraryDefinition[]>({op:'library_list'});
+            libraryLoaded = true;
+            say('라이브러리 조회 완료 · '+libraryItems.length+'개');
         } catch(e) { say(String(e),true); }
         finally { busy=false; render(); }
     }
-    function sourceLabel(c: Pick<Checklist,'source_kind'|'source_version'>) {
-        const source = {standard:'표준',user:'사용자',project:'프로젝트',legacy:'기존'}[c.source_kind];
-        return source + (c.source_version == null ? '' : ' v'+c.source_version);
-    }
-    function library() {
-        heading('Library','표준 지식 · 사용자 지식 · 선택적 프로젝트 적용');
-        const tools=el('div','toolbar'), search=input(librarySearch,'search');
-        search.placeholder='항목명 / 분류 / ID 검색';
-        const count=el('span','muted'), {wrap,body}=table(['공종 / 분류','항목 / ID','출처','검토 가이드','프로젝트 적용','']);
-        function fill() {
-            body.replaceChildren();
-            const q=librarySearch.trim().toLowerCase();
-            const list=libraryItems.filter(item=>(libraryFilter==='전체'||item.group_name===libraryFilter)&&(librarySource==='전체'||item.source_kind===librarySource)&&(!q||[item.title,item.section,item.template_key,item.group_name,item.metadata_json].join(' ').toLowerCase().includes(q)));
-            count.textContent=libraryLoaded ? list.length+' / '+libraryItems.length+'개' : '조회 중';
-            for(const item of list) {
-                const tr=el('tr'), cell=el('div'), meta=JSON.parse(item.metadata_json) as Record<string,unknown>;
-                cell.append(el('div','',item.title),el('div','muted',item.template_key));
-                td(tr,item.group_name+' / '+item.section); td(tr,cell); td(tr,(item.source_kind==='standard'?'표준':'사용자')+' v'+item.version);
-                td(tr,typeof meta.guidance==='string'?meta.guidance:'');
-                const existing=data?.checklists.find(c=>c.template_key===item.template_key), action=el('div','row');
-                td(tr,!data?'프로젝트 선택':existing?sourceLabel(existing):'미적용');
-                if(data&&!existing) action.append(btn('적용',()=>void command({op:'library_import',template_key:item.template_key,version:item.version})));
-                if(data&&existing&&existing.source_version!==null&&existing.source_version<item.version) action.append(btn('버전 비교 / 적용',()=>{
-                    if(confirm('현재: v'+existing.source_version+' '+existing.group_name+' / '+existing.section+' / '+existing.title+'\n신규: v'+item.version+' '+item.group_name+' / '+item.section+' / '+item.title+'\n기존 결정값·담당·일정 연결은 유지됩니다. 사용자 수정 정의는 덮어쓰지 않습니다. 적용합니까?'))
-                        void command({op:'library_upgrade',checklist:existing.id,expected_version:existing.source_version,version:item.version});
-                }));
-                if(item.source_kind==='user') action.append(btn('새 버전',()=>void editUserDefinition(item,item)));
-                else action.append(btn('사용자 복제',()=>void editUserDefinition(item)));
-                td(tr,action); body.append(tr);
-            }
-        }
-        search.oninput=()=>{librarySearch=search.value;fill();};
-        tools.append(sel(['전체',...groups],libraryFilter,v=>{libraryFilter=v;fill();}),sel(['전체','standard','user'],librarySource,v=>{librarySource=v;fill();}),search,btn('+ 사용자 항목',()=>void editUserDefinition(), 'primary'),btn('새로고침',()=>void loadLibrary()),count);
-        main.append(tools,wrap);fill();
-    }
-    function checklist(permit: boolean) {
-        heading(permit?'인허가':'공종별 체크리스트','프로젝트 독립 항목 · 원본 버전 및 결정값');
-        const tools=el('div','toolbar'), search=input('','search');
-        search.placeholder='항목 검색';
-        if(!permit) tools.append(sel(['전체',...groups],groupFilter,v=>{groupFilter=v;render();}));
-        tools.append(search,btn('+ 프로젝트 항목',async()=>{
-            const fields=await definitionDialog('프로젝트 체크리스트 추가',undefined,permit?'인허가':groupFilter==='전체'?'건축':groupFilter);
-            if(fields) await save('checklists',[fields]);
-        },'primary'),btn('라이브러리',()=>navigate('Library')),el('span','muted','수정 후 행별 저장'));
-        const {wrap,body}=table(['공종 / 분류','항목','출처','적용','결정값','단위','담당','상태','근거','목표 확정일','연결','']);
-        function fill() {
-            const q=search.value.trim().toLowerCase();
-            body.replaceChildren();
-            for(const c of data!.checklists.filter(x=>(permit?x.group_name==='인허가':groupFilter==='전체'||x.group_name===groupFilter)&&(!q||[x.title,x.section,x.group_name,x.template_key].join(' ').toLowerCase().includes(q)))) {
-                const tr=el('tr'), app=input('','checkbox'); app.checked=!!c.applicable;
-                const v=input(c.value),unit=input(c.unit),owner=input(c.owner),st=sel(['미검토','검토중','확정','완료','보류'],c.status,()=>{}),ev=input(c.evidence),date=input(c.target_day==null?'':fromDay(c.target_day),'date');
-                td(tr,c.group_name+' / '+c.section);td(tr,c.title);td(tr,sourceLabel(c));
-                [app,v,unit,owner,st,ev,date].forEach(x=>td(tr,x));
-                td(tr,String(data!.links.filter(l=>l.checklist_id===c.id).length));
-                const actions=el('div','row');
-                actions.append(btn('저장',()=>void save('checklists',[{id:c.id,applicable:+app.checked,value:v.value,unit:unit.value,owner:owner.value,status:st.value,evidence:ev.value,target_day:date.value?toDay(date.value):null}])),
-                    btn('정의 수정',async()=>{const fields=await definitionDialog('프로젝트 정의 수정',c,c.group_name,false);if(fields) await save('checklists',[{id:c.id,...fields}]);}),
-                    btn('라이브러리 등록',()=>void editUserDefinition(c)),
-                    btn('삭제',()=>{if(confirm('이 프로젝트 항목과 Activity 연결을 삭제합니까? 원본 라이브러리는 유지됩니다.')) void save('checklists',[{id:c.id,deleted:true}]);},'danger'));
-                td(tr,actions);body.append(tr);
-            }
-        }
-        search.oninput=fill; main.append(tools,wrap);fill();
+    async function saveDefinition(fields: Parameters<WorkspaceActions['saveDefinition']>[0]) {
+        if (busy || disposed) return false;
+        busy = true; emit();
+        try {
+            const item = await api<LibraryDefinition>({op:'library_save',...fields});
+            libraryItems = [...libraryItems.filter(x => x.template_key !== item.template_key || x.version !== item.version), item];
+            say('사용자 라이브러리 저장 완료');
+            try { libraryItems = await api<LibraryDefinition[]>({op:'library_list'}); libraryLoaded = true; }
+            catch(e) { say('정의 저장 완료 · 목록 새로고침 실패: '+String(e),true); }
+            return true;
+        } catch(e) { say(String(e),true); return false; }
+        finally { busy=false; render(); }
     }
     function newActivity(group: string, start = today(), end = start + 7, m = 0) { const name = prompt('Activity 업무명'); if (!name?.trim())
         return; const patch = { id: crypto.randomUUID(), group_name: group, name, start_day: start, end_day: m ? start : end, milestone: m, sort_order: Math.max(0, ...data!.activities.map(a => a.sort_order)) + 10 }; void command({ op: 'save', table: 'activities', patches: [patch] }, { before: [{ id: patch.id, deleted: true }], after: [patch] }); }
@@ -516,6 +418,11 @@ export function mountWorkspace(main: HTMLElement, publish: (state: WorkspaceStat
             finally { busy = false; render(); }
         },
         exportProject: download,
+        saveChecklist: patch => save('checklists',[patch]),
+        loadLibrary: () => { void loadLibrary(); },
+        saveDefinition,
+        importDefinition: item => command({op:'library_import',template_key:item.template_key,version:item.version}),
+        upgradeDefinition: (checklist, expectedVersion, version) => command({op:'library_upgrade',checklist,expected_version:expectedVersion,version}),
         dispose: () => { disposed = true; main.replaceChildren(); },
     };
 }

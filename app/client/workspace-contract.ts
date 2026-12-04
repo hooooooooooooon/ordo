@@ -1,7 +1,9 @@
-import type { Project, Snapshot, Dependency } from '../core/model.ts';
+import type { Project, Snapshot, Dependency, LibraryDefinition } from '../core/model.ts';
 
 export type WorkspaceState = {
   snapshot: Snapshot | null;
+  libraryItems: readonly LibraryDefinition[];
+  libraryLoaded: boolean;
   projects: readonly Project[];
   projectId: string;
   revision: number | null;
@@ -23,7 +25,15 @@ export type WorkspaceActions = {
   duplicateProject(name: string): Promise<boolean>;
   deleteProject(): Promise<boolean>;
   exportProject(): void;
+  saveChecklist(patch: ChecklistPatch): Promise<boolean>;
+  loadLibrary(): void;
+  saveDefinition(fields: DefinitionInput & {template_key?:string;expected_version?:number}): Promise<boolean>;
+  importDefinition(item: LibraryDefinition): Promise<boolean>;
+  upgradeDefinition(checklist:string,expectedVersion:number,version:number): Promise<boolean>;
 };
+
+export type DefinitionInput = { group_name:string; section:string; title:string; metadata?:Record<string,unknown> };
+export type ChecklistPatch = (Partial<DefinitionInput> & {id?:string;applicable?:number;value?:string;unit?:string;owner?:string;status?:string;evidence?:string;target_day?:number|null}) | {id:string;deleted:true};
 
 export type RecordTable = 'bod' | 'decisions' | 'deliverables';
 export type RecordPatch = { id?: string; title?: string; value?: string; unit?: string; owner?: string; status?: string; evidence?: string; target_day?: number | null } | { id: string; deleted: true };
@@ -32,6 +42,8 @@ export type DependencyPatch = (Pick<Dependency, 'predecessor_id' | 'successor_id
 
 export const initialWorkspaceState: WorkspaceState = {
   snapshot: null,
+  libraryItems: [],
+  libraryLoaded: false,
   projects: [],
   projectId: '',
   revision: null,

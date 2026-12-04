@@ -9,7 +9,7 @@ D04-01A compiled offline bridge and D04-02A React component shell are committed;
 Initial AppShell, ProjectHeader/Picker, ThemeToggle, Sidebar and StatusBar implemented. Feature view controller is still imperative.
 React AppShell, header/project picker/theme, navigation, toolbar/status, resizable panel. React owns one subtree; legacy schedule bridge preserves gestures. URL navigation/project ID, stale fetch protection.
 ## D04-03 simple views
-Activities and CPM React views, common native primitives, toolbar/table/header, token extraction committed. Project overview/settings, BoD, decisions/history, deliverables and native dialogs also committed. Checklist, Library, schedule and output remain legacy; browser checks pending.
+Activities and CPM React views, common native primitives, toolbar/table/header, token extraction committed. Project overview/settings, BoD, decisions/history, deliverables and native dialogs also committed. Checklist, permit, Library and output now React-owned; schedule and initial project creation remain legacy. Browser checks pending.
 Overview/Settings, BoD/Decision/Deliverable forms, Library, Checklist/Activities. TanStack Table only where required; keep import/upgrade conflicts and revision safeguards. Feature-specific browser functional tests.
 ## D03-03+ / D04-04 schedule
 Persistent WBS and activity code, calendar/holidays, working-day CPM and baseline/progress separately. Gantt row model, frozen tree/header, scroll sync, split detail, dependency lines, critical overlay. Existing drag/undo/reopen preserved; no automatic dates until explicit preview/apply. Domain development may proceed independently without touching UI.

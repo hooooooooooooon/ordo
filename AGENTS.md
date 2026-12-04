@@ -20,3 +20,8 @@
 - Code/document conventions: docs/architecture/frontend.md; conventional commits for new work, preserve history. Do not combine large mechanical formatting with functional changes.
 
 - Component increments: develop reusable primitives and compositional feature views with typed props; keep a single snapshot/command authority and verify actual functional integration. Never claim a hand-written transitional control is shadcn-generated.
+
+## Continuous execution and session handoff
+- Owner instruction: authorization is continuous. Proceed with all independently executable implementation, refactoring, verification, commits and follow-ups until approaching the active session limit; do not stop after a single increment, a CI run, a routine dependency/runtime blocker, or merely issuing a progress report. No repeated kickoff approval is required.
+- Preserve existing safety, DB migration, source and verification contracts. No main force push, fabricated execution evidence, or destructive data reset. Distinguish blocked work from independently executable work.
+- Reserve enough context/output budget before the session limit to commit completed changes, verify actual remote branch HEAD, update docs/roadmap.md and provide the next detailed kickoff instruction in the final response. Include exact repository/branch/HEAD, inherited contracts, actual results, pending work, blockers, implementation sequence, verification and acceptance criteria, and repeat this continuous execution/handoff requirement in each new instruction. A session ending does not mean the product is complete. Do not promise background work.
