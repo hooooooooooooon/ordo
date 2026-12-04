@@ -1,7 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { fromDay, type Snapshot } from '../app/core/model.ts';
 
-test('saved forecast reopens frozen calculation after Data Date changes', async ({ page, request }) => {
+test('saved forecast reopens frozen calculation after Data Date changes', async ({
+  page,
+  request,
+}) => {
   const response = await request.post('/api', {
     data: { op: 'create', name: 'Forecast UI', demo: true },
   });
