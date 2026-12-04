@@ -17,7 +17,7 @@ import { captureForecast } from '../core/forecast-revision.ts';
 import { PLANNED_APPLY_POLICY, preparePlannedApply } from '../core/planned-apply.ts';
 import { prepareForecastApply } from '../core/forecast-apply.ts';
 import { prepareForecastReversal } from '../core/forecast-reversal.ts';
-import { summarizeWbs } from '../core/wbs.ts';
+import { summarizeWbs, wbsSiblingOrder } from '../core/wbs.ts';
 import { validateDates } from '../core/timeline.ts';
 import { loadStandardLibrary, definitionFields } from './template.ts';
 import { createRepository } from './repository.ts';
@@ -436,6 +436,25 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
           'DELETE FROM activity_checklists WHERE project_id=? AND activity_id=? AND checklist_id=?',
         ).run(p, a, c);
       history(p, 'link', a + ':' + c, !on, on);
+    });
+  }
+  function reorderWbs(p: string, rev: number, raw: unknown, direction: unknown) {
+    const id = nonempty(raw);
+    if (direction !== -1 && direction !== 1) throw Error('Invalid WBS move direction');
+    return mutate(p, rev, () => {
+      const nodes = repo.wbs(p);
+      const changes = wbsSiblingOrder(nodes, id, direction);
+      const byId = new Map(nodes.map((node) => [node.id, node]));
+      for (const change of changes) {
+        const before = byId.get(change.id)!;
+        const after = { ...before, sort_order: change.sort_order };
+        if (
+          db.prepare('UPDATE wbs_nodes SET sort_order=? WHERE project_id=? AND id=?')
+            .run(change.sort_order, p, change.id).changes !== 1
+        )
+          throw Error('WBS reorder failed');
+        history(p, 'wbs_nodes', change.id, before, after);
+      }
     });
   }
   function saveWbs(p: string, rev: number, raw: unknown) {
@@ -1031,6 +1050,8 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         return setCalendarDefault(p, rev, o.calendar_id);
       case 'activity_calendar':
         return setActivityCalendar(p, rev, o.patch);
+      case 'wbs_reorder':
+        return reorderWbs(p, rev, o.wbs_id, o.direction);
       case 'wbs_save':
         return saveWbs(p, rev, o.patch);
       case 'activity_control_save':

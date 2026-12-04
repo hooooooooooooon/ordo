@@ -8,6 +8,21 @@ export type WbsRow = {
   end: number | null;
 };
 
+export function wbsSiblingOrder(nodes: readonly WbsNode[], id: string, direction: -1 | 1) {
+  const node = nodes.find((item) => item.id === id);
+  if (!node || (direction !== -1 && direction !== 1)) throw Error('Invalid WBS move');
+  const siblings = summarizeWbs(nodes, [], [])
+    .map((row) => row.node)
+    .filter((item) => item.parent_id === node.parent_id && item.project_id === node.project_id);
+  const index = siblings.findIndex((item) => item.id === id);
+  const target = index + direction;
+  if (target < 0 || target >= siblings.length) throw Error('WBS move outside sibling range');
+  [siblings[index], siblings[target]] = [siblings[target]!, siblings[index]!];
+  return siblings.flatMap((item, i) =>
+    item.sort_order === i ? [] : [{ id: item.id, sort_order: i }],
+  );
+}
+
 // Read-only aggregation: applicable activities only. Never derives or writes new dates.
 export function summarizeWbs(
   nodes: readonly WbsNode[],

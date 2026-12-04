@@ -14,6 +14,7 @@ const input = z
       'library_import',
       'library_upgrade',
       'wbs_save',
+      'wbs_reorder',
       'activity_control_save',
       'data_date',
       'target_finish',

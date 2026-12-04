@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   fromDay,
   type Activity,
@@ -99,7 +99,16 @@ function Assignment({
   );
 }
 export function WbsWorkspace({ snapshot, busy, actions, onCreate }: Props) {
-  const rows = summarizeWbs(snapshot.wbs, snapshot.activityControls, snapshot.activities);
+  const rows = useMemo(
+    () => summarizeWbs(snapshot.wbs, snapshot.activityControls, snapshot.activities),
+    [snapshot.wbs, snapshot.activityControls, snapshot.activities],
+  );
+  const siblingBounds = new Map<string | null, { first: string; last: string }>();
+  for (const { node } of rows) {
+    const bounds = siblingBounds.get(node.parent_id);
+    if (bounds) bounds.last = node.id;
+    else siblingBounds.set(node.parent_id, { first: node.id, last: node.id });
+  }
   const controls = new Map(snapshot.activityControls.map((c) => [c.activity_id, c]));
   const [draft, setDraft] = useState<Draft | null>(null);
   const [remove, setRemove] = useState<WbsNode | null>(null);
@@ -110,6 +119,16 @@ export function WbsWorkspace({ snapshot, busy, actions, onCreate }: Props) {
       label: '　'.repeat(depth) + node.code + ' · ' + node.name,
     })),
   ];
+  const excludedParents = new Set<string>();
+  if (draft?.id) {
+    const index = rows.findIndex((row) => row.node.id === draft.id);
+    if (index >= 0) {
+      excludedParents.add(draft.id);
+      const depth = rows[index]!.depth;
+      for (let i = index + 1; i < rows.length && rows[i]!.depth > depth; i++)
+        excludedParents.add(rows[i]!.node.id);
+    }
+  }
   return (
     <section className="react-workspace">
       <WorkspaceHeading title="WBS" description="프로젝트 작업분류 · 공종과 독립">
@@ -152,7 +171,7 @@ export function WbsWorkspace({ snapshot, busy, actions, onCreate }: Props) {
               disabled={busy}
               options={[
                 { value: '', label: '최상위' },
-                ...options.slice(1).filter((o) => o.value !== draft.id),
+                ...options.slice(1).filter((o) => !excludedParents.has(o.value)),
               ]}
               onChange={(e) => setDraft({ ...draft, parent_id: e.target.value || null })}
             />
@@ -188,6 +207,20 @@ export function WbsWorkspace({ snapshot, busy, actions, onCreate }: Props) {
             <td>{end === null ? '—' : fromDay(end)}</td>
             <td>
               <div className="row">
+                <Button
+                  disabled={busy || siblingBounds.get(node.parent_id)?.first === node.id}
+                  aria-label={node.name + ' 위로'}
+                  onClick={() => void actions.reorderWbs(node.id, -1)}
+                >
+                  ↑
+                </Button>
+                <Button
+                  disabled={busy || siblingBounds.get(node.parent_id)?.last === node.id}
+                  aria-label={node.name + ' 아래로'}
+                  onClick={() => void actions.reorderWbs(node.id, 1)}
+                >
+                  ↓
+                </Button>
                 <Button
                   disabled={busy}
                   aria-label={node.name + ' Activity 추가'}
