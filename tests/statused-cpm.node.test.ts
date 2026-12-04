@@ -417,7 +417,10 @@ test('mixed statused network persists both policies and protects actuals and bas
     assert.deepEqual(p.baselines, before.baselines);
     assert.deepEqual(p.forecastRevisions, before.forecastRevisions);
     assert.deepEqual(forecastPayload(p.forecastRevisions!.find((f) => f.id === legacy.id)!), old);
-    assert.deepEqual(forecastPayload(p.forecastRevisions!.find((f) => f.id === target.id)!), frozen);
+    assert.deepEqual(
+      forecastPayload(p.forecastRevisions!.find((f) => f.id === target.id)!),
+      frozen,
+    );
     assert.equal(prepareForecastApply(target, p).allowed, false);
   } finally {
     store.db.close();

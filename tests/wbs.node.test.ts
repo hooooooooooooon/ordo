@@ -293,7 +293,10 @@ for (const prior of ['0010', '0011']) {
           p.activities.map((a) => a.sort_order),
           [10, 20, 30],
         );
-        assert.equal(p.activityControls.find((c) => c.activity_id === 'earlier')?.wbs_sort_order, 0);
+        assert.equal(
+          p.activityControls.find((c) => c.activity_id === 'earlier')?.wbs_sort_order,
+          0,
+        );
         assert.equal(p.activityControls.find((c) => c.activity_id === 'later')?.wbs_sort_order, 1);
         assert.equal(
           p.activityControls.find((c) => c.activity_id === 'unassigned')?.wbs_sort_order,

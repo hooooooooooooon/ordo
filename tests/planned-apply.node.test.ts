@@ -239,7 +239,9 @@ test('planned and forecast applications share revision protection without sharin
     const planned = p.plannedApplications![0]!;
     const afterPlanned = p;
     assert.throws(() => command('forecast_apply', { forecast_id: old.id, confirmed: true }));
-    assert.throws(() => command('forecast_reverse', { application_id: planned.id, confirmed: true }));
+    assert.throws(() =>
+      command('forecast_reverse', { application_id: planned.id, confirmed: true }),
+    );
     assert.deepEqual(store.snapshot(p.project.id), afterPlanned);
     p = command('forecast_save', { name: 'After planned' });
     const current = p.forecastRevisions!.find((f) => f.name === 'After planned')!;
@@ -247,15 +249,21 @@ test('planned and forecast applications share revision protection without sharin
     p = command('forecast_apply', { forecast_id: current.id, confirmed: true });
     const applied = p.forecastApplications![0]!;
     const afterForecast = p;
-    assert.throws(() => command('planned_reverse', { application_id: planned.id, confirmed: true }));
-    assert.throws(() => command('planned_reverse', { application_id: applied.id, confirmed: true }));
+    assert.throws(() =>
+      command('planned_reverse', { application_id: planned.id, confirmed: true }),
+    );
+    assert.throws(() =>
+      command('planned_reverse', { application_id: applied.id, confirmed: true }),
+    );
     assert.deepEqual(store.snapshot(p.project.id), afterForecast);
     p = command('forecast_reverse', { application_id: applied.id, confirmed: true });
     assert.deepEqual(p.activities, beforeForecast.activities);
     assert.deepEqual(p.baselines, beforeForecast.baselines);
     assert.deepEqual(p.forecastRevisions, beforeForecast.forecastRevisions);
     assert.deepEqual(p.plannedApplications, beforeForecast.plannedApplications);
-    assert.throws(() => command('planned_reverse', { application_id: planned.id, confirmed: true }));
+    assert.throws(() =>
+      command('planned_reverse', { application_id: planned.id, confirmed: true }),
+    );
     store.db.close();
     store = openStore(path);
     assert.deepEqual(store.snapshot(p.project.id), p);
