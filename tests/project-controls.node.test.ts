@@ -83,14 +83,25 @@ test('project controls protect the plan, actuals, revisions and frozen baseline 
     assert.deepEqual(copy.activityProgress, []);
     assert.deepEqual(copy.baselines, []);
     assert.equal(copy.activeBaselineId, null);
+    assert.throws(() =>
+      update('save', { table: 'activities', patches: [{ id: a.id, deleted: true }] }),
+    );
+    update('progress_save', { patch: { activity_id: a.id, deleted: true } });
     update('save', { table: 'activities', patches: [{ id: a.id, deleted: true }] });
     assert.equal(p.activityProgress.length, 0);
-    assert.ok(baselinePayload(p.baselines.find((b) => b.id === baseline.id)!).activities.some((x) => x.id === a.id));
+    assert.ok(
+      baselinePayload(p.baselines.find((b) => b.id === baseline.id)!).activities.some(
+        (x) => x.id === a.id,
+      ),
+    );
     store.db.close();
     store = openStore(path);
     const restored = store.snapshot(p.project.id);
     assert.equal(restored.activeBaselineId, baseline.id);
-    assert.equal(restored.baselines.find((b) => b.id === baseline.id)?.payload_json, baseline.payload_json);
+    assert.equal(
+      restored.baselines.find((b) => b.id === baseline.id)?.payload_json,
+      baseline.payload_json,
+    );
     store.command({ op: 'delete', project: p.project.id, revision: p.project.revision });
   } finally {
     store.db.close();

@@ -286,8 +286,11 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
           if (Object.hasOwn(input, k)) fields[k] = validateField(k, input[k]);
         if (input.deleted === true) {
           if (!old) throw Error('삭제 대상 없음');
-          if (table === 'activities') repo.deleteActivity(p, id);
-          else if (table === 'dependencies') repo.deleteDependency(p, id);
+          if (table === 'activities') {
+            if (get('SELECT 1 FROM activity_progress WHERE project_id=? AND activity_id=?', p, id))
+              throw Error('실제 진행 기록을 먼저 명시적으로 삭제하세요.');
+            repo.deleteActivity(p, id);
+          } else if (table === 'dependencies') repo.deleteDependency(p, id);
           else db.prepare(`DELETE FROM ${table} WHERE id=? AND project_id=?`).run(id, p);
           history(p, table, id, old, null);
           continue;
