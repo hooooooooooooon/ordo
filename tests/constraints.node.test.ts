@@ -38,8 +38,14 @@ test('invalid dates, kinds and duplicate or conflicting policies are rejected', 
     [{ kind: 'SNET', day: 2932897 }],
     [{ kind: 'unknown', day: 0 }],
     [{ kind: 'ASAP', day: 0 }],
-    [{ kind: 'ASAP', day: null }, { kind: 'ALAP', day: null }],
-    [{ kind: 'MS', day: 1 }, { kind: 'MS', day: 2 }],
+    [
+      { kind: 'ASAP', day: null },
+      { kind: 'ALAP', day: null },
+    ],
+    [
+      { kind: 'MS', day: 1 },
+      { kind: 'MS', day: 2 },
+    ],
   ]) {
     assert.throws(() => validateConstraints(input));
   }
@@ -96,7 +102,10 @@ test('mandatory date conflicts distinguish fixed actuals from calendar and bound
   );
   assert.deepEqual(
     auditConstraints(
-      [{ kind: 'MS', day: friday }, { kind: 'MF', day: friday + 1 }],
+      [
+        { kind: 'MS', day: friday },
+        { kind: 'MF', day: friday + 1 },
+      ],
       endpoints,
       compileCalendar(ALL_DAYS),
       false,
