@@ -35,7 +35,9 @@ export function projectCalendarOptions(snapshot: Inputs) {
   };
 }
 
-export function analyzeProjectCpm(snapshot: Inputs) {
+export function projectConstraintInputs(
+  snapshot: Pick<Inputs, 'activities' | 'activityConstraints'>,
+) {
   const constraints = new Map<string, ConstraintInput[]>();
   const activities = new Map(snapshot.activities.map((item) => [item.id, item]));
   for (const item of snapshot.activityConstraints ?? []) {
@@ -45,8 +47,12 @@ export function analyzeProjectCpm(snapshot: Inputs) {
     list.push(item);
     constraints.set(item.activity_id, list);
   }
+  return constraints;
+}
+
+export function analyzeProjectCpm(snapshot: Inputs) {
   return analyzeWorkingCpm(snapshot.activities, snapshot.dependencies, {
     ...projectCalendarOptions(snapshot),
-    constraints,
+    constraints: projectConstraintInputs(snapshot),
   });
 }
