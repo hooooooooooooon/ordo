@@ -50,7 +50,8 @@ export function StatusedCpmWorkspace({ snapshot, busy, onSave, onApply }: Props)
         <p>Data Date: {date(inputs.dataDate)}</p>
         <p className="muted">
           Retained Logic · 실제 착수와 완료는 고정됩니다. 미보고 업무만 계획 근무기간을 추정값으로
-          사용합니다. 저장 Forecast는 원본 입력과 계산 결과를 보존하며 명시적 Apply는 별도 검증합니다.
+          사용합니다. 저장 Forecast는 원본 입력과 계산 결과를 보존하며 명시적 Apply는 별도
+          검증합니다.
         </p>
         {!result.calculationPossible && (
           <p className="ui-validation" role="alert">
