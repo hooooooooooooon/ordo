@@ -1,6 +1,13 @@
 import type { Activity, Dependency, Snapshot } from './model.ts';
 import { checkDay, compileCalendar, type CompiledCalendar } from './calendar.ts';
-import { projectCalendarOptions } from './project-cpm.ts';
+import { projectCalendarOptions, projectConstraintInputs } from './project-cpm.ts';
+import {
+  auditConstraints,
+  resolveConstraintBounds,
+  signedWorkingFloat,
+  type ConstraintBounds,
+  type ConstraintViolation,
+} from './constraints.ts';
 import { validateProgress, type ProgressRecord } from './project-controls.ts';
 
 export type StatusedRow = {
@@ -16,6 +23,7 @@ export type StatusedRow = {
   totalFloat: number | null;
   freeFloat: number | null;
   outOfSequence: boolean;
+  negativeFloat?: number | null;
 };
 export type StatusedViolation = {
   relationshipId: string;
@@ -33,6 +41,8 @@ export type StatusedResult =
       rows: StatusedRow[];
       violations: StatusedViolation[];
       excludedEdges: string[];
+      constraintViolations?: (ConstraintViolation & { activityId: string })[];
+      constraintFeasible?: boolean;
     }
   | { calculationPossible: false; applyAllowed: false; reason: string };
 
@@ -46,6 +56,7 @@ type Inputs = Pick<
   | 'activityCalendars'
   | 'dataDate'
   | 'activityProgress'
+  | 'activityConstraints'
 >;
 type Item = {
   activity: Activity;
@@ -54,6 +65,7 @@ type Item = {
   remaining: number;
   incoming: Dependency[];
   outgoing: Dependency[];
+  bounds: ConstraintBounds;
 };
 
 export function analyzeStatusedCpm(snapshot: Inputs): StatusedResult {
@@ -68,6 +80,8 @@ function calculate(snapshot: Inputs): StatusedResult {
   if (snapshot.dataDate === null) throw Error('Data Date required');
   const dataDate = checkDay(snapshot.dataDate);
   const options = projectCalendarOptions(snapshot);
+  const constraints = projectConstraintInputs(snapshot);
+  const constrained = constraints.size > 0;
   const fallback = compileCalendar(options.defaultCalendar);
   const calendars = new Map([...options.calendars].map(([id, p]) => [id, compileCalendar(p)]));
   const progress = new Map<string, ProgressRecord>();
@@ -97,7 +111,15 @@ function calculate(snapshot: Inputs): StatusedResult {
       record?.remaining_duration ?? calendar.count(activity.start_day, activity.end_day);
     if (activity.applicable && !activity.milestone && !record && remaining === 0)
       throw Error('Unreported activity has no planned working days');
-    items.set(activity.id, { activity, calendar, record, remaining, incoming: [], outgoing: [] });
+    items.set(activity.id, {
+      activity,
+      calendar,
+      record,
+      remaining,
+      incoming: [],
+      outgoing: [],
+      bounds: resolveConstraintBounds(constraints.get(activity.id) ?? []),
+    });
   }
   for (const id of progress.keys()) if (!items.has(id)) throw Error('Unknown progress activity');
   const included = [...items.values()].filter((i) => i.activity.applicable);
@@ -136,6 +158,15 @@ function calculate(snapshot: Inputs): StatusedResult {
     const actualFinish = record?.actual_finish ?? null;
     const complete = record?.activity_status === 'complete';
     let resume = complete ? null : calendar.next(dataDate);
+    if (resume !== null) {
+      if (actualStart === null && item.bounds.startMin)
+        resume = Math.max(resume, calendar.next(item.bounds.startMin.day));
+      if (item.bounds.finishMin)
+        resume = Math.max(
+          resume,
+          calendar.earliestStartForFinish(item.bounds.finishMin.day, remaining),
+        );
+    }
     let outOfSequence = false;
     for (const edge of item.incoming) {
       const source = rows.get(edge.predecessor_id)!;
@@ -196,6 +227,13 @@ function calculate(snapshot: Inputs): StatusedResult {
       const row = rows.get(id)!;
       if (row.remainingStart === null) continue;
       let ls = item.calendar.latestStartForFinish(finish, item.remaining);
+      if (row.actualStart === null && item.bounds.startMax)
+        ls = Math.min(ls, item.calendar.previous(item.bounds.startMax.day));
+      if (item.bounds.finishMax)
+        ls = Math.min(
+          ls,
+          item.calendar.latestStartForFinish(item.bounds.finishMax.day, item.remaining),
+        );
       let free = ls;
       for (const edge of item.outgoing) {
         const successor = rows.get(edge.successor_id)!;
@@ -216,13 +254,93 @@ function calculate(snapshot: Inputs): StatusedResult {
         ls = Math.min(ls, latestAllowed(late.get(successor.id)!));
         free = Math.min(free, latestAllowed(successor.remainingStart));
       }
-      if (ls < row.remainingStart || free < row.remainingStart)
+      if (!constrained && (ls < row.remainingStart || free < row.remainingStart))
         throw Error('Inconsistent retained-logic backward pass');
       late.set(id, ls);
-      row.totalFloat = item.calendar.count(row.remainingStart, ls);
-      row.freeFloat = item.calendar.count(row.remainingStart, free);
+      row.totalFloat = signedWorkingFloat(item.calendar, row.remainingStart, ls);
+      row.freeFloat = signedWorkingFloat(item.calendar, row.remainingStart, free);
+      if (constrained) row.negativeFloat = Math.min(0, row.totalFloat);
+    }
+    if (constrained) {
+      for (const item of order.slice().reverse()) {
+        const row = rows.get(item.activity.id)!;
+        if (row.remainingStart === null || item.bounds.placement !== 'ALAP') continue;
+        let candidate = late.get(row.id)!;
+        for (const edge of item.outgoing) {
+          const successor = rows.get(edge.successor_id)!;
+          if (successor.remainingStart === null) continue;
+          const sourceStart = edge.kind[0] === 'S';
+          if (sourceStart && row.actualStart !== null) continue;
+          const target = items.get(edge.successor_id)!;
+          const endpoint =
+            edge.kind[1] === 'S' ? successor.remainingStart : successor.remainingFinish!;
+          const bound = target.calendar.latestSourceForLag(endpoint, edge.lag_days);
+          const allowed = sourceStart
+            ? item.calendar.previous(bound)
+            : item.calendar.latestStartForFinish(bound, item.remaining);
+          candidate = Math.min(candidate, allowed);
+        }
+        row.remainingStart = Math.max(row.remainingStart, candidate);
+        row.remainingFinish = item.calendar.finish(row.remainingStart, item.remaining);
+        row.calculatedStart = row.actualStart ?? row.remainingStart;
+        row.calculatedFinish = row.remainingFinish;
+      }
+      // Revalidate retained logic and historical violations against placed endpoints.
+      violations.length = 0;
+      for (const item of order) {
+        const row = rows.get(item.activity.id)!;
+        row.outOfSequence = false;
+        for (const edge of item.incoming) {
+          const source = rows.get(edge.predecessor_id)!;
+          const sourceStart = edge.kind[0] === 'S';
+          const targetStart = edge.kind[1] === 'S';
+          const required = item.calendar.shift(
+            sourceStart ? source.calculatedStart : source.calculatedFinish,
+            edge.lag_days,
+          );
+          const fixed = targetStart ? row.actualStart : row.actualFinish;
+          if (fixed !== null && required > fixed) {
+            row.outOfSequence = true;
+            violations.push({
+              relationshipId: edge.id,
+              activityId: row.id,
+              required,
+              actual: fixed,
+              source:
+                (sourceStart ? source.actualStart : source.actualFinish) === null
+                  ? 'forecast'
+                  : 'actual',
+            });
+          }
+          if (row.remainingStart !== null) {
+            const target = targetStart
+              ? (row.actualStart !== null && required <= row.actualStart
+                  ? row.actualStart
+                  : row.remainingStart)
+              : row.remainingFinish!;
+            if (required > target) throw Error('Placed forecast violates retained logic');
+          }
+        }
+      }
     }
   }
+  const constraintViolations = constrained
+    ? included.flatMap((item) => {
+        const row = rows.get(item.activity.id)!;
+        if (row.remainingStart === null) row.negativeFloat = null;
+        return auditConstraints(
+          constraints.get(row.id) ?? [],
+          {
+            start: row.calculatedStart,
+            finish: row.calculatedFinish,
+            fixedStart: row.actualStart !== null,
+            fixedFinish: row.actualFinish !== null,
+          },
+          item.calendar,
+          item.activity.milestone === 1,
+        ).map((v) => ({ ...v, activityId: row.id }));
+      })
+    : [];
   return {
     calculationPossible: true,
     applyAllowed: false,
@@ -231,5 +349,13 @@ function calculate(snapshot: Inputs): StatusedResult {
     rows: included.map((i) => rows.get(i.activity.id)!),
     violations,
     excludedEdges,
+    ...(constrained
+      ? {
+          constraintViolations,
+          constraintFeasible:
+            !constraintViolations.length &&
+            [...rows.values()].every((row) => row.totalFloat === null || row.totalFloat >= 0),
+        }
+      : {}),
   };
 }
