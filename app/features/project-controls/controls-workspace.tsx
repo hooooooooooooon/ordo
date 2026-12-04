@@ -9,6 +9,8 @@ import { NameDialog } from '../../components/shared/name-dialog.tsx';
 import { ConfirmDialog } from '../../components/shared/confirm-dialog.tsx';
 import { DataTable } from '../../components/shared/data-table.tsx';
 
+import { ConstraintWorkspace } from './constraint-workspace.tsx';
+
 type Props = { snapshot: Snapshot; busy: boolean; actions: WorkspaceActions };
 const progressLabels = { not_started: '미착수', in_progress: '진행 중', complete: '완료' };
 
@@ -67,7 +69,7 @@ export function ControlsWorkspace({ snapshot, busy, actions }: Props) {
     <section className="react-workspace">
       <WorkspaceHeading
         title="Project Controls"
-        description="Data Date · Actual Progress · Baseline"
+        description="Data Date · Actual Progress · Baseline · Constraints"
       />
       <DataDateEditor
         key={snapshot.dataDate ?? 'none'}
@@ -155,6 +157,7 @@ export function ControlsWorkspace({ snapshot, busy, actions }: Props) {
             </tr>
           ))}
       </DataTable>
+      <ConstraintWorkspace snapshot={snapshot} busy={busy} actions={actions} />
       {create && (
         <NameDialog
           title="Baseline 확정"
