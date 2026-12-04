@@ -10,7 +10,8 @@ import {
   type Project,
   type LibraryDefinition,
 } from '../core/model.ts';
-import { compileCalendar } from '../core/calendar.ts';
+import { checkDay, compileCalendar } from '../core/calendar.ts';
+import { captureBaseline, validateProgress, type ProgressPatch } from '../core/project-controls.ts';
 import { summarizeWbs } from '../core/wbs.ts';
 import { validateDates } from '../core/timeline.ts';
 import { loadStandardLibrary, definitionFields } from './template.ts';
@@ -182,6 +183,10 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
     if (!project) throw Error('프로젝트 없음');
     return {
       project,
+      dataDate: repo.dataDate(p)?.data_date ?? null,
+      activityProgress: repo.activityProgress(p),
+      baselines: repo.baselines(p),
+      activeBaselineId: repo.activeBaseline(p)?.baseline_id ?? null,
       calendars: repo.calendars(p),
       calendarExceptions: repo.calendarExceptions(p),
       defaultCalendarId: repo.defaultCalendar(p)?.calendar_id ?? null,
@@ -318,6 +323,10 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
           if (!groups.includes(a.group_name as (typeof groups)[number])) throw Error('공종 오류');
           nonempty(a.name);
           validateDates(a);
+          if (old && old.milestone !== a.milestone) {
+            const progress = repo.activityProgress(p).find((item) => item.activity_id === id);
+            if (progress) validateProgress(a, repo.dataDate(p)?.data_date ?? null, progress);
+          }
           if (!old) Object.assign(fields, a);
         }
         if (table === 'decisions' && !old) fields.created_at = new Date().toISOString();
@@ -540,6 +549,90 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       history(p, 'activity_calendars', a, old, id);
     });
   }
+  function setDataDate(p: string, rev: number, raw: unknown) {
+    const day = raw === null ? null : checkedControlDay(raw);
+    return mutate(p, rev, () => {
+      const before = repo.dataDate(p)?.data_date ?? null;
+      const activities = new Map(repo.activities(p).map((a) => [a.id, a]));
+      for (const item of repo.activityProgress(p))
+        validateProgress(activities.get(item.activity_id)!, day, item);
+      if (day === null) db.prepare('DELETE FROM project_data_dates WHERE project_id=?').run(p);
+      else
+        db.prepare(
+          'INSERT INTO project_data_dates VALUES(?,?) ON CONFLICT(project_id) DO UPDATE SET data_date=excluded.data_date',
+        ).run(p, day);
+      history(p, 'project_data_dates', p, before, day);
+    });
+  }
+  function saveProgress(p: string, rev: number, raw: unknown) {
+    const input = object(raw);
+    const id = nonempty(input.activity_id);
+    return mutate(p, rev, () => {
+      const activity = repo.activities(p).find((a) => a.id === id);
+      if (!activity) throw Error('Activity 없음');
+      const before = repo.activityProgress(p).find((item) => item.activity_id === id);
+      if (input.deleted === true) {
+        if (!before) throw Error('Progress 없음');
+        db.prepare('DELETE FROM activity_progress WHERE project_id=? AND activity_id=?').run(p, id);
+        history(p, 'activity_progress', id, before, null);
+        return;
+      }
+      const patch: ProgressPatch = {
+        activity_id: id,
+        actual_start: input.actual_start === null ? null : checkedControlDay(input.actual_start),
+        actual_finish: input.actual_finish === null ? null : checkedControlDay(input.actual_finish),
+        original_duration: Number(input.original_duration),
+        remaining_duration: Number(input.remaining_duration),
+        progress: Number(input.progress),
+        activity_status: input.activity_status as ProgressPatch['activity_status'],
+      };
+      for (const key of ['original_duration', 'remaining_duration', 'progress'])
+        if (typeof input[key] !== 'number') throw Error('Progress number required');
+      validateProgress(activity, repo.dataDate(p)?.data_date ?? null, patch);
+      db.prepare(
+        'INSERT INTO activity_progress (project_id,activity_id,actual_start,actual_finish,original_duration,remaining_duration,progress,activity_status) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(activity_id) DO UPDATE SET actual_start=excluded.actual_start,actual_finish=excluded.actual_finish,original_duration=excluded.original_duration,remaining_duration=excluded.remaining_duration,progress=excluded.progress,activity_status=excluded.activity_status',
+      ).run(
+        p,
+        id,
+        patch.actual_start,
+        patch.actual_finish,
+        patch.original_duration,
+        patch.remaining_duration,
+        patch.progress,
+        patch.activity_status,
+      );
+      history(p, 'activity_progress', id, before, patch);
+    });
+  }
+  function createBaseline(p: string, rev: number, raw: unknown) {
+    const name = nonempty(raw);
+    return mutate(p, rev, () => {
+      const s = snapshot(p);
+      const id = randomUUID();
+      const record = {
+        id,
+        project_id: p,
+        name,
+        created_at: new Date().toISOString(),
+        source_revision: s.project.revision,
+        payload_json: JSON.stringify(captureBaseline(s)),
+      };
+      insert('schedule_baselines', record);
+      history(p, 'schedule_baselines', id, null, { name, source_revision: s.project.revision });
+    });
+  }
+  function selectBaseline(p: string, rev: number, raw: unknown) {
+    const id = raw === null ? null : nonempty(raw);
+    return mutate(p, rev, () => {
+      const before = repo.activeBaseline(p)?.baseline_id ?? null;
+      if (id === null) db.prepare('DELETE FROM active_baselines WHERE project_id=?').run(p);
+      else
+        db.prepare(
+          'INSERT INTO active_baselines VALUES(?,?) ON CONFLICT(project_id) DO UPDATE SET baseline_id=excluded.baseline_id',
+        ).run(p, id);
+      history(p, 'active_baselines', p, before, id);
+    });
+  }
   function duplicate(p: string, name: string) {
     return tx(() => {
       const s = snapshot(p),
@@ -696,6 +789,14 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
           if (repo.deleteProject(p, rev).changes !== 1) throw new Conflict('프로젝트 변경 충돌');
           return { deleted: true };
         });
+      case 'data_date':
+        return setDataDate(p, rev, o.data_date);
+      case 'progress_save':
+        return saveProgress(p, rev, o.patch);
+      case 'baseline_create':
+        return createBaseline(p, rev, o.name);
+      case 'baseline_select':
+        return selectBaseline(p, rev, o.baseline_id);
       case 'calendar_save':
         return saveCalendar(p, rev, o.patch);
       case 'calendar_default':
@@ -715,6 +816,10 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
     }
   }
   return { db, list, snapshot, command };
+}
+function checkedControlDay(value: unknown) {
+  if (typeof value !== 'number') throw Error('Invalid date boundary');
+  return checkDay(value);
 }
 function object(v: unknown): Record<string, unknown> {
   if (!v || typeof v !== 'object' || Array.isArray(v)) throw Error('객체 필요');

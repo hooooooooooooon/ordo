@@ -72,6 +72,26 @@ export function createRepository(db: DatabaseSync) {
           .where(eq(schema.activities.project_id, id))
           .orderBy(asc(schema.activities.sort_order), asc(schema.activities.id)),
       ),
+    dataDate: (id: string) =>
+      one<typeof schema.projectDataDates.$inferSelect>(
+        orm.select().from(schema.projectDataDates).where(eq(schema.projectDataDates.project_id, id)),
+      ),
+    activityProgress: (id: string) =>
+      all<typeof schema.activityProgress.$inferSelect>(
+        orm.select().from(schema.activityProgress).where(eq(schema.activityProgress.project_id, id)),
+      ),
+    baselines: (id: string) =>
+      all<typeof schema.scheduleBaselines.$inferSelect>(
+        orm
+          .select()
+          .from(schema.scheduleBaselines)
+          .where(eq(schema.scheduleBaselines.project_id, id))
+          .orderBy(desc(schema.scheduleBaselines.created_at), asc(schema.scheduleBaselines.id)),
+      ),
+    activeBaseline: (id: string) =>
+      one<typeof schema.activeBaselines.$inferSelect>(
+        orm.select().from(schema.activeBaselines).where(eq(schema.activeBaselines.project_id, id)),
+      ),
     calendars: (id: string) =>
       all<typeof schema.projectCalendars.$inferSelect>(
         orm

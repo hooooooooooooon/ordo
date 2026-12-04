@@ -1,3 +1,5 @@
+import type { BaselineRecord, ProgressRecord } from './project-controls.ts';
+
 export type Activity = {
   id: string;
   project_id: string;
@@ -133,6 +135,10 @@ export type CalendarPatch =
     }
   | { id: string; deleted: true };
 export type Snapshot = {
+  dataDate: number | null;
+  activityProgress: ProgressRecord[];
+  baselines: BaselineRecord[];
+  activeBaselineId: string | null;
   calendars: ProjectCalendar[];
   calendarExceptions: CalendarExceptionRecord[];
   defaultCalendarId: string | null;

@@ -1,6 +1,6 @@
 # ORDO 개발 로드맵
 
-기준: 2026-12-04, D05-CONTINUOUS. 실제 실행 증거는 [D05 검증 기록](verification/2026-12-04-d05-continuous.md) 참조. 제품 전체 판정은 NOT GREEN.
+기준: 2026-12-04, D06-CONTINUOUS. 실제 실행 증거는 [D05 검증 기록](verification/2026-12-04-d05-continuous.md) 참조. 제품 전체 판정은 NOT GREEN.
 
 ## 구현된 기반
 
@@ -24,7 +24,7 @@ Lint와 format 검증을 유지한다. Workspace Controller를 기능별로 분�
 
 ## P4 — Calendar and project controls
 
-프로젝트/Activity Calendar, 예외일, 근무일 기간/Lag/CPM/Float, 일정 미리보기 및 적용을 구현했다. 다음은 Data Date, Baseline, 실제 착수·완료, 진행률과 잔여기간, 제약조건, 비정상 진행 처리, 재계산 권위와 통합 검증이다. 저장 일정 자동 변경 금지. [엔진 계약](architecture/schedule-engine.md)을 따른다.
+프로젝트/Activity Calendar, 예외일, 근무일 기간/Lag/CPM/Float, 일정 미리보기 및 적용을 구현했다. D06에서 Data Date·Actual Progress·복수 Baseline 저장 명령과 별도 권위를 추가했다. 신규 CI 검증, UI 연결, Data Date 기준 잔여 일정, 제약조건, 비정상 진행 처리, 재계산 권위와 통합 검증이 남아 있다. 저장 일정 자동 변경 금지. [엔진 계약](architecture/schedule-engine.md)을 따른다.
 
 ## Integration and later scope
 

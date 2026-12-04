@@ -294,3 +294,72 @@ export const activityCalendars = sqliteTable(
     }),
   ],
 );
+export const projectDataDates = sqliteTable(
+  'project_data_dates',
+  {
+    project_id: pid().primaryKey(),
+    data_date: integer().notNull(),
+  },
+  (t) => [check('data_date_range', sql`${t.data_date} between -719162 and 2932896`)],
+);
+export const activityProgress = sqliteTable(
+  'activity_progress',
+  {
+    project_id: pid(),
+    activity_id: text().notNull().primaryKey(),
+    actual_start: integer(),
+    actual_finish: integer(),
+    original_duration: integer().notNull(),
+    remaining_duration: integer().notNull(),
+    progress: integer().notNull(),
+    activity_status: text({ enum: ['not_started', 'in_progress', 'complete'] }).notNull(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.project_id, t.activity_id],
+      foreignColumns: [activities.project_id, activities.id],
+    }).onDelete('cascade'),
+    check('actual_start_range', sql`${t.actual_start} between -719162 and 2932896`),
+    check('actual_finish_range', sql`${t.actual_finish} between -719162 and 2932896`),
+    check('original_duration', sql`${t.original_duration} >= 0`),
+    check('remaining_duration', sql`${t.remaining_duration} >= 0`),
+    check('progress_range', sql`${t.progress} between 0 and 100`),
+    check('progress_status', sql`${t.activity_status} in ('not_started','in_progress','complete')`),
+    check(
+      'progress_state',
+      sql`(${t.activity_status}='not_started' AND ${t.actual_start} IS NULL AND ${t.actual_finish} IS NULL AND ${t.progress}=0)
+        OR (${t.activity_status}='in_progress' AND ${t.actual_start} IS NOT NULL AND ${t.actual_finish} IS NULL AND ${t.progress}<100 AND ${t.remaining_duration}>0)
+        OR (${t.activity_status}='complete' AND ${t.actual_start} IS NOT NULL AND ${t.actual_finish} IS NOT NULL AND ${t.actual_finish}>=${t.actual_start} AND ${t.progress}=100 AND ${t.remaining_duration}=0)`,
+    ),
+  ],
+);
+export const scheduleBaselines = sqliteTable(
+  'schedule_baselines',
+  {
+    id: id(),
+    project_id: pid(),
+    name: text().notNull(),
+    created_at: text().notNull(),
+    source_revision: integer().notNull(),
+    payload_json: text().notNull(),
+  },
+  (t) => [
+    unique().on(t.project_id, t.id),
+    check('baseline_name', sql`length(trim(${t.name})) between 1 and 300`),
+    check('baseline_revision', sql`${t.source_revision} >= 0`),
+    check('baseline_payload', sql`json_valid(${t.payload_json})`),
+  ],
+);
+export const activeBaselines = sqliteTable(
+  'active_baselines',
+  {
+    project_id: pid().primaryKey(),
+    baseline_id: text().notNull(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.project_id, t.baseline_id],
+      foreignColumns: [scheduleBaselines.project_id, scheduleBaselines.id],
+    }).onDelete('cascade'),
+  ],
+);
