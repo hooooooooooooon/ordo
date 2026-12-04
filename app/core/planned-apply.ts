@@ -16,8 +16,7 @@ export type PlannedApplication = {
 type Interval = { start_day: number; end_day: number };
 type Change = { id: string; before: Interval; after: Interval };
 type Plan =
-  | { allowed: true; changes: Change[]; result: CpmResult }
-  | { allowed: false; reason: string };
+  { allowed: true; changes: Change[]; result: CpmResult } | { allowed: false; reason: string };
 
 function validate(result: CpmResult) {
   if (

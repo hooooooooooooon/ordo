@@ -14,29 +14,56 @@ test('constrained planned apply is authoritative, revision-checked and atomic on
   try {
     let p = store.command({ op: 'create', name: 'Planned' }) as Snapshot;
     const command = (op: string, values: object = {}) =>
-      store.command({ op, project: p.project.id, revision: p.project.revision, ...values }) as Snapshot;
+      store.command({
+        op,
+        project: p.project.id,
+        revision: p.project.revision,
+        ...values,
+      }) as Snapshot;
     const activity = (id: string, start_day: number, end_day: number) => ({
-      id, name: id, group_name: '건축', start_day, end_day, milestone: 0,
-      applicable: 1, printable: 1, sort_order: 0, status: '', note: '',
+      id,
+      name: id,
+      group_name: '건축',
+      start_day,
+      end_day,
+      milestone: 0,
+      applicable: 1,
+      printable: 1,
+      sort_order: 0,
+      status: '',
+      note: '',
     });
-    p = command('save', { table: 'activities', patches: [activity('a', 4, 6), activity('b', 6, 8)] });
+    p = command('save', {
+      table: 'activities',
+      patches: [activity('a', 4, 6), activity('b', 6, 8)],
+    });
     p = command('save', {
       table: 'dependencies',
       patches: [{ id: 'ab', predecessor_id: 'a', successor_id: 'b', kind: 'FS', lag_days: 0 }],
     });
-    p = command('constraints_save', { patch: { activity_id: 'a', constraints: [{ kind: 'SNET', day: 7 }] } });
+    p = command('constraints_save', {
+      patch: { activity_id: 'a', constraints: [{ kind: 'SNET', day: 7 }] },
+    });
     p = command('baseline_create', { name: 'Original' });
     const before = p;
     const plan = preparePlannedApply(p);
     assert.ok(plan.allowed, !plan.allowed ? plan.reason : '');
     assert.equal(plan.changes.length, 2);
     assert.throws(() => command('planned_apply', { confirmed: false }));
-    assert.throws(() => command('planned_apply', { confirmed: true, revision: p.project.revision - 1 }), Conflict);
-    store.db.exec("CREATE TRIGGER fail_planned BEFORE INSERT ON planned_applications BEGIN SELECT RAISE(ABORT,'rollback planned'); END");
+    assert.throws(
+      () => command('planned_apply', { confirmed: true, revision: p.project.revision - 1 }),
+      Conflict,
+    );
+    store.db.exec(
+      "CREATE TRIGGER fail_planned BEFORE INSERT ON planned_applications BEGIN SELECT RAISE(ABORT,'rollback planned'); END",
+    );
     assert.throws(() => command('planned_apply', { confirmed: true }), /rollback planned/);
     assert.deepEqual(store.snapshot(p.project.id), before);
     store.db.exec('DROP TRIGGER fail_planned');
-    p = command('planned_apply', { confirmed: true, patches: [{ id: 'a', start_day: 100, end_day: 101 }] });
+    p = command('planned_apply', {
+      confirmed: true,
+      patches: [{ id: 'a', start_day: 100, end_day: 101 }],
+    });
     assert.equal(p.project.revision, before.project.revision + 1);
     assert.deepEqual(p.activityProgress, before.activityProgress);
     assert.deepEqual(p.baselines, before.baselines);
@@ -49,7 +76,11 @@ test('constrained planned apply is authoritative, revision-checked and atomic on
     const record = p.plannedApplications![0]!;
     assert.equal(JSON.parse(record.payload_json).policy, PLANNED_APPLY_POLICY);
     assert.equal(record.applied_revision, p.project.revision);
-    assert.throws(() => store.db.prepare('UPDATE planned_applications SET payload_json=? WHERE id=?').run('{}', record.id));
+    assert.throws(() =>
+      store.db
+        .prepare('UPDATE planned_applications SET payload_json=? WHERE id=?')
+        .run('{}', record.id),
+    );
     assert.throws(() => command('planned_apply', { confirmed: true }), /No plan changes/);
     store.db.close();
     store = openStore(path);
