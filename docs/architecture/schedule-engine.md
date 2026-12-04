@@ -41,9 +41,19 @@ Project Controls connects Data Date, actual progress editing, immutable baseline
 - Statused CPM keeps actual start and finish fixed. Start bounds constrain only unstarted work; finish bounds constrain remaining work. ALAP changes only residual placement. Historical actual conflicts are retained, and retained-logic relations are checked again after placement. Completed activities have no future float. Forecast Apply remains false.
 - Project Controls includes an independent editor; CPM shows placement and constraint diagnostics. Planned Apply remains disabled when constraints are present until the authoritative transaction is validated. Infeasible forecast bars are suppressed. These D08 increments require exact-head CI confirmation.
 
+## D09 forecast revision and explicit application
+
+- Migration 0006 stores immutable Forecast revisions by project and ID. Each record captures source Revision, timestamp, name, original calculation inputs, the retained-logic policy identifier and the exact result, including failed calculations and conflicts. Migration 0007 separately stores immutable explicit application audits with before/after plan endpoints and exclusions.
+- The server calculates the stored payload inside the existing revision-checked transaction. The client cannot supply authoritative result or date patches. The saved payload remains readable independently of the live calculation. A project duplicate starts with no historical Forecast or application records.
+- Input currency is distinct from the project mutation Revision. A canonical comparison uses Data Date, planned interval and applicability/milestone, progress, dependency, calendar and constraint inputs; ignores display names, ordering, baseline selection and unrelated metadata. Saving a Forecast increments project Revision but does not itself change inputs.
+- A saved Forecast can be explicitly applied only if it is current, its frozen result reproduces under its versioned policy, calculation is possible, and actual/relationship/constraint diagnostics and negative float are clear. The server derives the plan patches itself. Only unstarted work is eligible; completed, in-progress and non-applicable activities are excluded. Residual restart is never written into actual start or a started activity plan.
+- Candidate plan relationships and statused forecast endpoints are checked again. Plan changes and the separate application audit commit atomically with Revision protection. Failure rolls back both. Applying does not change actuals, Baselines or saved Forecast payloads. Existing plan undo/redo is cleared on successful Apply; an explicit audited reversal is not implemented.
+- Statused CPM provides a live calculation, named Forecast save, historical reopen, currency indicator and guarded application preview/confirmation. Existing engine-level live Apply remains false; constrained Planned CPM Apply remains disabled. This increment is not a complete constraint solver or final product validation.
+- When calculation semantics change, introduce a new policy version and preserve historical result decoding. Do not reinterpret frozen records using a new algorithm. Performance, SSR/offline equivalence and broader constraint witnesses remain gates.
+
 ## Outstanding contracts
 
 - Complete D08 verification, broader constrained network witnesses, actual/forecast comparison and authoritative constraint Apply.
 - Frozen calendar duration and actual/forecast variance; print, narrow viewport and performance verification.
-- Persist reproducible Forecast revisions and explicit Apply with revision/input guards. Verify deadline authority, boundary cases and infeasibility diagnostics.
+- Verify the D09 Forecast revision and application implementation, SSR/offline parity, audited reversal, saved-forecast comparison and large network performance. Verify deadline authority, boundary cases and infeasibility diagnostics.
 - Extend the engine and apply policy only after these domain contracts are defined. Preserve calendar-day compatibility, existing undo and revisions, and the append-only migration sequence.
