@@ -5,7 +5,15 @@ const groups = [
   { title: '설계관리', items: ['BoD', '공종별 체크리스트'] },
   {
     title: '공정관리',
-    items: ['WBS', 'Activities', 'Calendars', 'Master Schedule', 'CPM', 'Project Controls'],
+    items: [
+      'WBS',
+      'Activities',
+      'Calendars',
+      'Master Schedule',
+      'CPM',
+      'Statused CPM',
+      'Project Controls',
+    ],
   },
   { title: '인허가', items: ['인허가'] },
   { title: '성과품 및 변경관리', items: ['의사결정 및 변경이력', '성과품'] },

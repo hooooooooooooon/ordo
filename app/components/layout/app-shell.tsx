@@ -5,6 +5,7 @@ import { ControlsWorkspace } from '../../features/project-controls/controls-work
 import { CalendarWorkspace } from '../../features/calendars/calendar-workspace.tsx';
 import { WbsWorkspace } from '../../features/wbs/wbs-workspace.tsx';
 import { ActivitiesWorkspace } from '../../features/activities/activities-workspace.tsx';
+import { StatusedCpmWorkspace } from '../../features/cpm/statused-cpm-workspace.tsx';
 import { CpmWorkspace } from '../../features/cpm/cpm-workspace.tsx';
 import { ProjectOverview } from '../../features/projects/project-overview.tsx';
 import { RecordsWorkspace } from '../../features/design-management/records-workspace.tsx';
@@ -165,6 +166,9 @@ export function AppShell() {
               onCreate={() => setActivityDialog({ group: '설계 총괄' })}
               onEdit={actions.editActivity}
             />
+          )}
+          {state.snapshot && state.menu === 'Statused CPM' && (
+            <StatusedCpmWorkspace key={state.projectId} snapshot={state.snapshot} />
           )}
           {cpm && state.snapshot && (
             <CpmWorkspace

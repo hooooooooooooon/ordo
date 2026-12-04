@@ -49,7 +49,7 @@ export function CpmWorkspace({ snapshot, busy, onSave, onApply }: Props) {
   const excluded = new Set(analysis.result?.excludedEdges ?? []);
   return (
     <section className="react-workspace">
-      <WorkspaceHeading title="CPM" description="Calendar 기반 네트워크 분석">
+      <WorkspaceHeading title="Planned CPM" description="Calendar 기반 계획 네트워크 분석">
         <Button
           variant="primary"
           disabled={busy || !patches.length || !!analysis.error}
