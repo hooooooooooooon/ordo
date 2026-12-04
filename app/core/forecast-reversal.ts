@@ -19,7 +19,8 @@ export type ForecastReversal = {
   created_at: string;
   payload_json: string;
 };
-type ReversalPlan = { allowed: true; changes: ApplicationChange[] } | { allowed: false; reason: string };
+type ReversalPlan =
+  { allowed: true; changes: ApplicationChange[] } | { allowed: false; reason: string };
 
 function interval(value: Interval) {
   checkDay(value.start_day);
@@ -30,7 +31,11 @@ function interval(value: Interval) {
 
 export function applicationPayload(record: ForecastApplication): ApplicationPayload {
   const payload = JSON.parse(record.payload_json) as ApplicationPayload;
-  if (!Array.isArray(payload.changes) || !payload.changes.length || !Array.isArray(payload.excluded))
+  if (
+    !Array.isArray(payload.changes) ||
+    !payload.changes.length ||
+    !Array.isArray(payload.excluded)
+  )
     throw Error('Invalid application audit');
   const ids = new Set<string>();
   for (const change of payload.changes) {

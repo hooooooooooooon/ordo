@@ -125,10 +125,13 @@ test('Master Schedule displays saved Forecast dates independently from current D
   const record = snapshot.forecastRevisions![0]!;
   await page.goto('/');
   await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(pid);
-  await page.getByRole('navigation', { name: '작업공간' }).getByRole('button', {
-    name: 'Master Schedule',
-    exact: true,
-  }).click();
+  await page
+    .getByRole('navigation', { name: '작업공간' })
+    .getByRole('button', {
+      name: 'Master Schedule',
+      exact: true,
+    })
+    .click();
   await page.getByRole('checkbox', { name: '잔여 Forecast' }).check();
   await page.getByRole('combobox', { name: 'Forecast 비교 기준' }).selectOption(record.id);
   const legend = page.getByLabel('일정 비교 범례');

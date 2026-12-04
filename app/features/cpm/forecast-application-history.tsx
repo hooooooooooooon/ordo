@@ -58,7 +58,10 @@ export function ForecastApplicationHistory({
               <td>{read(record)?.changes.length ?? '—'}</td>
               <td>{reversed ? '역적용 r' + reversed.reversed_revision : '적용'}</td>
               <td>
-                <Button disabled={busy} onClick={() => setSelected(selected === record.id ? null : record.id)}>
+                <Button
+                  disabled={busy}
+                  onClick={() => setSelected(selected === record.id ? null : record.id)}
+                >
                   {selected === record.id ? '닫기' : '변경 조회'}
                 </Button>
               </td>
@@ -66,7 +69,9 @@ export function ForecastApplicationHistory({
                 <Button
                   disabled={busy || !plan.allowed}
                   title={!plan.allowed ? plan.reason : undefined}
-                  onClick={() => setConfirmation({ id: record.id, revision: snapshot.project.revision })}
+                  onClick={() =>
+                    setConfirmation({ id: record.id, revision: snapshot.project.revision })
+                  }
                 >
                   역적용
                 </Button>

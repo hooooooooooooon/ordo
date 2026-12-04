@@ -111,13 +111,16 @@ export function ScheduleWorkspace({
         {forecast?.calculationPossible && forecast.constraintFeasible !== false && (
           <>
             <span className="inline-block h-1 w-5 bg-[var(--chart-forecast)]" />
-            <span>{display?.name ? '저장 잔여 Forecast: ' + display.name : '현재 잔여 Forecast'}</span>
+            <span>
+              {display?.name ? '저장 잔여 Forecast: ' + display.name : '현재 잔여 Forecast'}
+            </span>
           </>
         )}
         <span>Data Date: {snapshot.dataDate === null ? '미설정' : fromDay(snapshot.dataDate)}</span>
         {display?.savedDate !== undefined && (
           <span>
-            저장 Data Date: {fromDay(display.savedDate)} · {display.stale ? '입력 변경' : '입력 일치'}
+            저장 Data Date: {fromDay(display.savedDate)} ·{' '}
+            {display.stale ? '입력 변경' : '입력 일치'}
           </span>
         )}
         {!!display?.missingActivities && (
