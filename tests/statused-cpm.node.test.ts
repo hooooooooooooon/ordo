@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openStore } from '../app/server/store.ts';
 import { prepareForecastApply } from '../app/core/forecast-apply.ts';
+import { readForecastApplication, readForecastReversal } from '../app/core/forecast-reversal.ts';
 import type { Snapshot } from '../app/core/model.ts';
 import { analyzeStatusedCpm } from '../app/core/statused-cpm.ts';
 import { toDay, type Activity, type Dependency } from '../app/core/model.ts';
@@ -422,6 +423,152 @@ test('mixed statused network persists both policies and protects actuals and bas
       frozen,
     );
     assert.equal(prepareForecastApply(target, p).allowed, false);
+  } finally {
+    store.db.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('feasible mixed v2 forecast applies and reverses only unstarted plan on a reopened DB', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ordo-feasible-mixed-'));
+  const path = join(dir, 'project.sqlite');
+  let store = openStore(path);
+  try {
+    const { d, snapshot } = mixedInput();
+    snapshot.activities = [
+      { ...activity('a'), start_day: d - 10, end_day: d - 7 },
+      { ...activity('b'), start_day: d - 4, end_day: d + 6 },
+      { ...activity('c'), start_day: d + 12, end_day: d + 15 },
+      { ...activity('d'), start_day: d + 17, end_day: d + 19 },
+      { ...activity('m'), start_day: d + 20, end_day: d + 20, milestone: 1 },
+      { ...activity('excluded'), applicable: 0 },
+    ];
+    snapshot.activityProgress = [
+      {
+        ...running('a', d - 10, 0),
+        actual_finish: d - 7,
+        activity_status: 'complete',
+        progress: 100,
+      },
+      running('b', d - 4, 3),
+    ];
+    snapshot.dependencies = snapshot.dependencies.map((edge) =>
+      edge.id === 'ab' ? { ...edge, lag_days: 1 } : edge,
+    );
+    snapshot.activityConstraints = [
+      { project_id: 'p', activity_id: 'm', kind: 'MS', day: d + 20 },
+      { project_id: 'p', activity_id: 'm', kind: 'MF', day: d + 20 },
+    ];
+    let p = store.command({ op: 'create', name: 'Feasible mixed network' }) as Snapshot;
+    const command = (op: string, fields: object = {}) =>
+      store.command({
+        op,
+        project: p.project.id,
+        revision: p.project.revision,
+        ...fields,
+      }) as Snapshot;
+    p = command('save', { table: 'activities', patches: snapshot.activities });
+    p = command('save', { table: 'dependencies', patches: snapshot.dependencies });
+    p = command('calendar_save', {
+      patch: {
+        name: 'Weekdays',
+        week_mask: 31,
+        exceptions: [{ day: d + 3, working: false }],
+      },
+    });
+    const week = p.calendars.find((c) => c.name === 'Weekdays')!;
+    p = command('calendar_save', { patch: { name: 'All', week_mask: 127, exceptions: [] } });
+    p = command('calendar_default', { calendar_id: p.calendars.find((c) => c.name === 'All')!.id });
+    for (const activity_id of ['b', 'd']) {
+      p = command('activity_calendar', { patch: { activity_id, calendar_id: week.id } });
+    }
+    p = command('data_date', { data_date: d });
+    for (const patch of snapshot.activityProgress) {
+      p = command('progress_save', { patch });
+    }
+    p = command('constraints_save', {
+      patch: { activity_id: 'm', constraints: snapshot.activityConstraints },
+    });
+    p = command('baseline_create', { name: 'Original plan' });
+    p = command('forecast_save', { name: 'Legacy' });
+    const legacy = p.forecastRevisions![0]!;
+    p = command('target_finish', { target_finish_day: d + 30 });
+    p = command('forecast_save', { name: 'Feasible v2' });
+    const record = p.forecastRevisions!.find((f) => f.name === 'Feasible v2')!;
+    const frozen = forecastPayload(record);
+    assert.equal(frozen.policy, TARGET_FORECAST_POLICY);
+    assert.ok(frozen.result.calculationPossible);
+    assert.deepEqual(frozen.result.violations, []);
+    assert.equal(frozen.result.constraintFeasible, true);
+    assert.equal(frozen.result.targetOverrunDays, 0);
+    assert.equal(frozen.result.finish, d + 20);
+    assert.equal(prepareForecastApply(legacy, p).allowed, false);
+    const plan = prepareForecastApply(record, p);
+    assert.ok(plan.allowed, !plan.allowed ? plan.reason : '');
+    assert.deepEqual(
+      plan.patches.map((patch) => [patch.id, patch.start_day, patch.end_day]).sort(),
+      [
+        ['c', d + 5, d + 8],
+        ['d', d + 7, d + 11],
+      ],
+    );
+    assert.deepEqual(
+      plan.excluded.map((item) => [item.id, item.reason]).sort(),
+      [
+        ['a', 'complete'],
+        ['b', 'in-progress'],
+        ['excluded', 'not-applicable'],
+      ],
+    );
+    const original = p;
+    const apply = { forecast_id: record.id, confirmed: true };
+    store.db.exec(
+      "CREATE TRIGGER fail_mixed_application BEFORE INSERT ON forecast_applications BEGIN SELECT RAISE(ABORT,'mixed rollback'); END",
+    );
+    assert.throws(() => command('forecast_apply', apply), /mixed rollback/);
+    assert.deepEqual(store.snapshot(p.project.id), original);
+    store.db.exec('DROP TRIGGER fail_mixed_application');
+    p = command('forecast_apply', apply);
+    const applied = p;
+    assert.equal(applied.project.revision, original.project.revision + 1);
+    assert.deepEqual(applied.activityProgress, original.activityProgress);
+    assert.deepEqual(applied.baselines, original.baselines);
+    assert.deepEqual(applied.forecastRevisions, original.forecastRevisions);
+    for (const a of applied.activities) {
+      const old = original.activities.find((item) => item.id === a.id)!;
+      const patch = plan.patches.find((item) => item.id === a.id);
+      assert.deepEqual({ ...a }, { ...old, ...patch });
+    }
+    const application = applied.forecastApplications![0]!;
+    assert.equal(readForecastApplication(application, record, p.project.id).ok, true);
+    store.db.close();
+    store = openStore(path);
+    p = store.snapshot(p.project.id);
+    assert.deepEqual(p, applied);
+    store.db.exec(
+      "CREATE TRIGGER fail_mixed_reversal BEFORE INSERT ON forecast_reversals BEGIN SELECT RAISE(ABORT,'mixed reverse rollback'); END",
+    );
+    const reverse = { application_id: application.id, confirmed: true };
+    assert.throws(() => command('forecast_reverse', reverse), /mixed reverse rollback/);
+    assert.deepEqual(store.snapshot(p.project.id), applied);
+    store.db.exec('DROP TRIGGER fail_mixed_reversal');
+    p = command('forecast_reverse', reverse);
+    assert.deepEqual(p.activities, original.activities);
+    assert.deepEqual(p.activityProgress, original.activityProgress);
+    assert.deepEqual(p.baselines, original.baselines);
+    assert.deepEqual(p.forecastRevisions, original.forecastRevisions);
+    const reversal = p.forecastReversals![0]!;
+    const restored = p;
+    p = command('save', { table: 'activities', patches: [{ id: 'c', name: 'Renamed later' }] });
+    assert.deepEqual(p.forecastApplications, applied.forecastApplications);
+    assert.deepEqual(p.forecastReversals, restored.forecastReversals);
+    const audit = readForecastApplication(application, record, p.project.id);
+    assert.ok(audit.ok);
+    assert.equal(audit.payload.changes.find((change) => change.id === 'c')?.name, 'c');
+    assert.equal(readForecastReversal(reversal, application, record, p.project.id).ok, true);
+    store.db.close();
+    store = openStore(path);
+    assert.deepEqual(store.snapshot(p.project.id), p);
   } finally {
     store.db.close();
     rmSync(dir, { recursive: true, force: true });
