@@ -25,7 +25,7 @@ test('project controls protect the plan, actuals, revisions and frozen baseline 
       }) as Snapshot;
     };
     assert.equal(p.dataDate, null);
-    assert.deepEqual(p.activityProgress, []);
+    assert.equal(p.activityProgress.length, 0);
     update('data_date', { data_date: a.start_day + 2 });
     const progress = {
       activity_id: a.id,
