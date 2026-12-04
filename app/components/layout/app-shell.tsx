@@ -79,6 +79,8 @@ export function AppShell() {
       controller.current?.reorderWbs(id, direction) ?? Promise.resolve(false),
     reorderWbsActivity: (id, direction) =>
       controller.current?.reorderWbsActivity(id, direction) ?? Promise.resolve(false),
+    moveWbsActivity: (id, targetId) =>
+      controller.current?.moveWbsActivity(id, targetId) ?? Promise.resolve(false),
     saveActivityControl: (patch) =>
       controller.current?.saveActivityControl(patch) ?? Promise.resolve(false),
     saveDependency: (patch) => controller.current?.saveDependency(patch) ?? Promise.resolve(false),

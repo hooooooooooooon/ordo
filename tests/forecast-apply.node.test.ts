@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openStore, Conflict } from '../app/server/store.ts';
-import { prepareForecastApply } from '../app/core/forecast-apply.ts';
+import { prepareForecastApply, type ForecastApplication } from '../app/core/forecast-apply.ts';
 import type { Snapshot } from '../app/core/model.ts';
 import {
   prepareForecastReversal,
@@ -103,7 +103,7 @@ test('apply changes only unstarted plan endpoints and records a separate immutab
       { ...evidence.payload, excluded: evidence.payload.excluded.slice(1) },
       { ...evidence.payload, changes: [evidence.payload.changes[0]!, ...evidence.payload.changes] },
     ]) {
-      const bad = { ...application, payload_json: JSON.stringify(damaged) };
+      const bad: ForecastApplication = { ...application, payload_json: JSON.stringify(damaged) };
       assert.equal(readForecastApplication(bad, record, p.project.id).ok, false);
       assert.equal(prepareForecastReversal(bad, p).allowed, false);
     }
