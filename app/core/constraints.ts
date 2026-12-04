@@ -1,7 +1,7 @@
 import { checkDay, MIN_DAY, type CompiledCalendar } from './calendar.ts';
 
-export const constraintKinds = ['ASAP', 'ALAP', 'SNET', 'SNLT', 'FNET', 'FNLT', 'MS', 'MF'] as const;
-export type ConstraintKind = (typeof constraintKinds)[number];
+export const kinds = ['ASAP', 'ALAP', 'SNET', 'SNLT', 'FNET', 'FNLT', 'MS', 'MF'] as const;
+export type ConstraintKind = (typeof kinds)[number];
 export type Placement = 'ASAP' | 'ALAP';
 export type DatedConstraintKind = Exclude<ConstraintKind, Placement>;
 export type ConstraintInput =
@@ -27,7 +27,7 @@ export function validateConstraints(raw: readonly unknown[]): ConstraintInput[] 
   for (const item of raw) {
     if (typeof item !== 'object' || item === null) throw Error('Invalid constraint');
     const { kind, day } = item as { kind: unknown; day: unknown };
-    if (typeof kind !== 'string' || !constraintKinds.includes(kind as ConstraintKind))
+    if (typeof kind !== 'string' || !kinds.includes(kind as ConstraintKind))
       throw Error('Unknown constraint kind');
     const k = kind as ConstraintKind;
     if (seen.has(k)) throw Error('Duplicate constraint kind');
@@ -118,10 +118,9 @@ export function auditConstraints(
     const lower = item.kind === 'SNET' || item.kind === 'FNET';
     let violated = calculated !== item.day;
     if (!exact) violated = lower ? calculated < item.day : calculated > item.day;
-    const calendarConflict =
-      exact &&
-      !fixed &&
-      (start || milestone ? !calendar.isWorking(item.day) : !isWorkingFinish(item.day, calendar));
+    const working =
+      start || milestone ? calendar.isWorking(item.day) : isWorkingFinish(item.day, calendar);
+    const calendarConflict = exact && !fixed && !working;
     if (violated || calendarConflict)
       violations.push({
         kind: item.kind,
