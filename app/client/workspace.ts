@@ -111,15 +111,17 @@ export function mountWorkspace(main: HTMLElement, publish: (state: WorkspaceStat
     }
     else if (menu === 'Master Schedule')
         schedule();
-    else if (menu === '프로젝트 개요' || menu === '설정')
-        overview();
+    else if (menu === '프로젝트 개요' || menu === '설정') {
+        // React owns the project views.
+    }
     else if (menu === '공종별 체크리스트' || menu === '인허가')
         checklist(menu === '인허가');
     else if (menu === 'Activities' || menu === 'CPM') {
         // React owns these views; this host stays empty.
     }
-    else if (menu === 'BoD' || menu === '성과품' || menu === '의사결정 및 변경이력')
-        records();
+    else if (menu === 'BoD' || menu === '성과품' || menu === '의사결정 및 변경이력') {
+        // React owns the record views.
+    }
     else {
         heading('출력', 'D01 · 출력 경로');
         const b = el('div', 'body guide');
@@ -128,33 +130,6 @@ export function mountWorkspace(main: HTMLElement, publish: (state: WorkspaceStat
     } emit(); }
     function download() { if (!data)
         return; const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }); const url = URL.createObjectURL(blob), a = el('a'); a.href = url; a.download = 'design-pm-' + data.project.id + '.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
-    function overview() { heading(menu, data!.project.name); const b = el('div', 'body'), s = el('div', 'summary'); for (const [label, n] of [['체크리스트', data!.checklists.length], ['Activities', data!.activities.length], ['의사결정', data!.decisions.length], ['성과품', data!.deliverables.length]]) {
-        const x = el('div');
-        x.append(el('strong', '', String(n)), el('span', 'muted', String(label)));
-        s.append(x);
-    } b.append(s); const a = el('div', 'row project-actions'); a.append(btn('프로젝트 이름 변경', () => { const name = prompt('프로젝트 이름', data!.project.name); if (name)
-        void command({ op: 'rename', name }); }), btn('복제', async () => { const name = prompt('복제 이름', data!.project.name + ' 복제'); if (!name || busy)
-        return; try {
-        setData(await api<Snapshot>({ op: 'duplicate', project: data!.project.id, name }));
-        undo = [];
-        redo = [];
-        selected = '';
-        originOverride = undefined;
-        render();
-    }
-    catch (e) {
-        say(String(e), true);
-    } }), btn('JSON 내보내기', download), btn('프로젝트 삭제', async () => { if (!confirm('프로젝트와 모든 데이터를 삭제합니까?'))
-        return; try {
-        await api({ op: 'delete', project: data!.project.id, revision: data!.project.revision });
-        projects = projects.filter(p => p.id !== data!.project.id);
-        data = undefined;
-        localStorage.removeItem('design-pm-project');
-        render();
-    }
-    catch (e) {
-        say(String(e), true);
-    } }, 'danger')); b.append(a, el('p', 'muted', '표준 체크리스트는 생성 시 프로젝트로 복사됩니다. JSON은 열람·내보내기용이며 복원 기능은 후속 단계입니다.')); main.append(b); }
     function table(headers: string[]) { const wrap = el('div', 'table-wrap'), t = el('table'), head = el('thead'), tr = el('tr'), body = el('tbody'); for (const h of headers)
         tr.append(el('th', '', h)); head.append(tr); t.append(head, body); wrap.append(t); return { wrap, body }; }
     function td(tr: HTMLTableRowElement, v: string | HTMLElement) { const d = el('td'); d.append(typeof v === 'string' ? document.createTextNode(v) : v); tr.append(d); }
@@ -270,30 +245,6 @@ export function mountWorkspace(main: HTMLElement, publish: (state: WorkspaceStat
         }
         search.oninput=fill; main.append(tools,wrap);fill();
     }
-    function records() { const tableName = menu === 'BoD' ? 'bod' : menu === '성과품' ? 'deliverables' : 'decisions'; const isD = tableName === 'decisions', isB = tableName === 'bod'; heading(menu, '독립 관리 개체'); const tools = el('div', 'toolbar'); tools.append(btn('+ 항목', () => { const title = prompt('항목명'); if (title)
-        void save(tableName, [{ title }]); }, 'primary')); main.append(tools); const { wrap, body } = table(['항목', ...(isB || isD ? ['값'] : []), ...(isB ? ['단위'] : []), '담당', '상태', '근거', ...(!isD ? ['목표일'] : []), '']); for (const r of data![tableName]) {
-        const tr = el('tr'), title = input(r.title), owner = input(r.owner), st = input(r.status), ev = input(r.evidence);
-        const value = input('value' in r ? r.value : ''), unit = input('unit' in r ? r.unit : ''), day = input('target_day' in r && r.target_day != null ? fromDay(r.target_day) : '', 'date');
-        td(tr, title);
-        if (isB || isD)
-            td(tr, value);
-        if (isB)
-            td(tr, unit);
-        [owner, st, ev].forEach(x => td(tr, x));
-        if (!isD)
-            td(tr, day);
-        const action = el('div', 'row');
-        action.append(btn('저장', () => void save(tableName, [{ id: r.id, title: title.value, owner: owner.value, status: st.value, evidence: ev.value, ...(isB || isD ? { value: value.value } : {}), ...(isB ? { unit: unit.value } : {}), ...(!isD ? { target_day: day.value ? toDay(day.value) : null } : {}) }])), btn('삭제', () => { if (confirm('삭제합니까?'))
-            void save(tableName, [{ id: r.id, deleted: true }]); }));
-        td(tr, action);
-        body.append(tr);
-    } main.append(wrap); if (isD) {
-        const h = el('div', 'body');
-        h.append(el('h2', '', '변경이력'));
-        for (const r of data!.history.slice(0, 100))
-            h.append(el('div', 'muted', `${r.created_at} · ${r.entity} · ${r.before_json ? '변경' : '생성'}${r.after_json ? '' : ' / 삭제'}`));
-        main.append(h);
-    } }
     function newActivity(group: string, start = today(), end = start + 7, m = 0) { const name = prompt('Activity 업무명'); if (!name?.trim())
         return; const patch = { id: crypto.randomUUID(), group_name: group, name, start_day: start, end_day: m ? start : end, milestone: m, sort_order: Math.max(0, ...data!.activities.map(a => a.sort_order)) + 10 }; void command({ op: 'save', table: 'activities', patches: [patch] }, { before: [{ id: patch.id, deleted: true }], after: [patch] }); }
     function detail(a: Activity) { const d = el('aside', 'detail'); const title = el('div', 'row'); title.append(el('h2', '', 'Activity 상세'), el('span', 'spacer'), btn('닫기', () => { selected = ''; render(); })); d.append(title); const name = input(a.name), g = sel(groups, a.group_name, () => { }), s = input(fromDay(a.start_day), 'date'), e = input(fromDay(a.end_day), 'date'), m = input('', 'checkbox'), app = input('', 'checkbox'), pr = input('', 'checkbox'), st = sel(['미착수', '진행중', '검토중', '완료', '보류'], a.status, () => { }), note = el('textarea'); m.checked = !!a.milestone; app.checked = !!a.applicable; pr.checked = !!a.printable; note.value = a.note; d.append(field('업무명', name), field('공종', g), field('착수일', s), field('종료 경계일 (당일 미포함)', e), field('마일스톤', m), field('적용', app), field('출력', pr), field('상태', st), field('비고', note), btn('변경 저장', () => { try {
@@ -535,6 +486,36 @@ export function mountWorkspace(main: HTMLElement, publish: (state: WorkspaceStat
         createActivity: () => { if (!busy && data && !disposed) newActivity('설계 총괄'); },
         editActivity: (id) => { if (!busy && data?.activities.some(a => a.id === id) && !disposed) { selected = id; menu = 'Master Schedule'; render(); } },
         saveDependency: (patch) => save('dependencies', [patch]),
+        saveRecord: (table, patch) => save(table, [patch]),
+        renameProject: (name) => command({ op: 'rename', name }),
+        duplicateProject: async (name) => {
+            if (busy || !data || disposed) return false;
+            busy = true; emit();
+            try {
+                setData(await api<Snapshot>({ op: 'duplicate', project: data.project.id, name }));
+                undo = []; redo = []; selected = ''; originOverride = undefined; scrollX = scrollY = 0;
+                say('프로젝트 복제 완료');
+                return true;
+            } catch (e) { say(String(e), true); return false; }
+            finally { busy = false; render(); }
+        },
+        deleteProject: async () => {
+            if (busy || !data || disposed) return false;
+            const id = data.project.id;
+            busy = true; emit();
+            try {
+                await api({ op: 'delete', project: id, revision: data.project.revision });
+                if (disposed) return false;
+                projects = projects.filter(p => p.id !== id);
+                data = undefined;
+                undo = []; redo = []; selected = ''; originOverride = undefined; scrollX = scrollY = 0;
+                try { localStorage.removeItem('design-pm-project'); } catch { /* optional preference */ }
+                say('프로젝트 삭제 완료');
+                return true;
+            } catch (e) { say(String(e), true); return false; }
+            finally { busy = false; render(); }
+        },
+        exportProject: download,
         dispose: () => { disposed = true; main.replaceChildren(); },
     };
 }

@@ -22,3 +22,11 @@
 .ui-empty { padding: 20px; color: var(--muted-foreground); text-align: center; }
 .ui-validation { color: var(--error); font-size: 12px; margin: 4px 0; }
 .ui-inline-actions { display: flex; align-items: center; gap: 4px; }
+
+.ui-dialog { width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; border: 1px solid var(--border); border-radius: 6px; background: var(--popover); color: var(--popover-foreground); padding: 16px; }
+.ui-dialog::backdrop { background: rgb(0 0 0 / .35); }
+.ui-dialog h2 { font-size: 14px; }
+.ui-dialog-form { display: grid; gap: 12px; }
+.ui-dialog-form label { display: grid; gap: 4px; }
+.ui-dialog-form input { width: 100%; }
+.ui-dialog-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 12px; }

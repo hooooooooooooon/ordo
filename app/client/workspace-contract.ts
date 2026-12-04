@@ -18,7 +18,15 @@ export type WorkspaceActions = {
   createActivity(): void;
   editActivity(id: string): void;
   saveDependency(patch: DependencyPatch): Promise<boolean>;
+  saveRecord(table: RecordTable, patch: RecordPatch): Promise<boolean>;
+  renameProject(name: string): Promise<boolean>;
+  duplicateProject(name: string): Promise<boolean>;
+  deleteProject(): Promise<boolean>;
+  exportProject(): void;
 };
+
+export type RecordTable = 'bod' | 'decisions' | 'deliverables';
+export type RecordPatch = { id?: string; title?: string; value?: string; unit?: string; owner?: string; status?: string; evidence?: string; target_day?: number | null } | { id: string; deleted: true };
 
 export type DependencyPatch = (Pick<Dependency, 'predecessor_id' | 'successor_id' | 'kind' | 'lag_days'> & { id?: string }) | { id: string; deleted: true };
 

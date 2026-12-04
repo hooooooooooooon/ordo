@@ -7,6 +7,7 @@
 - [ADR 0001: UI architecture](adr/0001-ui-architecture.md)
 - [D04-01A component increment](verification/D04-01A.md)
 - [D04-02B component increment](verification/D04-02B.md)
+- [D04-02C project and record components](verification/D04-02C.md)
 ## Historical evidence / handoff (not current instructions)
 - [D01 verification](archive/D01-VERIFICATION.md)
 - [D02 next](archive/D02-NEXT.md)
