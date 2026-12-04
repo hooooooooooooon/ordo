@@ -10,6 +10,8 @@ import type {
   CalendarPatch,
 } from '../core/model.ts';
 
+import type { ProgressPatch } from '../core/project-controls.ts';
+
 export type WorkspaceState = {
   snapshot: Snapshot | null;
   selectedActivityId: string;
@@ -39,6 +41,10 @@ export type WorkspaceActions = {
   closeActivity(): void;
   report(message: string, error?: boolean): void;
   editActivity(id: string): void;
+  setDataDate(day: number | null): Promise<boolean>;
+  saveProgress(patch: ProgressPatch | { activity_id: string; deleted: true }): Promise<boolean>;
+  createBaseline(name: string): Promise<boolean>;
+  selectBaseline(id: string | null): Promise<boolean>;
   saveCalendar(patch: CalendarPatch): Promise<boolean>;
   setDefaultCalendar(id: string | null): Promise<boolean>;
   setActivityCalendar(activity: string, id: string | null): Promise<boolean>;

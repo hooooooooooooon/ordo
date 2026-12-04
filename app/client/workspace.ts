@@ -96,6 +96,8 @@ export function createWorkspaceController(
       } else if (
         [
           'link',
+          'data_date',
+          'progress_save',
           'wbs_save',
           'activity_control_save',
           'calendar_save',
@@ -298,6 +300,10 @@ export function createWorkspaceController(
         emit();
       }
     },
+    setDataDate: (data_date) => command({ op: 'data_date', data_date }),
+    saveProgress: (patch) => command({ op: 'progress_save', patch }),
+    createBaseline: (name) => command({ op: 'baseline_create', name }),
+    selectBaseline: (baseline_id) => command({ op: 'baseline_select', baseline_id }),
     saveCalendar: (patch) => command({ op: 'calendar_save', patch }),
     setDefaultCalendar: (calendar_id) => command({ op: 'calendar_default', calendar_id }),
     setActivityCalendar: (activity_id, calendar_id) =>
