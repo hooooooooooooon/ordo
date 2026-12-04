@@ -1,13 +1,12 @@
-import { groups, fromDay, toDay, today, type Snapshot, type Project, type Activity, type ActivityPatch, type Checklist, type LibraryDefinition } from '../core/model.ts';
-import { dayToX, xToDay, dragDates, dateRange, snapDelta, monthHeaders, yearHeaders, weekHeaders, monday, type DragMode, type Snap, type Scale } from '../core/timeline.ts';
+import { groups, fromDay, toDay, today, type Snapshot, type Project, type Activity, type ActivityPatch, type LibraryDefinition } from '../core/model.ts';
+import { monday, type Snap, type Scale } from '../core/timeline.ts';
+import { buildScheduleLayout } from '../features/schedule/schedule-layout.ts';
+import { renderGanttSvg } from '../features/schedule/gantt-svg.ts';
+import { bindGanttGestures } from '../features/schedule/gantt-gestures.ts';
 import type { WorkspaceActions, WorkspaceState } from './workspace-contract.ts';
-const ns = 'http://www.w3.org/2000/svg';
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', txt = ''): HTMLElementTagNameMap[K] { const e = document.createElement(tag); if (cls)
     e.className = cls; if (txt)
     e.textContent = txt; return e; }
-function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number>, text?: string) { const e = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(attrs))
-    e.setAttribute(k, String(v)); if (text !== undefined)
-    e.textContent = text; return e; }
 function btn(text: string, fn: () => void, cls = '') { const b = el('button', cls, text); b.type = 'button'; b.onclick = fn; return b; }
 function sel(values: readonly string[], value: string, fn: (s: string) => void) { const e = el('select'); for (const v of values) {
     const o = el('option', '', v);
@@ -177,193 +176,12 @@ export function mountWorkspace(main: HTMLElement, publish: (state: WorkspaceStat
         if (aSelected)
             work.append(detail(aSelected));
         main.append(work);
-        const all = data!.activities.filter(a => (!hideNA || a.applicable) && (!printOnly || a.printable));
-        const origin = originOverride ?? monday(Math.min(today(), ...all.map(a => a.start_day))) - 7;
-        const end = Math.max(origin + 140, today() + 42, ...all.map(a => a.end_day + 35));
-        const ppd = ({ day: 30, week: 12, month: 4 }[scale]) * zoom;
-        const left = 274, header = 66, rowH = 30;
-        const w = Math.max(950, left + (end - origin) * ppd);
-        type Row = {
-            g: string;
-            a?: Activity;
-            y: number;
-            group: boolean;
-            items?: Activity[];
-        };
-        const rows: Row[] = [];
-        let y = header;
-        for (const g of groups) {
-            const items = all.filter(a => a.group_name === g);
-            rows.push({ g, y, group: true, items });
-            y += rowH;
-            if (!summary && !collapsed.has(g)) {
-                for (const a of items) {
-                    rows.push({ g, a, y, group: false });
-                    y += rowH;
-                }
-            }
-        }
-        const height = y + 2;
-        const s = svg('svg', { width: w, height, viewBox: `0 0 ${w} ${height}`, 'aria-label': '인터랙티브 간트차트' });
+        const currentDay=today();
+        const layout=buildScheduleLayout(data!.activities,{hideNA,printOnly,summary,collapsed,scale,zoom,originOverride,today:currentDay});
+        const onSelect=(id:string)=>{selected=id;render();};
+        const s=renderGanttSvg(layout,{selected,summary,collapsed,showLabel,scale,currentDay,onSelect,onToggleGroup:g=>{collapsed.has(g)?collapsed.delete(g):collapsed.add(g);render();}});
         pane.append(s);
-        const x = (day: number) => left + dayToX(day, origin, ppd);
-        const rect = (x: number, y: number, width: number, height: number, fill: string, extra: Record<string, string | number> = {}) => svg('rect', { x, y, width, height, fill, ...extra });
-        const line = (x1: number, y1: number, x2: number, y2: number, stroke = 'var(--line)') => svg('line', { x1, y1, x2, y2, stroke, 'stroke-width': 1 });
-        const text = (x: number, y: number, t: string, extra: Record<string, string | number> = {}) => svg('text', { x, y, fill: 'var(--chart-text)', ...extra }, t);
-        s.append(rect(0, 0, w, height, 'var(--surface)'), rect(0, 0, w, header, 'var(--chart-header)'));
-        for (const row of rows)
-            s.append(rect(0, row.y, w, rowH, row.group ? (row.g === '인허가' ? 'var(--chart-permit)' : 'var(--chart-group)') : (row.a?.id === selected ? 'var(--chart-selected)' : 'var(--surface)')), line(0, row.y + rowH, w, row.y + rowH));
-        for (const [i, heads] of [yearHeaders(origin, end), monthHeaders(origin, end), weekHeaders(origin, end, scale)].entries()) {
-            const yy = i * 22;
-            for (const v of heads) {
-                s.append(line(x(v.start), yy, x(v.start), i === 2 ? height : yy + 22), text((x(v.start) + x(v.end)) / 2, yy + 15, v.label, { 'text-anchor': 'middle', 'font-size': 11 }));
-            }
-            s.append(line(left, yy + 22, w, yy + 22));
-        }
-        const now = x(today());
-        s.append(svg('line', { x1: now, y1: header, x2: now, y2: height, stroke: 'var(--chart-today)', 'stroke-dasharray': '4 3' }));
-        s.append(rect(0, 0, left, header, 'var(--chart-label-bg)'), text(12, 18, '공종 / Activity'), text(12, 44, '주요일정 · 설계일정'), line(left, 0, left, height, 'var(--chart-divider)'));
-        function shape(a: Activity, y: number, preview = false) { const start = x(a.start_day), finish = x(a.end_day), mid = y + 15; const g = svg('g', { 'data-id': a.id }); const color = preview ? 'var(--chart-preview)' : a.group_name === '인허가' ? 'var(--chart-permit-bar)' : a.status === '완료' ? 'var(--chart-done)' : 'var(--chart-bar)'; if (a.milestone) {
-            const p = svg('polygon', { points: `${start},${mid - 8} ${start + 8},${mid} ${start},${mid + 8} ${start - 8},${mid}`, fill: color, class: 'milestone', tabindex: 0, 'aria-label': a.name, 'data-mode': 'move' });
-            g.append(p);
-            if (showLabel)
-                g.append(text(start + 12, mid + 4, a.name));
-        }
-        else {
-            const ww = Math.max(2, finish - start), tip = Math.min(7, ww / 4);
-            const p = svg('polygon', { points: `${start},${mid} ${start + tip},${mid - 9} ${finish - tip},${mid - 9} ${finish},${mid} ${finish - tip},${mid + 9} ${start + tip},${mid + 9}`, fill: color, class: 'bar', tabindex: 0, 'aria-label': a.name, 'data-mode': 'move' });
-            g.append(p);
-            const hw = Math.min(9, ww / 3);
-            g.append(rect(start, mid - 12, hw, 24, 'transparent', { class: 'handle', 'data-mode': 'start' }), rect(finish - hw, mid - 12, hw, 24, 'transparent', { class: 'handle', 'data-mode': 'end' }));
-            if (showLabel && ww > 25) {
-                const max = Math.floor((ww - 12) / 12);
-                const label = a.name.length > max ? a.name.slice(0, Math.max(1, max - 1)) + '…' : a.name;
-                g.append(text(start + ww / 2, mid + 4, label, { 'text-anchor': 'middle', fill: 'var(--chart-bar-text)' }));
-            }
-        } return g; }
-        for (const row of rows) {
-            const yy = row.y;
-            if (row.group) {
-                const bg = rect(left, yy, w - left, rowH, 'transparent', { class: 'empty-row', 'data-group': row.g });
-                s.append(bg);
-                if ((summary || collapsed.has(row.g)) && row.items?.length) {
-                    const lo = Math.min(...row.items.map(a => a.start_day)), hi = Math.max(...row.items.map(a => a.end_day));
-                    s.append(rect(x(lo), yy + 11, Math.max(4, x(hi) - x(lo)), 8, 'var(--chart-summary)', { 'pointer-events': 'none' }));
-                }
-                const label = rect(0, yy, left, rowH, 'transparent', { class: 'row-label' });
-                label.onclick = () => { collapsed.has(row.g) ? collapsed.delete(row.g) : collapsed.add(row.g); render(); };
-                s.append(label, text(10, yy + 19, (collapsed.has(row.g) || summary ? '▸ ' : '▾ ') + row.g, { 'font-weight': 600 }), text(left - 12, yy + 19, String(row.items?.length ?? 0), { 'text-anchor': 'end' }));
-            }
-            else if (row.a) {
-                const a = row.a, lab = rect(0, yy, left, rowH, 'transparent', { class: 'row-label' });
-                lab.onclick = () => { selected = a.id; render(); };
-                s.append(lab, text(20, yy + 19, a.name.length > 19 ? a.name.slice(0, 19) + '…' : a.name), rect(left - 24, yy + 3, 20, rowH - 6, 'transparent', { class: 'reorder', 'data-reorder': a.id }), text(left - 13, yy + 19, '≡', { 'text-anchor': 'middle', fill: 'var(--chart-reorder)' }), shape(a, yy));
-            }
-        }
-        // Single pointer gesture: preview only; server mutation occurs at pointerup.
-        type Gesture = {
-            id: number;
-            mode: DragMode | 'create' | 'reorder';
-            a?: Activity;
-            g: string;
-            rowY: number;
-            startX: number;
-            startY: number;
-            startScrollX: number;
-            startScrollY: number;
-            preview?: ReturnType<typeof dateRange>;
-            node?: SVGElement;
-            capture: Element;
-            old?: SVGElement;
-        };
-        let gesture: Gesture | undefined;
-        const px = (e: PointerEvent) => e.clientX - pane.getBoundingClientRect().left + pane.scrollLeft;
-        const py = (e: PointerEvent) => e.clientY - pane.getBoundingClientRect().top + pane.scrollTop;
-        function drawPreview(t: Gesture) { t.node?.remove(); if (t.mode === 'reorder') {
-            const target = rows.find(r => t.rowY >= r.y && t.rowY < r.y + rowH);
-            if (target)
-                t.node = line(0, target.y, w, target.y, 'var(--chart-drop)');
-        }
-        else if (t.preview) {
-            if (t.a) {
-                t.node = shape({ ...t.a, ...t.preview }, t.rowY, true);
-                t.old?.setAttribute('opacity', '.2');
-            }
-            else
-                t.node = rect(x(t.preview.start_day), t.rowY + 6, Math.max(2, x(t.preview.end_day) - x(t.preview.start_day)), 18, 'var(--chart-preview)', { 'pointer-events': 'none' });
-        } if (t.node) {
-            t.node.setAttribute('pointer-events', 'none');
-            s.append(t.node);
-        } }
-        s.addEventListener('pointerdown', e => { if (e.button !== 0 || busy)
-            return; const target = e.target as SVGElement; const id = target.closest('[data-id]')?.getAttribute('data-id') ?? target.getAttribute('data-reorder'); const a = all.find(a => a.id === id); const g = target.getAttribute('data-group'); const mode = target.getAttribute('data-mode') as DragMode | null; if (!g && !a)
-            return; if (a && !mode && !target.hasAttribute('data-reorder'))
-            return; const row = rows.find(r => a ? r.a?.id === a.id : r.group && r.g === g); if (!row)
-            return; gesture = { id: e.pointerId, mode: g ? 'create' : target.hasAttribute('data-reorder') ? 'reorder' : mode!, a, g: row.g, rowY: row.y, startX: px(e), startY: py(e), startScrollX: pane.scrollLeft, startScrollY: pane.scrollTop, capture: s, old: a ? target.closest('[data-id]') as SVGElement : undefined }; s.setPointerCapture(e.pointerId); e.preventDefault(); });
-        function update(e: PointerEvent) { const t = gesture; if (!t || e.pointerId !== t.id)
-            return; const delta = (px(e) - t.startX) / ppd; if (t.mode === 'reorder') {
-            t.rowY = py(e);
-        }
-        else if (t.mode === 'create') {
-            const a = Math.round(xToDay(t.startX - left, origin, ppd)), b = a + snapDelta(delta, snap);
-            t.preview = dateRange(a, b);
-        }
-        else if (t.a)
-            t.preview = dragDates(t.a, t.mode, delta, snap); drawPreview(t); if (t.preview)
-            say(`미리보기 · ${fromDay(t.preview.start_day)} → ${fromDay(t.preview.end_day)}`); }
-        s.addEventListener('pointermove', update);
-        function clear() { const t = gesture; if (!t)
-            return; gesture = undefined; t.node?.remove(); t.old?.removeAttribute('opacity'); if (s.hasPointerCapture(t.id))
-            s.releasePointerCapture(t.id); return t; }
-        s.addEventListener('pointerup', e => { if (!gesture || e.pointerId !== gesture.id)
-            return; const moved = Math.abs(px(e) - gesture.startX) > 3 || Math.abs(py(e) - gesture.startY) > 3; if (moved)
-            update(e); const t = clear(); if (!t)
-            return; if (!moved) {
-            if (t.a) {
-                selected = t.a.id;
-                render();
-            }
-            return;
-        } if (t.mode === 'create' && t.preview)
-            newActivity(t.g, t.preview.start_day, t.preview.end_day);
-        else if (t.mode === 'reorder' && t.a) {
-            const target = rows.find(r => r.a && r.g === t.g && t.rowY >= r.y && t.rowY < r.y + rowH)?.a;
-            if (target && target.id !== t.a.id) {
-                const ordered = data!.activities.filter(a => a.group_name === t.g);
-                const from = ordered.findIndex(a => a.id === t.a!.id), to = ordered.findIndex(a => a.id === target.id);
-                const [item] = ordered.splice(from, 1);
-                if (item) {
-                    ordered.splice(to, 0, item);
-                    void activityPatch(ordered.map((a, i) => ({ id: a.id, sort_order: i * 10 })));
-                }
-            }
-        }
-        else if (t.a && t.preview && (t.preview.start_day !== t.a.start_day || t.preview.end_day !== t.a.end_day))
-            void activityPatch([{ id: t.a.id, ...t.preview }]);
-        else
-            say('변경 없음'); });
-        s.addEventListener('pointercancel', () => { clear(); say('일정 변경 취소'); });
-        s.addEventListener('lostpointercapture', () => { if (gesture) {
-            clear();
-            say('일정 변경 취소');
-        } });
-        s.addEventListener('dblclick', e => { const id = (e.target as SVGElement).closest('[data-id]')?.getAttribute('data-id'); if (id) {
-            selected = id;
-            render();
-        } });
-        s.addEventListener('keydown', e => { if (e.key === 'Escape') {
-            clear();
-            say('일정 변경 취소');
-            return;
-        } const id = (e.target as SVGElement).closest('[data-id]')?.getAttribute('data-id'); const a = all.find(a => a.id === id); if (!a || !['ArrowLeft', 'ArrowRight', 'Enter'].includes(e.key))
-            return; e.preventDefault(); if (e.key === 'Enter') {
-            selected = a.id;
-            render();
-            return;
-        } const n = (e.key === 'ArrowLeft' ? -1 : 1) * (snap === 'week' ? 7 : snap === 'half-week' ? 3 : 1); const mode = e.shiftKey ? 'end' : e.altKey ? 'start' : 'move'; void activityPatch([{ id: a.id, ...dragDates(a, mode, n, 'day') }]).then(() => { const target = main.querySelector<SVGElement>(`[data-id="${a.id}"] [data-mode="move"]`); target?.focus(); }); });
-        pane.scrollLeft = scrollX;
-        pane.scrollTop = scrollY;
-        pane.addEventListener('scroll', () => { scrollX = pane.scrollLeft; scrollY = pane.scrollTop; });
+        bindGanttGestures({pane,s,layout,activities:data!.activities,snap,showLabel,scrollX,scrollY,isBusy:()=>busy,say,onSelect,newActivity,activityPatch,getHost:()=>main,onScroll:(x,y)=>{scrollX=x;scrollY=y;}});
     }
     void (async () => { try {
         projects = await api<Project[]>();
