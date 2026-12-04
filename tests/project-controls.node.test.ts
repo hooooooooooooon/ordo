@@ -15,7 +15,7 @@ test('project controls protect the plan, actuals, revisions and frozen baseline 
     let p = store.command({ op: 'create', name: 'Controls', demo: true }) as Snapshot;
     const other = store.command({ op: 'create', name: 'Other', demo: true }) as Snapshot;
     const a = p.activities[1]!;
-    const plan = structuredClone(p.activities);
+    const plan = p.activities.map((activity) => ({ ...activity }));
     const update = (op: string, fields: object) => {
       p = store.command({
         op,
@@ -37,7 +37,10 @@ test('project controls protect the plan, actuals, revisions and frozen baseline 
       activity_status: 'in_progress',
     };
     update('progress_save', { patch: progress });
-    assert.deepEqual(p.activities, plan);
+    assert.deepEqual(
+      p.activities.map((activity) => ({ ...activity })),
+      plan,
+    );
     assert.throws(() => update('data_date', { data_date: a.start_day - 1 }));
     assert.throws(() => update('progress_save', { patch: { ...progress, progress: 100 } }));
     assert.throws(() => update('progress_save', { patch: { ...progress, actual_start: null } }));
