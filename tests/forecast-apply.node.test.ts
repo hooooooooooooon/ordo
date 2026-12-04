@@ -51,7 +51,9 @@ test('apply changes only unstarted plan endpoints and records a separate immutab
     assert.ok(plan.allowed, !plan.allowed ? plan.reason : '');
     assert.ok(plan.patches.length > 0);
     assert.ok(plan.excluded.some((item) => item.id === milestone.id && item.reason === 'complete'));
-    assert.ok(plan.excluded.some((item) => item.id === started.id && item.reason === 'in-progress'));
+    assert.ok(
+      plan.excluded.some((item) => item.id === started.id && item.reason === 'in-progress'),
+    );
     const apply = { forecast_id: record.id, confirmed: true };
     assert.throws(() => command('forecast_apply', { ...apply, confirmed: false }));
     assert.throws(
@@ -88,7 +90,9 @@ test('apply changes only unstarted plan endpoints and records a separate immutab
     assert.equal(application.forecast_id, record.id);
     assert.equal(application.applied_revision, p.project.revision);
     assert.throws(() =>
-      store.db.prepare('UPDATE forecast_applications SET payload_json=? WHERE id=?').run('{}', application.id),
+      store.db
+        .prepare('UPDATE forecast_applications SET payload_json=? WHERE id=?')
+        .run('{}', application.id),
     );
     assert.throws(() => command('forecast_apply', apply), /Forecast inputs changed/);
     assert.deepEqual(store.snapshot(p.project.id), p);
@@ -103,7 +107,12 @@ test('changed inputs and conflicting dates cannot be applied', () => {
     let p = store.command({ op: 'create', name: 'Conflicts', demo: true }) as Snapshot;
     const a = p.activities[1]!;
     const command = (op: string, values: object = {}) =>
-      store.command({ op, project: p.project.id, revision: p.project.revision, ...values }) as Snapshot;
+      store.command({
+        op,
+        project: p.project.id,
+        revision: p.project.revision,
+        ...values,
+      }) as Snapshot;
     p = command('data_date', { data_date: a.start_day + 2 });
     p = command('forecast_save', { name: 'Old' });
     const old = p.forecastRevisions?.[0];
@@ -117,9 +126,7 @@ test('changed inputs and conflicting dates cannot be applied', () => {
     assert.ok(impossible);
     assert.equal(prepareForecastApply(impossible, p).allowed, false);
     const before = p;
-    assert.throws(() =>
-      command('forecast_apply', { forecast_id: impossible.id, confirmed: true }),
-    );
+    assert.throws(() => command('forecast_apply', { forecast_id: impossible.id, confirmed: true }));
     assert.deepEqual(store.snapshot(p.project.id), before);
   } finally {
     store.db.close();
