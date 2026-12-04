@@ -15,7 +15,7 @@ function crc32(bytes: Uint8Array) {
 
 export function createStoredZip(entries: Readonly<Record<string, string>>) {
   const files = Object.entries(entries).map(([name, content]) => {
-    if (!/^[A-Za-z0-9_./\[\]-]+$/.test(name) || name.startsWith('/') || name.includes('..'))
+    if (!/^[A-Za-z0-9_./[\]-]+$/.test(name) || name.startsWith('/') || name.includes('..'))
       throw Error('Invalid package path');
     const filename = encoder.encode(name);
     const bytes = encoder.encode(content);
