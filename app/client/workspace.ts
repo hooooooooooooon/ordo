@@ -101,6 +101,7 @@ export function createWorkspaceController(
           'progress_save',
           'constraints_save',
           'forecast_apply',
+          'planned_apply',
           'forecast_reverse',
           'wbs_save',
           'activity_control_save',
@@ -311,6 +312,7 @@ export function createWorkspaceController(
       command({ op: 'constraints_save', patch: { activity_id, constraints } }),
     saveForecast: (name) => command({ op: 'forecast_save', name }),
     applyForecast: (forecast_id) => command({ op: 'forecast_apply', forecast_id, confirmed: true }),
+    applyPlanned: () => command({ op: 'planned_apply', confirmed: true }),
     reverseForecast: (application_id) =>
       command({ op: 'forecast_reverse', application_id, confirmed: true }),
     createBaseline: (name) => command({ op: 'baseline_create', name }),

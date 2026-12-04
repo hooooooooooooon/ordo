@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { preparePlannedApply } from '../../core/planned-apply.ts';
 import { analyzeProjectCpm } from '../../core/project-cpm.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { ConfirmDialog } from '../../components/shared/confirm-dialog.tsx';
@@ -16,6 +17,7 @@ type Props = {
   busy: boolean;
   onSave(patch: DependencyPatch): Promise<boolean>;
   onApply(patches: ActivityPatch[]): Promise<boolean>;
+  onApplyConstrained(): Promise<boolean>;
 };
 const columns = [
   '선행 Activity',
@@ -26,7 +28,7 @@ const columns = [
   '편집',
 ].map((label) => ({ key: label, label }));
 
-export function CpmWorkspace({ snapshot, busy, onSave, onApply }: Props) {
+export function CpmWorkspace({ snapshot, busy, onSave, onApply, onApplyConstrained }: Props) {
   const analysis = useMemo(() => {
     try {
       return { result: analyzeProjectCpm(snapshot), error: '' };
@@ -37,12 +39,18 @@ export function CpmWorkspace({ snapshot, busy, onSave, onApply }: Props) {
   const [confirmation, setConfirmation] = useState<{
     revision: number;
     patches: ActivityPatch[];
+    constrained: boolean;
+    count: number;
   } | null>(null);
   const [applyError, setApplyError] = useState('');
   const hasConstraints = (snapshot.activityConstraints?.length ?? 0) > 0;
   const missesTarget =
     (analysis.result?.targetOverrunDays ?? 0) > 0 ||
     (analysis.result?.rows.some((row) => (row.targetTotalFloat ?? 0) < 0) ?? false);
+  const constrainedPlan = useMemo(
+    () => (hasConstraints ? preparePlannedApply(snapshot) : null),
+    [hasConstraints, snapshot],
+  );
   const byId = new Map(snapshot.activities.map((a) => [a.id, a]));
   const patches: ActivityPatch[] = (analysis.result?.rows ?? []).flatMap((row) => {
     const a = byId.get(row.id);
@@ -50,6 +58,11 @@ export function CpmWorkspace({ snapshot, busy, onSave, onApply }: Props) {
       ? [{ id: row.id, start_day: row.earlyStart, end_day: row.earlyFinish }]
       : [];
   });
+  const count = hasConstraints
+    ? constrainedPlan?.allowed
+      ? constrainedPlan.changes.length
+      : 0
+    : patches.length;
   const names = new Map(snapshot.activities.map((a) => [a.id, a.group_name + ' / ' + a.name]));
   const deficits = new Map(analysis.result?.violations.map((v) => [v.id, v.deficit]) ?? []);
   const excluded = new Set(analysis.result?.excludedEdges ?? []);
@@ -58,13 +71,13 @@ export function CpmWorkspace({ snapshot, busy, onSave, onApply }: Props) {
       <WorkspaceHeading title="CPM" description="Calendar 기반 계획 네트워크 분석">
         <Button
           variant="primary"
-          disabled={busy || !patches.length || !!analysis.error || hasConstraints || missesTarget}
+          disabled={busy || !count || !!analysis.error || missesTarget}
           onClick={() => {
             setApplyError('');
-            setConfirmation({ revision: snapshot.project.revision, patches });
+            setConfirmation({ revision: snapshot.project.revision, patches, constrained: hasConstraints, count });
           }}
         >
-          계산 일정 적용 ({patches.length})
+          계산 일정 적용 ({count})
         </Button>
       </WorkspaceHeading>
       <div className="body">
@@ -74,9 +87,9 @@ export function CpmWorkspace({ snapshot, busy, onSave, onApply }: Props) {
           Date는 별도 Statused CPM에서 처리합니다. 제약조건은 계산에 반영되며 종료일은 미포함
           경계일입니다. 명시적으로 적용하기 전에는 저장 일정을 변경하지 않습니다.
         </p>
-        {hasConstraints && (
+        {constrainedPlan && !constrainedPlan.allowed && (
           <p role="alert" className="ui-validation">
-            제약조건이 설정된 경우 계산 일정 저장 권위 검증 전까지 Apply를 제한합니다.
+            제약조건 배치 적용 불가: {constrainedPlan.reason}
           </p>
         )}
         {missesTarget && (
@@ -131,22 +144,26 @@ export function CpmWorkspace({ snapshot, busy, onSave, onApply }: Props) {
           destructive={false}
           title="계산 일정 적용"
           description={
-            confirmation.patches.length +
-            '개 업무의 착수·종료일을 하나의 Revision으로 변경합니다. 실행 취소가 가능합니다.'
+            confirmation.count +
+            '개 업무의 착수·종료일을 하나의 Revision으로 변경합니다. ' +
+            (confirmation.constrained
+              ? '독립 적용 이력을 남기며 일반 실행 취소는 지원하지 않습니다.'
+              : '실행 취소가 가능합니다.')
           }
           onClose={() => setConfirmation(null)}
           onConfirm={async () => {
             if (
               snapshot.project.revision !== confirmation.revision ||
               busy ||
-              hasConstraints ||
+              hasConstraints !== confirmation.constrained ||
+              (confirmation.constrained && !constrainedPlan?.allowed) ||
               missesTarget
             ) {
               setApplyError('계산 이후 일정이 변경되었습니다. 다시 계산 결과를 확인하세요.');
               setConfirmation(null);
               return false;
             }
-            return onApply(confirmation.patches);
+            return confirmation.constrained ? onApplyConstrained() : onApply(confirmation.patches);
           }}
         />
       )}
