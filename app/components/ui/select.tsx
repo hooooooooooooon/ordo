@@ -6,7 +6,11 @@ type Props = Omit<ComponentProps<'select'>, 'children'> & { options: readonly Se
 export function Select({ options, className = '', ...props }: Props) {
   return (
     <select className={('ui-select ' + className).trim()} {...props}>
-      {options.map(option => <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>)}
+      {options.map((option) => (
+        <option key={option.value} value={option.value} disabled={option.disabled}>
+          {option.label}
+        </option>
+      ))}
     </select>
   );
 }

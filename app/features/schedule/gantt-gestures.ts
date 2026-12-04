@@ -1,123 +1,254 @@
-import {fromDay,type Activity,type ActivityPatch} from '../../core/model.ts';
-import {dateRange,dragDates,snapDelta,xToDay,type DragMode,type Snap} from '../../core/timeline.ts';
-import type {ScheduleLayout} from './schedule-layout.ts';
-import {line,rect,renderActivityShape} from './gantt-svg.ts';
-import {syncFrozenLayers} from './calendar-header.ts';
+import { fromDay, type Activity, type ActivityPatch } from '../../core/model.ts';
+import {
+  dateRange,
+  dragDates,
+  snapDelta,
+  xToDay,
+  type DragMode,
+  type Snap,
+} from '../../core/timeline.ts';
+import type { ScheduleLayout } from './schedule-layout.ts';
+import { line, rect, renderActivityShape } from './gantt-svg.ts';
+import { syncFrozenLayers } from './calendar-header.ts';
 
-type GestureOptions={
-  pane:HTMLElement;s:SVGSVGElement;layout:ScheduleLayout;activities:readonly Activity[];
-  snap:Snap;showLabel:boolean;scrollX:number;scrollY:number;
-  isBusy():boolean;say(message:string):void;onSelect(id:string):void;
-  newActivity(group:string,start:number,end:number):void;
-  activityPatch(patches:ActivityPatch[]):Promise<boolean>;
-  getHost():HTMLElement;onScroll(x:number,y:number):void;
+type GestureOptions = {
+  pane: HTMLElement;
+  s: SVGSVGElement;
+  layout: ScheduleLayout;
+  activities: readonly Activity[];
+  snap: Snap;
+  showLabel: boolean;
+  scrollX: number;
+  scrollY: number;
+  isBusy(): boolean;
+  say(message: string): void;
+  onSelect(id: string): void;
+  newActivity(group: string, start: number, end: number): void;
+  activityPatch(patches: ActivityPatch[]): Promise<boolean>;
+  getHost(): HTMLElement;
+  onScroll(x: number, y: number): void;
 };
-export function bindGanttGestures(options:GestureOptions){
-  const {pane,s,layout,activities,snap,showLabel,scrollX,scrollY,isBusy,say,onSelect,newActivity,activityPatch,getHost,onScroll}=options;
-  const {all,origin,ppd,left,rowH,w,rows,x}=layout;
-  const abort=new AbortController();
-  const listen=<K extends keyof SVGElementEventMap>(type:K,handler:(event:SVGElementEventMap[K])=>void)=>s.addEventListener(type,handler,{signal:abort.signal});
-        // Single pointer gesture: preview only; server mutation occurs at pointerup.
-        type Gesture = {
-            id: number;
-            mode: DragMode | 'create' | 'reorder';
-            a?: Activity;
-            g: string;
-            rowY: number;
-            startX: number;
-            startY: number;
-            startScrollX: number;
-            startScrollY: number;
-            preview?: ReturnType<typeof dateRange>;
-            node?: SVGElement;
-            capture: Element;
-            old?: SVGElement;
-        };
-        let gesture: Gesture | undefined;
-        let lastPointer: PointerEvent | undefined;
-        const px = (e: PointerEvent) => e.clientX - pane.getBoundingClientRect().left + pane.scrollLeft;
-        const py = (e: PointerEvent) => e.clientY - pane.getBoundingClientRect().top + pane.scrollTop;
-        function drawPreview(t: Gesture) { t.node?.remove(); if (t.mode === 'reorder') {
-            const target = rows.find(r => t.rowY >= r.y && t.rowY < r.y + rowH);
-            if (target)
-                t.node = line(0, target.y, w, target.y, 'var(--chart-drop)');
+export function bindGanttGestures(options: GestureOptions) {
+  const {
+    pane,
+    s,
+    layout,
+    activities,
+    snap,
+    showLabel,
+    scrollX,
+    scrollY,
+    isBusy,
+    say,
+    onSelect,
+    newActivity,
+    activityPatch,
+    getHost,
+    onScroll,
+  } = options;
+  const { all, origin, ppd, left, rowH, w, rows, x } = layout;
+  const abort = new AbortController();
+  const listen = <K extends keyof SVGElementEventMap>(
+    type: K,
+    handler: (event: SVGElementEventMap[K]) => void,
+  ) => s.addEventListener(type, handler, { signal: abort.signal });
+  // Single pointer gesture: preview only; server mutation occurs at pointerup.
+  type Gesture = {
+    id: number;
+    mode: DragMode | 'create' | 'reorder';
+    a?: Activity;
+    g: string;
+    rowY: number;
+    startX: number;
+    startY: number;
+    startScrollX: number;
+    startScrollY: number;
+    preview?: ReturnType<typeof dateRange>;
+    node?: SVGElement;
+    capture: Element;
+    old?: SVGElement;
+  };
+  let gesture: Gesture | undefined;
+  let lastPointer: PointerEvent | undefined;
+  const px = (e: PointerEvent) => e.clientX - pane.getBoundingClientRect().left + pane.scrollLeft;
+  const py = (e: PointerEvent) => e.clientY - pane.getBoundingClientRect().top + pane.scrollTop;
+  function drawPreview(t: Gesture) {
+    t.node?.remove();
+    if (t.mode === 'reorder') {
+      const target = rows.find((r) => t.rowY >= r.y && t.rowY < r.y + rowH);
+      if (target) t.node = line(0, target.y, w, target.y, 'var(--chart-drop)');
+    } else if (t.preview) {
+      if (t.a) {
+        t.node = renderActivityShape({ ...t.a, ...t.preview }, t.rowY, x, showLabel, true);
+        t.old?.setAttribute('opacity', '.2');
+      } else
+        t.node = rect(
+          x(t.preview.start_day),
+          t.rowY + 6,
+          Math.max(2, x(t.preview.end_day) - x(t.preview.start_day)),
+          18,
+          'var(--chart-preview)',
+          { 'pointer-events': 'none' },
+        );
+    }
+    if (t.node) {
+      t.node.setAttribute('pointer-events', 'none');
+      s.insertBefore(t.node, s.querySelector('[data-frozen-layer]'));
+    }
+  }
+  listen('pointerdown', (e) => {
+    if (e.button !== 0 || isBusy() || gesture) return;
+    const target = e.target as SVGElement;
+    const id =
+      target.closest('[data-id]')?.getAttribute('data-id') ?? target.getAttribute('data-reorder');
+    const a = all.find((a) => a.id === id);
+    const g = target.getAttribute('data-group');
+    const mode = target.getAttribute('data-mode') as DragMode | null;
+    if (!g && !a) return;
+    if (a && !mode && !target.hasAttribute('data-reorder')) return;
+    const row = rows.find((r) => (a ? r.a?.id === a.id : r.group && r.g === g));
+    if (!row) return;
+    gesture = {
+      id: e.pointerId,
+      mode: g ? 'create' : target.hasAttribute('data-reorder') ? 'reorder' : mode!,
+      a,
+      g: row.g,
+      rowY: row.y,
+      startX: px(e),
+      startY: py(e),
+      startScrollX: pane.scrollLeft,
+      startScrollY: pane.scrollTop,
+      capture: s,
+      old: a ? (target.closest('[data-id]') as SVGElement) : undefined,
+    };
+    s.setPointerCapture(e.pointerId);
+    lastPointer = e;
+    e.preventDefault();
+  });
+  function update(e: PointerEvent) {
+    const t = gesture;
+    if (!t || e.pointerId !== t.id) return;
+    lastPointer = e;
+    const delta = (px(e) - t.startX) / ppd;
+    if (t.mode === 'reorder') {
+      t.rowY = py(e);
+    } else if (t.mode === 'create') {
+      const a = Math.round(xToDay(t.startX - left, origin, ppd)),
+        b = a + snapDelta(delta, snap);
+      t.preview = dateRange(a, b);
+    } else if (t.a) t.preview = dragDates(t.a, t.mode, delta, snap);
+    drawPreview(t);
+    if (t.preview)
+      say(`미리보기 · ${fromDay(t.preview.start_day)} → ${fromDay(t.preview.end_day)}`);
+  }
+  listen('pointermove', update);
+  function clear() {
+    const t = gesture;
+    if (!t) return;
+    gesture = undefined;
+    lastPointer = undefined;
+    t.node?.remove();
+    t.old?.removeAttribute('opacity');
+    if (s.hasPointerCapture(t.id)) s.releasePointerCapture(t.id);
+    return t;
+  }
+  listen('pointerup', (e) => {
+    if (!gesture || e.pointerId !== gesture.id) return;
+    const moved = Math.abs(px(e) - gesture.startX) > 3 || Math.abs(py(e) - gesture.startY) > 3;
+    if (moved) update(e);
+    const t = clear();
+    if (!t) return;
+    if (!moved) {
+      if (t.a) {
+        onSelect(t.a.id);
+      }
+      return;
+    }
+    if (t.mode === 'create' && t.preview) newActivity(t.g, t.preview.start_day, t.preview.end_day);
+    else if (t.mode === 'reorder' && t.a) {
+      const target = rows.find(
+        (r) => r.a && r.g === t.g && t.rowY >= r.y && t.rowY < r.y + rowH,
+      )?.a;
+      if (target && target.id !== t.a.id) {
+        const ordered = activities.filter((a) => a.group_name === t.g);
+        const from = ordered.findIndex((a) => a.id === t.a!.id),
+          to = ordered.findIndex((a) => a.id === target.id);
+        const [item] = ordered.splice(from, 1);
+        if (item) {
+          ordered.splice(to, 0, item);
+          void activityPatch(ordered.map((a, i) => ({ id: a.id, sort_order: i * 10 })));
         }
-        else if (t.preview) {
-            if (t.a) {
-                t.node = renderActivityShape({ ...t.a, ...t.preview }, t.rowY, x, showLabel, true);
-                t.old?.setAttribute('opacity', '.2');
-            }
-            else
-                t.node = rect(x(t.preview.start_day), t.rowY + 6, Math.max(2, x(t.preview.end_day) - x(t.preview.start_day)), 18, 'var(--chart-preview)', { 'pointer-events': 'none' });
-        } if (t.node) {
-            t.node.setAttribute('pointer-events', 'none');
-            s.insertBefore(t.node,s.querySelector('[data-frozen-layer]'));
-        } }
-        listen('pointerdown', e => { if (e.button !== 0 || isBusy() || gesture)
-            return; const target = e.target as SVGElement; const id = target.closest('[data-id]')?.getAttribute('data-id') ?? target.getAttribute('data-reorder'); const a = all.find(a => a.id === id); const g = target.getAttribute('data-group'); const mode = target.getAttribute('data-mode') as DragMode | null; if (!g && !a)
-            return; if (a && !mode && !target.hasAttribute('data-reorder'))
-            return; const row = rows.find(r => a ? r.a?.id === a.id : r.group && r.g === g); if (!row)
-            return; gesture = { id: e.pointerId, mode: g ? 'create' : target.hasAttribute('data-reorder') ? 'reorder' : mode!, a, g: row.g, rowY: row.y, startX: px(e), startY: py(e), startScrollX: pane.scrollLeft, startScrollY: pane.scrollTop, capture: s, old: a ? target.closest('[data-id]') as SVGElement : undefined }; s.setPointerCapture(e.pointerId); lastPointer=e; e.preventDefault(); });
-        function update(e: PointerEvent) { const t = gesture; if (!t || e.pointerId !== t.id)
-            return; lastPointer=e; const delta = (px(e) - t.startX) / ppd; if (t.mode === 'reorder') {
-            t.rowY = py(e);
-        }
-        else if (t.mode === 'create') {
-            const a = Math.round(xToDay(t.startX - left, origin, ppd)), b = a + snapDelta(delta, snap);
-            t.preview = dateRange(a, b);
-        }
-        else if (t.a)
-            t.preview = dragDates(t.a, t.mode, delta, snap); drawPreview(t); if (t.preview)
-            say(`미리보기 · ${fromDay(t.preview.start_day)} → ${fromDay(t.preview.end_day)}`); }
-        listen('pointermove', update);
-        function clear() { const t = gesture; if (!t)
-            return; gesture = undefined; lastPointer=undefined; t.node?.remove(); t.old?.removeAttribute('opacity'); if (s.hasPointerCapture(t.id))
-            s.releasePointerCapture(t.id); return t; }
-        listen('pointerup', e => { if (!gesture || e.pointerId !== gesture.id)
-            return; const moved = Math.abs(px(e) - gesture.startX) > 3 || Math.abs(py(e) - gesture.startY) > 3; if (moved)
-            update(e); const t = clear(); if (!t)
-            return; if (!moved) {
-            if (t.a) {
-                onSelect(t.a.id);
-            }
-            return;
-        } if (t.mode === 'create' && t.preview)
-            newActivity(t.g, t.preview.start_day, t.preview.end_day);
-        else if (t.mode === 'reorder' && t.a) {
-            const target = rows.find(r => r.a && r.g === t.g && t.rowY >= r.y && t.rowY < r.y + rowH)?.a;
-            if (target && target.id !== t.a.id) {
-                const ordered = activities.filter(a => a.group_name === t.g);
-                const from = ordered.findIndex(a => a.id === t.a!.id), to = ordered.findIndex(a => a.id === target.id);
-                const [item] = ordered.splice(from, 1);
-                if (item) {
-                    ordered.splice(to, 0, item);
-                    void activityPatch(ordered.map((a, i) => ({ id: a.id, sort_order: i * 10 })));
-                }
-            }
-        }
-        else if (t.a && t.preview && (t.preview.start_day !== t.a.start_day || t.preview.end_day !== t.a.end_day))
-            void activityPatch([{ id: t.a.id, ...t.preview }]);
-        else
-            say('변경 없음'); });
-        listen('pointercancel', e => { if(gesture?.id===e.pointerId){ clear(); say('일정 변경 취소'); } });
-        listen('lostpointercapture', () => { if (gesture) {
-            clear();
-            say('일정 변경 취소');
-        } });
-        listen('dblclick', e => { const id = (e.target as SVGElement).closest('[data-id]')?.getAttribute('data-id'); if (id) {
-            onSelect(id);
-        } });
-        window.addEventListener('keydown', e => { if(e.key==='Escape' && gesture){ e.preventDefault(); clear(); say('일정 변경 취소'); } },{signal:abort.signal,capture:true});
-        listen('keydown', e => { if(e.key==='Escape'||isBusy())return; const id = (e.target as SVGElement).closest('[data-id]')?.getAttribute('data-id'); const a = all.find(a => a.id === id); if (!a || !['ArrowLeft', 'ArrowRight', 'Enter'].includes(e.key))
-            return; e.preventDefault(); if (e.key === 'Enter') {
-            onSelect(a.id);
-            return;
-        } const n = (e.key === 'ArrowLeft' ? -1 : 1) * (snap === 'week' ? 7 : snap === 'half-week' ? 3 : 1); const mode = e.shiftKey ? 'end' : e.altKey ? 'start' : 'move'; void activityPatch([{ id: a.id, ...dragDates(a, mode, n, 'day') }]).then(() => { requestAnimationFrame(()=>{ const target = getHost().querySelector<SVGElement>(`[data-id="${a.id}"] [data-mode="move"]`); target?.focus(); }); }); });
-        pane.scrollLeft = scrollX;
-        pane.scrollTop = scrollY;
-        function syncScroll(){syncFrozenLayers(s,pane.scrollLeft,pane.scrollTop);onScroll(pane.scrollLeft,pane.scrollTop);if(gesture&&lastPointer)update(lastPointer);}
-        syncScroll();
-        pane.addEventListener('scroll',syncScroll,{signal:abort.signal});
-  return ()=>{abort.abort();clear();};
-
+      }
+    } else if (
+      t.a &&
+      t.preview &&
+      (t.preview.start_day !== t.a.start_day || t.preview.end_day !== t.a.end_day)
+    )
+      void activityPatch([{ id: t.a.id, ...t.preview }]);
+    else say('변경 없음');
+  });
+  listen('pointercancel', (e) => {
+    if (gesture?.id === e.pointerId) {
+      clear();
+      say('일정 변경 취소');
+    }
+  });
+  listen('lostpointercapture', () => {
+    if (gesture) {
+      clear();
+      say('일정 변경 취소');
+    }
+  });
+  listen('dblclick', (e) => {
+    const id = (e.target as SVGElement).closest('[data-id]')?.getAttribute('data-id');
+    if (id) {
+      onSelect(id);
+    }
+  });
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape' && gesture) {
+        e.preventDefault();
+        clear();
+        say('일정 변경 취소');
+      }
+    },
+    { signal: abort.signal, capture: true },
+  );
+  listen('keydown', (e) => {
+    if (e.key === 'Escape' || isBusy()) return;
+    const id = (e.target as SVGElement).closest('[data-id]')?.getAttribute('data-id');
+    const a = all.find((a) => a.id === id);
+    if (!a || !['ArrowLeft', 'ArrowRight', 'Enter'].includes(e.key)) return;
+    e.preventDefault();
+    if (e.key === 'Enter') {
+      onSelect(a.id);
+      return;
+    }
+    const n =
+      (e.key === 'ArrowLeft' ? -1 : 1) * (snap === 'week' ? 7 : snap === 'half-week' ? 3 : 1);
+    const mode = e.shiftKey ? 'end' : e.altKey ? 'start' : 'move';
+    void activityPatch([{ id: a.id, ...dragDates(a, mode, n, 'day') }]).then(() => {
+      requestAnimationFrame(() => {
+        const target = getHost().querySelector<SVGElement>(
+          `[data-id="${a.id}"] [data-mode="move"]`,
+        );
+        target?.focus();
+      });
+    });
+  });
+  pane.scrollLeft = scrollX;
+  pane.scrollTop = scrollY;
+  function syncScroll() {
+    syncFrozenLayers(s, pane.scrollLeft, pane.scrollTop);
+    onScroll(pane.scrollLeft, pane.scrollTop);
+    if (gesture && lastPointer) update(lastPointer);
+  }
+  syncScroll();
+  pane.addEventListener('scroll', syncScroll, { signal: abort.signal });
+  return () => {
+    abort.abort();
+    clear();
+  };
 }

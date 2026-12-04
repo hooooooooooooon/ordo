@@ -16,7 +16,10 @@ export function readTheme(): ThemePreference {
 }
 
 export function applyTheme(value: ThemePreference): void {
-  document.documentElement.classList.toggle('dark', value === 'dark' || (value === 'system' && matchMedia('(prefers-color-scheme: dark)').matches));
+  document.documentElement.classList.toggle(
+    'dark',
+    value === 'dark' || (value === 'system' && matchMedia('(prefers-color-scheme: dark)').matches),
+  );
   if (value === 'system') {
     delete document.documentElement.dataset.theme;
   } else {

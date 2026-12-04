@@ -10,30 +10,12 @@
     "skipLibCheck": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
-    "lib": [
-      "ES2023",
-      "DOM",
-      "DOM.Iterable"
-    ],
-    "types": [
-      "node",
-      "vite/client"
-    ],
-    "rootDirs": [
-      ".",
-      "./.react-router/types"
-    ],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"],
+    "rootDirs": [".", "./.react-router/types"],
     "paths": {
-      "~/*": [
-        "./app/*"
-      ]
+      "~/*": ["./app/*"]
     }
   },
-  "include": [
-    "app/**/*",
-    "scripts/**/*",
-    "tests/**/*",
-    "*.ts",
-    ".react-router/types/**/*"
-  ]
+  "include": ["app/**/*", "scripts/**/*", "tests/**/*", "*.ts", ".react-router/types/**/*"]
 }

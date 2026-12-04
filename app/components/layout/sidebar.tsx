@@ -15,11 +15,24 @@ type Props = { current: string; busy: boolean; onNavigate(menu: string): void };
 export function Sidebar({ current, busy, onNavigate }: Props) {
   return (
     <nav className="workspace-sidebar" aria-label="작업공간">
-      {groups.map(group => (
+      {groups.map((group) => (
         <section key={group.title} className="nav-group">
           <div className="nav-group-label">{group.title}</div>
-          {group.items.map(item => (
-            <Button key={item} variant="ghost" disabled={busy} className={current === item ? 'active justify-start bg-selection text-selection-foreground hover:bg-selection' : 'justify-start'} aria-current={current === item ? 'page' : undefined} onClick={() => onNavigate(item)}>{item}</Button>
+          {group.items.map((item) => (
+            <Button
+              key={item}
+              variant="ghost"
+              disabled={busy}
+              className={
+                current === item
+                  ? 'active justify-start bg-selection text-selection-foreground hover:bg-selection'
+                  : 'justify-start'
+              }
+              aria-current={current === item ? 'page' : undefined}
+              onClick={() => onNavigate(item)}
+            >
+              {item}
+            </Button>
           ))}
         </section>
       ))}

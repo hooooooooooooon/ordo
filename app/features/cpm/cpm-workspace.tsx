@@ -9,33 +9,121 @@ import { DataTable } from '../../components/shared/data-table.tsx';
 import { RelationshipRow } from './relationship-row.tsx';
 import { CpmResults } from './cpm-results.tsx';
 
-type Props = { snapshot: Snapshot; busy: boolean; onSave(patch: DependencyPatch): Promise<boolean>; onApply(patches:ActivityPatch[]):Promise<boolean> };
-const columns = ['선행 Activity','후행 Activity','유형','Lag (일)','저장 일정 위반','편집'].map(label => ({ key: label, label }));
+type Props = {
+  snapshot: Snapshot;
+  busy: boolean;
+  onSave(patch: DependencyPatch): Promise<boolean>;
+  onApply(patches: ActivityPatch[]): Promise<boolean>;
+};
+const columns = [
+  '선행 Activity',
+  '후행 Activity',
+  '유형',
+  'Lag (일)',
+  '저장 일정 위반',
+  '편집',
+].map((label) => ({ key: label, label }));
 
 export function CpmWorkspace({ snapshot, busy, onSave, onApply }: Props) {
   const analysis = useMemo(() => {
-    try { return { result: analyzeProjectCpm(snapshot), error: '' }; }
-    catch (error) { return { result: null, error: String(error) }; }
+    try {
+      return { result: analyzeProjectCpm(snapshot), error: '' };
+    } catch (error) {
+      return { result: null, error: String(error) };
+    }
   }, [snapshot]);
-  const [confirmation,setConfirmation]=useState<{revision:number;patches:ActivityPatch[]}|null>(null);
-  const [applyError,setApplyError]=useState('');
-  const byId=new Map(snapshot.activities.map(a=>[a.id,a]));
-  const patches:ActivityPatch[]=(analysis.result?.rows??[]).flatMap(row=>{const a=byId.get(row.id);return a&&(a.start_day!==row.earlyStart||a.end_day!==row.earlyFinish)?[{id:row.id,start_day:row.earlyStart,end_day:row.earlyFinish}]:[];});
-  const names = new Map(snapshot.activities.map(a => [a.id, a.group_name + ' / ' + a.name]));
-  const deficits = new Map(analysis.result?.violations.map(v => [v.id, v.deficit]) ?? []);
+  const [confirmation, setConfirmation] = useState<{
+    revision: number;
+    patches: ActivityPatch[];
+  } | null>(null);
+  const [applyError, setApplyError] = useState('');
+  const byId = new Map(snapshot.activities.map((a) => [a.id, a]));
+  const patches: ActivityPatch[] = (analysis.result?.rows ?? []).flatMap((row) => {
+    const a = byId.get(row.id);
+    return a && (a.start_day !== row.earlyStart || a.end_day !== row.earlyFinish)
+      ? [{ id: row.id, start_day: row.earlyStart, end_day: row.earlyFinish }]
+      : [];
+  });
+  const names = new Map(snapshot.activities.map((a) => [a.id, a.group_name + ' / ' + a.name]));
+  const deficits = new Map(analysis.result?.violations.map((v) => [v.id, v.deficit]) ?? []);
   const excluded = new Set(analysis.result?.excludedEdges ?? []);
   return (
     <section className="react-workspace">
-      <WorkspaceHeading title="CPM" description="Calendar 기반 네트워크 분석"><Button variant="primary" disabled={busy||!patches.length||!!analysis.error} onClick={()=>{setApplyError('');setConfirmation({revision:snapshot.project.revision,patches});}}>계산 일정 적용 ({patches.length})</Button></WorkspaceHeading>
-      <div className="body"><p className="muted">가장 이른 저장 착수일 기준의 계산 미리보기입니다. 기간·Float는 업무 Calendar의 근무일, Lag는 후행 업무 Calendar 기준입니다. 저장 일정 위반은 달력일 차이입니다. 실제 진척·Data Date·제약조건은 아직 미반영이며 종료일은 미포함 경계일입니다. 명시적으로 적용하기 전에는 저장 일정을 변경하지 않습니다.</p>{analysis.error && <p role="alert" className="ui-validation">{analysis.error}</p>}</div>
-      <div className="ui-section-heading"><h2>선후행 관계</h2></div>
+      <WorkspaceHeading title="CPM" description="Calendar 기반 네트워크 분석">
+        <Button
+          variant="primary"
+          disabled={busy || !patches.length || !!analysis.error}
+          onClick={() => {
+            setApplyError('');
+            setConfirmation({ revision: snapshot.project.revision, patches });
+          }}
+        >
+          계산 일정 적용 ({patches.length})
+        </Button>
+      </WorkspaceHeading>
+      <div className="body">
+        <p className="muted">
+          가장 이른 저장 착수일 기준의 계산 미리보기입니다. 기간·Float는 업무 Calendar의 근무일,
+          Lag는 후행 업무 Calendar 기준입니다. 저장 일정 위반은 달력일 차이입니다. 실제 진척·Data
+          Date·제약조건은 아직 미반영이며 종료일은 미포함 경계일입니다. 명시적으로 적용하기 전에는
+          저장 일정을 변경하지 않습니다.
+        </p>
+        {analysis.error && (
+          <p role="alert" className="ui-validation">
+            {analysis.error}
+          </p>
+        )}
+      </div>
+      <div className="ui-section-heading">
+        <h2>선후행 관계</h2>
+      </div>
       <DataTable label="선후행 관계" columns={columns}>
-        {snapshot.dependencies.map(d => <RelationshipRow key={[d.id,d.predecessor_id,d.successor_id,d.kind,d.lag_days].join(':')} activities={snapshot.activities} dependency={d} busy={busy} onSave={onSave} violation={excluded.has(d.id) ? '미적용' : deficits.has(d.id) ? deficits.get(d.id) + '일' : '—'} />)}
-        <RelationshipRow key="new" activities={snapshot.activities} busy={busy} onSave={onSave} violation="—" />
+        {snapshot.dependencies.map((d) => (
+          <RelationshipRow
+            key={[d.id, d.predecessor_id, d.successor_id, d.kind, d.lag_days].join(':')}
+            activities={snapshot.activities}
+            dependency={d}
+            busy={busy}
+            onSave={onSave}
+            violation={
+              excluded.has(d.id) ? '미적용' : deficits.has(d.id) ? deficits.get(d.id) + '일' : '—'
+            }
+          />
+        ))}
+        <RelationshipRow
+          key="new"
+          activities={snapshot.activities}
+          busy={busy}
+          onSave={onSave}
+          violation="—"
+        />
       </DataTable>
-      {applyError&&<p role="alert" className="ui-validation">{applyError}</p>}
+      {applyError && (
+        <p role="alert" className="ui-validation">
+          {applyError}
+        </p>
+      )}
       {analysis.result && <CpmResults result={analysis.result} names={names} />}
-      {confirmation&&<ConfirmDialog confirmLabel="확인" destructive={false} title="계산 일정 적용" description={confirmation.patches.length+'개 업무의 착수·종료일을 하나의 Revision으로 변경합니다. 실행 취소가 가능합니다.'} onClose={()=>setConfirmation(null)} onConfirm={async()=>{if(snapshot.project.revision!==confirmation.revision||busy){setApplyError('계산 이후 일정이 변경되었습니다. 다시 계산 결과를 확인하세요.');setConfirmation(null);return false;}return onApply(confirmation.patches);}}/>}
+      {confirmation && (
+        <ConfirmDialog
+          confirmLabel="확인"
+          destructive={false}
+          title="계산 일정 적용"
+          description={
+            confirmation.patches.length +
+            '개 업무의 착수·종료일을 하나의 Revision으로 변경합니다. 실행 취소가 가능합니다.'
+          }
+          onClose={() => setConfirmation(null)}
+          onConfirm={async () => {
+            if (snapshot.project.revision !== confirmation.revision || busy) {
+              setApplyError('계산 이후 일정이 변경되었습니다. 다시 계산 결과를 확인하세요.');
+              setConfirmation(null);
+              return false;
+            }
+            return onApply(confirmation.patches);
+          }}
+        />
+      )}
     </section>
   );
 }

@@ -12,7 +12,10 @@ type Props = {
 export function ResizableHandle({ label, value, min, max, direction = 1, onChange }: Props) {
   const drag = useRef<{ id: number; x: number; initial: number } | null>(null);
   const [active, setActive] = useState(false);
-  const bounded = useCallback((n: number) => Math.round(Math.max(min, Math.min(max, n))), [min,max]);
+  const bounded = useCallback(
+    (n: number) => Math.round(Math.max(min, Math.min(max, n))),
+    [min, max],
+  );
   useEffect(() => {
     if (!active) return;
     const cancel = (event: KeyboardEvent) => {
@@ -47,7 +50,8 @@ export function ResizableHandle({ label, value, min, max, direction = 1, onChang
       }}
       onPointerMove={(event) => {
         const start = drag.current;
-        if (start?.id === event.pointerId) onChange(bounded(start.initial + direction * (event.clientX - start.x)));
+        if (start?.id === event.pointerId)
+          onChange(bounded(start.initial + direction * (event.clientX - start.x)));
       }}
       onPointerUp={(event) => {
         if (drag.current?.id !== event.pointerId) return;
@@ -68,9 +72,16 @@ export function ResizableHandle({ label, value, min, max, direction = 1, onChang
       }}
       onKeyDown={(event) => {
         const step = event.shiftKey ? 32 : 8;
-        const next = event.key === 'Home' ? min : event.key === 'End' ? max :
-          event.key === 'ArrowLeft' ? value - direction * step :
-          event.key === 'ArrowRight' ? value + direction * step : null;
+        const next =
+          event.key === 'Home'
+            ? min
+            : event.key === 'End'
+              ? max
+              : event.key === 'ArrowLeft'
+                ? value - direction * step
+                : event.key === 'ArrowRight'
+                  ? value + direction * step
+                  : null;
         if (next === null) return;
         event.preventDefault();
         onChange(bounded(next));

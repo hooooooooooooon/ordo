@@ -1,7 +1,10 @@
 import { test, expect } from '@playwright/test';
 import type { Snapshot } from '../app/core/model.ts';
 
-test('React shell switches project and workspace without losing the shared SQLite state', async ({ page, request }) => {
+test('React shell switches project and workspace without losing the shared SQLite state', async ({
+  page,
+  request,
+}) => {
   const a = await request.post('/api', { data: { op: 'create', name: 'Shell A', demo: true } });
   const b = await request.post('/api', { data: { op: 'create', name: 'Shell B', demo: false } });
   expect(a.ok() && b.ok()).toBeTruthy();
@@ -16,7 +19,10 @@ test('React shell switches project and workspace without losing the shared SQLit
   await expect(bar).toBeVisible();
   const navigation = page.getByRole('navigation', { name: '작업공간' });
   await navigation.getByRole('button', { name: 'CPM', exact: true }).click();
-  await expect(navigation.getByRole('button', { name: 'CPM', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(navigation.getByRole('button', { name: 'CPM', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
   await expect(page.getByRole('heading', { name: 'CPM', exact: true })).toBeVisible();
   await picker.selectOption(second.project.id);
   await expect(picker).toHaveValue(second.project.id);

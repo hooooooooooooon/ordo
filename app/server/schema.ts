@@ -1,53 +1,296 @@
-import { sqliteTable, text, integer, primaryKey, unique, foreignKey, index, check } from 'drizzle-orm/sqlite-core';
+import {
+  sqliteTable,
+  text,
+  integer,
+  primaryKey,
+  unique,
+  foreignKey,
+  index,
+  check,
+} from 'drizzle-orm/sqlite-core';
 import { sql } from 'drizzle-orm';
-export const projects = sqliteTable('projects', { id: text().notNull().primaryKey(), name: text().notNull(), revision: integer().notNull().default(0), created_at: text().notNull() });
-const pid = () => text('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' });
+export const projects = sqliteTable('projects', {
+  id: text().notNull().primaryKey(),
+  name: text().notNull(),
+  revision: integer().notNull().default(0),
+  created_at: text().notNull(),
+});
+const pid = () =>
+  text('project_id')
+    .notNull()
+    .references(() => projects.id, { onDelete: 'cascade' });
 const id = () => text('id').notNull().primaryKey();
 const str = (name: string, d = '') => text(name).notNull().default(d);
-export const templateItems = sqliteTable('template_items', { template_key: text().primaryKey(), version: integer().notNull(), group_name: text().notNull(), section: text().notNull(), title: text().notNull() });
-export const libraryVersions = sqliteTable('library_versions', { template_key: text().notNull(), version: integer().notNull(), source_kind: text({enum:['standard','user']}).notNull(), group_name: text().notNull(), section: text().notNull(), title: text().notNull(), metadata_json: str('metadata_json','{}') }, t => [primaryKey({columns:[t.template_key,t.version]}), check('library_version',sql`${t.version} >= 1`), check('library_source',sql`${t.source_kind} in ('standard','user')`), check('library_metadata',sql`json_valid(${t.metadata_json})`)]);
-export const activities = sqliteTable('activities', { id: id(), project_id: pid(), group_name: text().notNull(), name: text().notNull(), start_day: integer().notNull(), end_day: integer().notNull(), milestone: integer().notNull().default(0), sort_order: integer().notNull().default(0), applicable: integer().notNull().default(1), printable: integer().notNull().default(1), status: str('status', '미착수'), note: str('note') }, t => [unique().on(t.project_id, t.id), index('activities_project').on(t.project_id, t.sort_order), check('period', sql `(${t.milestone}=1 AND ${t.start_day}=${t.end_day}) OR (${t.milestone}=0 AND ${t.end_day}>${t.start_day})`), check('activity_flags', sql `${t.milestone} in (0,1) AND ${t.applicable} in (0,1) AND ${t.printable} in (0,1)`)]);
-const common = () => ({ value: str('value'), unit: str('unit'), owner: str('owner'), evidence: str('evidence'), target_day: integer() });
-export const checklists = sqliteTable('checklists', { id: id(), project_id: pid(), template_key: text().notNull(), source_kind: text('source_kind',{enum:['standard','user','project','legacy']}).notNull().default('legacy'), source_version: integer(), metadata_json: str('metadata_json','{}'), group_name: text().notNull(), section: text().notNull(), title: text().notNull(), applicable: integer().notNull().default(1), ...common(), status: str('status', '미검토') }, t => [unique().on(t.project_id, t.id), index('checklist_project').on(t.project_id, t.group_name), index('checklist_source').on(t.project_id,t.template_key), check('checklist_origin',sql`${t.source_kind} in ('standard','user','project','legacy')`), check('checklist_version',sql`${t.source_version} is null or ${t.source_version} >= 1`), check('checklist_metadata',sql`json_valid(${t.metadata_json})`), check('checklist_flag', sql `${t.applicable} in (0,1)`)]);
-export const bod = sqliteTable('bod', { id: id(), project_id: pid(), title: text().notNull(), ...common(), status: str('status', '미확정') });
-export const decisions = sqliteTable('decisions', { id: id(), project_id: pid(), title: text().notNull(), value: str('value'), owner: str('owner'), evidence: str('evidence'), status: str('status', '검토중'), created_at: text().notNull() });
-export const deliverables = sqliteTable('deliverables', { id: id(), project_id: pid(), title: text().notNull(), owner: str('owner'), evidence: str('evidence'), status: str('status', '미착수'), target_day: integer() });
-export const dependencies = sqliteTable('dependencies', { id: id(), project_id: pid(), predecessor_id: text().notNull(), successor_id: text().notNull(), kind: text({enum:['FS','SS','FF','SF']}).notNull(), lag_days: integer().notNull().default(0) }, t => [foreignKey({ columns: [t.project_id, t.predecessor_id], foreignColumns: [activities.project_id, activities.id] }).onDelete('cascade'), foreignKey({ columns: [t.project_id, t.successor_id], foreignColumns: [activities.project_id, activities.id] }).onDelete('cascade'), unique().on(t.predecessor_id, t.successor_id, t.kind), check('dependency_kind', sql `${t.kind} in ('FS','SS','FF','SF') AND ${t.predecessor_id}<>${t.successor_id}`)]);
-export const activityChecklists = sqliteTable('activity_checklists', { project_id: pid(), activity_id: text().notNull(), checklist_id: text().notNull() }, t => [primaryKey({ columns: [t.activity_id, t.checklist_id] }), foreignKey({ columns: [t.project_id, t.activity_id], foreignColumns: [activities.project_id, activities.id] }).onDelete('cascade'), foreignKey({ columns: [t.project_id, t.checklist_id], foreignColumns: [checklists.project_id, checklists.id] }).onDelete('cascade')]);
-export const history = sqliteTable('history', { id: integer().primaryKey({ autoIncrement: true }), project_id: pid(), entity: text().notNull(), entity_id: text().notNull(), before_json: text(), after_json: text(), created_at: text().notNull() });
+export const templateItems = sqliteTable('template_items', {
+  template_key: text().primaryKey(),
+  version: integer().notNull(),
+  group_name: text().notNull(),
+  section: text().notNull(),
+  title: text().notNull(),
+});
+export const libraryVersions = sqliteTable(
+  'library_versions',
+  {
+    template_key: text().notNull(),
+    version: integer().notNull(),
+    source_kind: text({ enum: ['standard', 'user'] }).notNull(),
+    group_name: text().notNull(),
+    section: text().notNull(),
+    title: text().notNull(),
+    metadata_json: str('metadata_json', '{}'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.template_key, t.version] }),
+    check('library_version', sql`${t.version} >= 1`),
+    check('library_source', sql`${t.source_kind} in ('standard','user')`),
+    check('library_metadata', sql`json_valid(${t.metadata_json})`),
+  ],
+);
+export const activities = sqliteTable(
+  'activities',
+  {
+    id: id(),
+    project_id: pid(),
+    group_name: text().notNull(),
+    name: text().notNull(),
+    start_day: integer().notNull(),
+    end_day: integer().notNull(),
+    milestone: integer().notNull().default(0),
+    sort_order: integer().notNull().default(0),
+    applicable: integer().notNull().default(1),
+    printable: integer().notNull().default(1),
+    status: str('status', '미착수'),
+    note: str('note'),
+  },
+  (t) => [
+    unique().on(t.project_id, t.id),
+    index('activities_project').on(t.project_id, t.sort_order),
+    check(
+      'period',
+      sql`(${t.milestone}=1 AND ${t.start_day}=${t.end_day}) OR (${t.milestone}=0 AND ${t.end_day}>${t.start_day})`,
+    ),
+    check(
+      'activity_flags',
+      sql`${t.milestone} in (0,1) AND ${t.applicable} in (0,1) AND ${t.printable} in (0,1)`,
+    ),
+  ],
+);
+const common = () => ({
+  value: str('value'),
+  unit: str('unit'),
+  owner: str('owner'),
+  evidence: str('evidence'),
+  target_day: integer(),
+});
+export const checklists = sqliteTable(
+  'checklists',
+  {
+    id: id(),
+    project_id: pid(),
+    template_key: text().notNull(),
+    source_kind: text('source_kind', { enum: ['standard', 'user', 'project', 'legacy'] })
+      .notNull()
+      .default('legacy'),
+    source_version: integer(),
+    metadata_json: str('metadata_json', '{}'),
+    group_name: text().notNull(),
+    section: text().notNull(),
+    title: text().notNull(),
+    applicable: integer().notNull().default(1),
+    ...common(),
+    status: str('status', '미검토'),
+  },
+  (t) => [
+    unique().on(t.project_id, t.id),
+    index('checklist_project').on(t.project_id, t.group_name),
+    index('checklist_source').on(t.project_id, t.template_key),
+    check('checklist_origin', sql`${t.source_kind} in ('standard','user','project','legacy')`),
+    check('checklist_version', sql`${t.source_version} is null or ${t.source_version} >= 1`),
+    check('checklist_metadata', sql`json_valid(${t.metadata_json})`),
+    check('checklist_flag', sql`${t.applicable} in (0,1)`),
+  ],
+);
+export const bod = sqliteTable('bod', {
+  id: id(),
+  project_id: pid(),
+  title: text().notNull(),
+  ...common(),
+  status: str('status', '미확정'),
+});
+export const decisions = sqliteTable('decisions', {
+  id: id(),
+  project_id: pid(),
+  title: text().notNull(),
+  value: str('value'),
+  owner: str('owner'),
+  evidence: str('evidence'),
+  status: str('status', '검토중'),
+  created_at: text().notNull(),
+});
+export const deliverables = sqliteTable('deliverables', {
+  id: id(),
+  project_id: pid(),
+  title: text().notNull(),
+  owner: str('owner'),
+  evidence: str('evidence'),
+  status: str('status', '미착수'),
+  target_day: integer(),
+});
+export const dependencies = sqliteTable(
+  'dependencies',
+  {
+    id: id(),
+    project_id: pid(),
+    predecessor_id: text().notNull(),
+    successor_id: text().notNull(),
+    kind: text({ enum: ['FS', 'SS', 'FF', 'SF'] }).notNull(),
+    lag_days: integer().notNull().default(0),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.project_id, t.predecessor_id],
+      foreignColumns: [activities.project_id, activities.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.project_id, t.successor_id],
+      foreignColumns: [activities.project_id, activities.id],
+    }).onDelete('cascade'),
+    unique().on(t.predecessor_id, t.successor_id, t.kind),
+    check(
+      'dependency_kind',
+      sql`${t.kind} in ('FS','SS','FF','SF') AND ${t.predecessor_id}<>${t.successor_id}`,
+    ),
+  ],
+);
+export const activityChecklists = sqliteTable(
+  'activity_checklists',
+  { project_id: pid(), activity_id: text().notNull(), checklist_id: text().notNull() },
+  (t) => [
+    primaryKey({ columns: [t.activity_id, t.checklist_id] }),
+    foreignKey({
+      columns: [t.project_id, t.activity_id],
+      foreignColumns: [activities.project_id, activities.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.project_id, t.checklist_id],
+      foreignColumns: [checklists.project_id, checklists.id],
+    }).onDelete('cascade'),
+  ],
+);
+export const history = sqliteTable('history', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  project_id: pid(),
+  entity: text().notNull(),
+  entity_id: text().notNull(),
+  before_json: text(),
+  after_json: text(),
+  created_at: text().notNull(),
+});
 
-export const wbsNodes = sqliteTable('wbs_nodes', {
-  id: id(), project_id: pid(), parent_id: text(), code: text().notNull(), name: text().notNull(), sort_order: integer().notNull().default(0),
-}, t => [
-  unique().on(t.project_id,t.id), unique().on(t.project_id,t.code),
-  foreignKey({columns:[t.project_id,t.parent_id],foreignColumns:[t.project_id,t.id]}),
-  index('wbs_parent').on(t.project_id,t.parent_id,t.sort_order),
-  check('wbs_code',sql`length(trim(${t.code})) between 1 and 64`),
-  check('wbs_name',sql`length(trim(${t.name})) between 1 and 300`),
-  check('wbs_parent_self',sql`${t.parent_id} is null or ${t.parent_id} <> ${t.id}`),
-]);
-export const activityControls = sqliteTable('activity_controls', {
-  project_id: pid(), activity_id: text().notNull().primaryKey(), wbs_id: text(), activity_code: text().notNull(),
-}, t => [
-  unique().on(t.project_id,t.activity_code),
-  foreignKey({columns:[t.project_id,t.activity_id],foreignColumns:[activities.project_id,activities.id]}).onDelete('cascade'),
-  foreignKey({columns:[t.project_id,t.wbs_id],foreignColumns:[wbsNodes.project_id,wbsNodes.id]}),
-  index('activity_wbs').on(t.project_id,t.wbs_id),
-  check('activity_code',sql`length(trim(${t.activity_code})) between 1 and 80`),
-]);
+export const wbsNodes = sqliteTable(
+  'wbs_nodes',
+  {
+    id: id(),
+    project_id: pid(),
+    parent_id: text(),
+    code: text().notNull(),
+    name: text().notNull(),
+    sort_order: integer().notNull().default(0),
+  },
+  (t) => [
+    unique().on(t.project_id, t.id),
+    unique().on(t.project_id, t.code),
+    foreignKey({ columns: [t.project_id, t.parent_id], foreignColumns: [t.project_id, t.id] }),
+    index('wbs_parent').on(t.project_id, t.parent_id, t.sort_order),
+    check('wbs_code', sql`length(trim(${t.code})) between 1 and 64`),
+    check('wbs_name', sql`length(trim(${t.name})) between 1 and 300`),
+    check('wbs_parent_self', sql`${t.parent_id} is null or ${t.parent_id} <> ${t.id}`),
+  ],
+);
+export const activityControls = sqliteTable(
+  'activity_controls',
+  {
+    project_id: pid(),
+    activity_id: text().notNull().primaryKey(),
+    wbs_id: text(),
+    activity_code: text().notNull(),
+  },
+  (t) => [
+    unique().on(t.project_id, t.activity_code),
+    foreignKey({
+      columns: [t.project_id, t.activity_id],
+      foreignColumns: [activities.project_id, activities.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.project_id, t.wbs_id],
+      foreignColumns: [wbsNodes.project_id, wbsNodes.id],
+    }),
+    index('activity_wbs').on(t.project_id, t.wbs_id),
+    check('activity_code', sql`length(trim(${t.activity_code})) between 1 and 80`),
+  ],
+);
 
-export const projectCalendars = sqliteTable('project_calendars',{
-  id:id(),project_id:pid(),name:text().notNull(),week_mask:integer().notNull(),
-},t=>[unique().on(t.project_id,t.id),unique().on(t.project_id,t.name),check('calendar_name',sql`length(trim(${t.name})) between 1 and 300`),check('calendar_mask',sql`${t.week_mask} between 1 and 127`)]);
-export const calendarExceptions = sqliteTable('calendar_exceptions',{
-  project_id:pid(),calendar_id:text().notNull(),day:integer().notNull(),working:integer().notNull(),
-},t=>[primaryKey({columns:[t.project_id,t.calendar_id,t.day]}),
-  foreignKey({columns:[t.project_id,t.calendar_id],foreignColumns:[projectCalendars.project_id,projectCalendars.id]}).onDelete('cascade'),
-  check('calendar_day',sql`${t.day} between -719162 and 2932896`),check('calendar_working',sql`${t.working} in (0,1)`)]);
-export const projectCalendarDefaults = sqliteTable('project_calendar_defaults',{
-  project_id:pid().primaryKey(),calendar_id:text().notNull(),
-},t=>[foreignKey({columns:[t.project_id,t.calendar_id],foreignColumns:[projectCalendars.project_id,projectCalendars.id]})]);
-export const activityCalendars = sqliteTable('activity_calendars',{
-  project_id:pid(),activity_id:text().notNull().primaryKey(),calendar_id:text().notNull(),
-},t=>[foreignKey({columns:[t.project_id,t.activity_id],foreignColumns:[activities.project_id,activities.id]}).onDelete('cascade'),
-  foreignKey({columns:[t.project_id,t.calendar_id],foreignColumns:[projectCalendars.project_id,projectCalendars.id]})]);
+export const projectCalendars = sqliteTable(
+  'project_calendars',
+  {
+    id: id(),
+    project_id: pid(),
+    name: text().notNull(),
+    week_mask: integer().notNull(),
+  },
+  (t) => [
+    unique().on(t.project_id, t.id),
+    unique().on(t.project_id, t.name),
+    check('calendar_name', sql`length(trim(${t.name})) between 1 and 300`),
+    check('calendar_mask', sql`${t.week_mask} between 1 and 127`),
+  ],
+);
+export const calendarExceptions = sqliteTable(
+  'calendar_exceptions',
+  {
+    project_id: pid(),
+    calendar_id: text().notNull(),
+    day: integer().notNull(),
+    working: integer().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.project_id, t.calendar_id, t.day] }),
+    foreignKey({
+      columns: [t.project_id, t.calendar_id],
+      foreignColumns: [projectCalendars.project_id, projectCalendars.id],
+    }).onDelete('cascade'),
+    check('calendar_day', sql`${t.day} between -719162 and 2932896`),
+    check('calendar_working', sql`${t.working} in (0,1)`),
+  ],
+);
+export const projectCalendarDefaults = sqliteTable(
+  'project_calendar_defaults',
+  {
+    project_id: pid().primaryKey(),
+    calendar_id: text().notNull(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.project_id, t.calendar_id],
+      foreignColumns: [projectCalendars.project_id, projectCalendars.id],
+    }),
+  ],
+);
+export const activityCalendars = sqliteTable(
+  'activity_calendars',
+  {
+    project_id: pid(),
+    activity_id: text().notNull().primaryKey(),
+    calendar_id: text().notNull(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.project_id, t.activity_id],
+      foreignColumns: [activities.project_id, activities.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.project_id, t.calendar_id],
+      foreignColumns: [projectCalendars.project_id, projectCalendars.id],
+    }),
+  ],
+);

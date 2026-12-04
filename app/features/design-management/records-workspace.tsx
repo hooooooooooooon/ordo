@@ -7,19 +7,63 @@ import { NameDialog } from '../../components/shared/name-dialog.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { RecordRow } from './record-row.tsx';
 
-type Props = { table:RecordTable; title:string; snapshot:Snapshot; busy:boolean; onSave(table:RecordTable,patch:RecordPatch):Promise<boolean> };
-export function RecordsWorkspace({table,title,snapshot,busy,onSave}:Props) {
-  const [adding,setAdding] = useState(false);
+type Props = {
+  table: RecordTable;
+  title: string;
+  snapshot: Snapshot;
+  busy: boolean;
+  onSave(table: RecordTable, patch: RecordPatch): Promise<boolean>;
+};
+export function RecordsWorkspace({ table, title, snapshot, busy, onSave }: Props) {
+  const [adding, setAdding] = useState(false);
   const rows = snapshot[table];
-  const columns = ['항목',...(table!=='deliverables'?['값']:[]),...(table==='bod'?['단위']:[]),'담당','상태','근거',...(table!=='decisions'?['목표일']:[]),'편집'].map(label=>({key:label,label}));
+  const columns = [
+    '항목',
+    ...(table !== 'deliverables' ? ['값'] : []),
+    ...(table === 'bod' ? ['단위'] : []),
+    '담당',
+    '상태',
+    '근거',
+    ...(table !== 'decisions' ? ['목표일'] : []),
+    '편집',
+  ].map((label) => ({ key: label, label }));
   return (
     <section className="react-workspace">
-      <WorkspaceHeading title={title} description="독립 관리 개체"><Button variant="primary" disabled={busy} onClick={()=>setAdding(true)}>+ 항목</Button></WorkspaceHeading>
-      <DataTable columns={columns} label={title+' 목록'} empty={!rows.length}>
-        {rows.map(item=><RecordRow key={JSON.stringify(item)} table={table} item={item} busy={busy} onSave={patch=>onSave(table,patch)} />)}
+      <WorkspaceHeading title={title} description="독립 관리 개체">
+        <Button variant="primary" disabled={busy} onClick={() => setAdding(true)}>
+          + 항목
+        </Button>
+      </WorkspaceHeading>
+      <DataTable columns={columns} label={title + ' 목록'} empty={!rows.length}>
+        {rows.map((item) => (
+          <RecordRow
+            key={JSON.stringify(item)}
+            table={table}
+            item={item}
+            busy={busy}
+            onSave={(patch) => onSave(table, patch)}
+          />
+        ))}
       </DataTable>
-      {table==='decisions' && <div className="body"><h2>변경이력</h2>{snapshot.history.slice(0,100).map(h=><div key={h.id} className="muted">{h.created_at} · {h.entity} · {h.before_json?'변경':'생성'}{!h.after_json?' / 삭제':''}</div>)}</div>}
-      {adding && <NameDialog title="항목 추가" label="항목명" onClose={()=>setAdding(false)} onSubmit={value=>onSave(table,{title:value})} />}
+      {table === 'decisions' && (
+        <div className="body">
+          <h2>변경이력</h2>
+          {snapshot.history.slice(0, 100).map((h) => (
+            <div key={h.id} className="muted">
+              {h.created_at} · {h.entity} · {h.before_json ? '변경' : '생성'}
+              {!h.after_json ? ' / 삭제' : ''}
+            </div>
+          ))}
+        </div>
+      )}
+      {adding && (
+        <NameDialog
+          title="항목 추가"
+          label="항목명"
+          onClose={() => setAdding(false)}
+          onSubmit={(value) => onSave(table, { title: value })}
+        />
+      )}
     </section>
   );
 }

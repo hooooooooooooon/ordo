@@ -1,10 +1,20 @@
-import type { Project, Snapshot, Dependency, LibraryDefinition, Activity, ActivityPatch, WbsPatch, ActivityControlPatch, CalendarPatch } from '../core/model.ts';
+import type {
+  Project,
+  Snapshot,
+  Dependency,
+  LibraryDefinition,
+  Activity,
+  ActivityPatch,
+  WbsPatch,
+  ActivityControlPatch,
+  CalendarPatch,
+} from '../core/model.ts';
 
 export type WorkspaceState = {
   snapshot: Snapshot | null;
-  selectedActivityId:string;
-  canUndo:boolean;
-  canRedo:boolean;
+  selectedActivityId: string;
+  canUndo: boolean;
+  canRedo: boolean;
   libraryItems: readonly LibraryDefinition[];
   libraryLoaded: boolean;
   projects: readonly Project[];
@@ -18,22 +28,22 @@ export type WorkspaceState = {
 
 export type WorkspaceActions = {
   openProject(id: string): void;
-  createProject(name:string,demo?:boolean): Promise<boolean>;
+  createProject(name: string, demo?: boolean): Promise<boolean>;
   navigate(menu: string): void;
-  createActivity(draft:ActivityDraft): Promise<boolean>;
-  updateActivities(patches:ActivityPatch[]):Promise<boolean>;
-  deleteActivity(id:string):Promise<boolean>;
-  linkChecklist(activity:string,checklist:string,on:boolean):Promise<boolean>;
-  undo():void;
-  redo():void;
-  closeActivity():void;
-  report(message:string,error?:boolean):void;
+  createActivity(draft: ActivityDraft): Promise<boolean>;
+  updateActivities(patches: ActivityPatch[]): Promise<boolean>;
+  deleteActivity(id: string): Promise<boolean>;
+  linkChecklist(activity: string, checklist: string, on: boolean): Promise<boolean>;
+  undo(): void;
+  redo(): void;
+  closeActivity(): void;
+  report(message: string, error?: boolean): void;
   editActivity(id: string): void;
-  saveCalendar(patch:CalendarPatch):Promise<boolean>;
-  setDefaultCalendar(id:string|null):Promise<boolean>;
-  setActivityCalendar(activity:string,id:string|null):Promise<boolean>;
-  saveWbs(patch:WbsPatch):Promise<boolean>;
-  saveActivityControl(patch:ActivityControlPatch):Promise<boolean>;
+  saveCalendar(patch: CalendarPatch): Promise<boolean>;
+  setDefaultCalendar(id: string | null): Promise<boolean>;
+  setActivityCalendar(activity: string, id: string | null): Promise<boolean>;
+  saveWbs(patch: WbsPatch): Promise<boolean>;
+  saveActivityControl(patch: ActivityControlPatch): Promise<boolean>;
   saveDependency(patch: DependencyPatch): Promise<boolean>;
   saveRecord(table: RecordTable, patch: RecordPatch): Promise<boolean>;
   renameProject(name: string): Promise<boolean>;
@@ -42,25 +52,67 @@ export type WorkspaceActions = {
   exportProject(): void;
   saveChecklist(patch: ChecklistPatch): Promise<boolean>;
   loadLibrary(): void;
-  saveDefinition(fields: DefinitionInput & {template_key?:string;expected_version?:number}): Promise<boolean>;
+  saveDefinition(
+    fields: DefinitionInput & { template_key?: string; expected_version?: number },
+  ): Promise<boolean>;
   importDefinition(item: LibraryDefinition): Promise<boolean>;
-  upgradeDefinition(checklist:string,expectedVersion:number,version:number): Promise<boolean>;
+  upgradeDefinition(checklist: string, expectedVersion: number, version: number): Promise<boolean>;
 };
 
-export type ActivityDraft=Pick<Activity,'name'|'group_name'|'start_day'|'end_day'|'milestone'|'applicable'|'printable'|'status'|'note'>;
-export type DefinitionInput = { group_name:string; section:string; title:string; metadata?:Record<string,unknown> };
-export type ChecklistPatch = (Partial<DefinitionInput> & {id?:string;applicable?:number;value?:string;unit?:string;owner?:string;status?:string;evidence?:string;target_day?:number|null}) | {id:string;deleted:true};
+export type ActivityDraft = Pick<
+  Activity,
+  | 'name'
+  | 'group_name'
+  | 'start_day'
+  | 'end_day'
+  | 'milestone'
+  | 'applicable'
+  | 'printable'
+  | 'status'
+  | 'note'
+>;
+export type DefinitionInput = {
+  group_name: string;
+  section: string;
+  title: string;
+  metadata?: Record<string, unknown>;
+};
+export type ChecklistPatch =
+  | (Partial<DefinitionInput> & {
+      id?: string;
+      applicable?: number;
+      value?: string;
+      unit?: string;
+      owner?: string;
+      status?: string;
+      evidence?: string;
+      target_day?: number | null;
+    })
+  | { id: string; deleted: true };
 
 export type RecordTable = 'bod' | 'decisions' | 'deliverables';
-export type RecordPatch = { id?: string; title?: string; value?: string; unit?: string; owner?: string; status?: string; evidence?: string; target_day?: number | null } | { id: string; deleted: true };
+export type RecordPatch =
+  | {
+      id?: string;
+      title?: string;
+      value?: string;
+      unit?: string;
+      owner?: string;
+      status?: string;
+      evidence?: string;
+      target_day?: number | null;
+    }
+  | { id: string; deleted: true };
 
-export type DependencyPatch = (Pick<Dependency, 'predecessor_id' | 'successor_id' | 'kind' | 'lag_days'> & { id?: string }) | { id: string; deleted: true };
+export type DependencyPatch =
+  | (Pick<Dependency, 'predecessor_id' | 'successor_id' | 'kind' | 'lag_days'> & { id?: string })
+  | { id: string; deleted: true };
 
 export const initialWorkspaceState: WorkspaceState = {
   snapshot: null,
-  selectedActivityId:'',
-  canUndo:false,
-  canRedo:false,
+  selectedActivityId: '',
+  canUndo: false,
+  canRedo: false,
   libraryItems: [],
   libraryLoaded: false,
   projects: [],

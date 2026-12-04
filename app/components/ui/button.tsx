@@ -23,8 +23,25 @@ export const buttonVariants = cva(
     defaultVariants: { variant: 'default', size: 'default' },
   },
 );
-export type ButtonProps = ComponentProps<'button'> & VariantProps<typeof buttonVariants> & { asChild?: boolean };
-export function Button({ variant = 'default', size = 'default', className, type = 'button', asChild = false, ...props }: ButtonProps) {
+export type ButtonProps = ComponentProps<'button'> &
+  VariantProps<typeof buttonVariants> & { asChild?: boolean };
+export function Button({
+  variant = 'default',
+  size = 'default',
+  className,
+  type = 'button',
+  asChild = false,
+  ...props
+}: ButtonProps) {
   const Comp = asChild ? Slot : 'button';
-  return <Comp data-slot="button" data-variant={variant} data-size={size} className={cn(buttonVariants({ variant, size }), className)} {...(!asChild ? {type} : {})} {...props} />;
+  return (
+    <Comp
+      data-slot="button"
+      data-variant={variant}
+      data-size={size}
+      className={cn(buttonVariants({ variant, size }), className)}
+      {...(!asChild ? { type } : {})}
+      {...props}
+    />
+  );
 }

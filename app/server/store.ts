@@ -2,314 +2,750 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { groups, today, type Activity, type Snapshot, type Project, type LibraryDefinition } from '../core/model.ts';
+import {
+  groups,
+  today,
+  type Activity,
+  type Snapshot,
+  type Project,
+  type LibraryDefinition,
+} from '../core/model.ts';
 import { compileCalendar } from '../core/calendar.ts';
 import { summarizeWbs } from '../core/wbs.ts';
 import { validateDates } from '../core/timeline.ts';
 import { loadStandardLibrary, definitionFields } from './template.ts';
 import { createRepository } from './repository.ts';
 import type { activities as activitySchema, dependencies as dependencySchema } from './schema.ts';
-const tables = ['activities', 'checklists', 'bod', 'decisions', 'deliverables', 'dependencies'] as const;
-type Table = typeof tables[number];
+const tables = [
+  'activities',
+  'checklists',
+  'bod',
+  'decisions',
+  'deliverables',
+  'dependencies',
+] as const;
+type Table = (typeof tables)[number];
 type Row = Record<string, SQLInputValue>;
-const keys: Record<Table, string[]> = { activities: ['group_name', 'name', 'start_day', 'end_day', 'milestone', 'sort_order', 'applicable', 'printable', 'status', 'note'], checklists: ['group_name', 'section', 'title', 'applicable', 'value', 'unit', 'owner', 'status', 'evidence', 'target_day'], bod: ['title', 'value', 'unit', 'owner', 'status', 'evidence', 'target_day'], decisions: ['title', 'value', 'owner', 'evidence', 'status'], deliverables: ['title', 'owner', 'status', 'evidence', 'target_day'], dependencies: ['predecessor_id', 'successor_id', 'kind', 'lag_days'] };
-export class Conflict extends Error {
-}
+const keys: Record<Table, string[]> = {
+  activities: [
+    'group_name',
+    'name',
+    'start_day',
+    'end_day',
+    'milestone',
+    'sort_order',
+    'applicable',
+    'printable',
+    'status',
+    'note',
+  ],
+  checklists: [
+    'group_name',
+    'section',
+    'title',
+    'applicable',
+    'value',
+    'unit',
+    'owner',
+    'status',
+    'evidence',
+    'target_day',
+  ],
+  bod: ['title', 'value', 'unit', 'owner', 'status', 'evidence', 'target_day'],
+  decisions: ['title', 'value', 'owner', 'evidence', 'status'],
+  deliverables: ['title', 'owner', 'status', 'evidence', 'target_day'],
+  dependencies: ['predecessor_id', 'successor_id', 'kind', 'lag_days'],
+};
+export class Conflict extends Error {}
 export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/design-pm.sqlite')) {
-    if (path !== ':memory:')
-        mkdirSync(dirname(path), { recursive: true });
-    const db = new DatabaseSync(path);
-    const repo = createRepository(db);
-    db.exec('PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS schema_migrations(name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)');
-    const tx = <T>(fn: () => T): T => { db.exec('BEGIN IMMEDIATE'); try {
-        const v = fn();
-        db.exec('COMMIT');
-        return v;
+  if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
+  const db = new DatabaseSync(path);
+  const repo = createRepository(db);
+  db.exec(
+    'PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS schema_migrations(name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)',
+  );
+  const tx = <T>(fn: () => T): T => {
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const v = fn();
+      db.exec('COMMIT');
+      return v;
+    } catch (e) {
+      db.exec('ROLLBACK');
+      throw e;
     }
-    catch (e) {
-        db.exec('ROLLBACK');
-        throw e;
-    } };
-    for (const file of readdirSync(resolve('migrations')).filter(x => x.endsWith('.sql')).sort()) {
-        if (!db.prepare('SELECT 1 FROM schema_migrations WHERE name=?').get(file))
-            tx(() => { db.exec(readFileSync(resolve('migrations', file), 'utf8')); db.prepare('INSERT INTO schema_migrations VALUES(?,?)').run(file, new Date().toISOString()); });
-    }
-    const all = (sql: string, ...p: SQLInputValue[]) => db.prepare(sql).all(...p) as Row[];
-    const get = (sql: string, ...p: SQLInputValue[]) => db.prepare(sql).get(...p) as Row | undefined;
-    const insert = (table: string, row: Row) => { const k = Object.keys(row); db.prepare(`INSERT INTO ${table} (${k.join(',')}) VALUES (${k.map(() => '?').join(',')})`).run(...k.map(x => row[x] ?? null)); };
-    const history = (p: string, entity: string, id: string, before: unknown, after: unknown) => insert('history', { project_id: p, entity, entity_id: id, before_json: before == null ? null : JSON.stringify(before), after_json: after == null ? null : JSON.stringify(after), created_at: new Date().toISOString() });
-    const definition = (key: string, version: number) => get('SELECT * FROM library_versions WHERE template_key=? AND version=?', key, version) as unknown as LibraryDefinition | undefined;
-    const latest = (key: string) => get('SELECT * FROM library_versions WHERE template_key=? ORDER BY version DESC LIMIT 1', key) as unknown as LibraryDefinition | undefined;
-    const libraryList = () => all('SELECT v.* FROM library_versions v WHERE v.version=(SELECT MAX(x.version) FROM library_versions x WHERE x.template_key=v.template_key) ORDER BY v.group_name,v.section,v.template_key') as unknown as LibraryDefinition[];
-    function sameDefinition(a: Pick<LibraryDefinition, 'group_name' | 'section' | 'title' | 'metadata_json'>, b: typeof a) {
-        return a.group_name === b.group_name && a.section === b.section && a.title === b.title && a.metadata_json === b.metadata_json;
-    }
-    function insertVersion(item: LibraryDefinition) {
-        insert('library_versions', item as Row);
-    }
-    tx(() => {
-        for (const item of loadStandardLibrary()) {
-            const existing = definition(item.template_key, item.version);
-            if (existing) {
-                if (existing.source_kind !== 'standard' || !sameDefinition(existing, item)) throw Error('표준 버전 변경 금지: ' + item.template_key);
-                continue;
-            }
-            const prev = latest(item.template_key);
-            if (prev && (prev.source_kind !== 'standard' || item.version <= prev.version)) throw Error('표준 버전 순서 오류: ' + item.template_key);
-            insertVersion(item);
-        }
+  };
+  for (const file of readdirSync(resolve('migrations'))
+    .filter((x) => x.endsWith('.sql'))
+    .sort()) {
+    if (!db.prepare('SELECT 1 FROM schema_migrations WHERE name=?').get(file))
+      tx(() => {
+        db.exec(readFileSync(resolve('migrations', file), 'utf8'));
+        db.prepare('INSERT INTO schema_migrations VALUES(?,?)').run(file, new Date().toISOString());
+      });
+  }
+  const all = (sql: string, ...p: SQLInputValue[]) => db.prepare(sql).all(...p) as Row[];
+  const get = (sql: string, ...p: SQLInputValue[]) => db.prepare(sql).get(...p) as Row | undefined;
+  const insert = (table: string, row: Row) => {
+    const k = Object.keys(row);
+    db.prepare(`INSERT INTO ${table} (${k.join(',')}) VALUES (${k.map(() => '?').join(',')})`).run(
+      ...k.map((x) => row[x] ?? null),
+    );
+  };
+  const history = (p: string, entity: string, id: string, before: unknown, after: unknown) =>
+    insert('history', {
+      project_id: p,
+      entity,
+      entity_id: id,
+      before_json: before == null ? null : JSON.stringify(before),
+      after_json: after == null ? null : JSON.stringify(after),
+      created_at: new Date().toISOString(),
     });
-    function checklistFromDefinition(p: string, item: LibraryDefinition) {
-        return { id: randomUUID(), project_id: p, template_key: item.template_key, source_kind: item.source_kind,
-            source_version: item.version, group_name: item.group_name, section: item.section, title: item.title, metadata_json: item.metadata_json };
+  const definition = (key: string, version: number) =>
+    get(
+      'SELECT * FROM library_versions WHERE template_key=? AND version=?',
+      key,
+      version,
+    ) as unknown as LibraryDefinition | undefined;
+  const latest = (key: string) =>
+    get(
+      'SELECT * FROM library_versions WHERE template_key=? ORDER BY version DESC LIMIT 1',
+      key,
+    ) as unknown as LibraryDefinition | undefined;
+  const libraryList = () =>
+    all(
+      'SELECT v.* FROM library_versions v WHERE v.version=(SELECT MAX(x.version) FROM library_versions x WHERE x.template_key=v.template_key) ORDER BY v.group_name,v.section,v.template_key',
+    ) as unknown as LibraryDefinition[];
+  function sameDefinition(
+    a: Pick<LibraryDefinition, 'group_name' | 'section' | 'title' | 'metadata_json'>,
+    b: typeof a,
+  ) {
+    return (
+      a.group_name === b.group_name &&
+      a.section === b.section &&
+      a.title === b.title &&
+      a.metadata_json === b.metadata_json
+    );
+  }
+  function insertVersion(item: LibraryDefinition) {
+    insert('library_versions', item as Row);
+  }
+  tx(() => {
+    for (const item of loadStandardLibrary()) {
+      const existing = definition(item.template_key, item.version);
+      if (existing) {
+        if (existing.source_kind !== 'standard' || !sameDefinition(existing, item))
+          throw Error('표준 버전 변경 금지: ' + item.template_key);
+        continue;
+      }
+      const prev = latest(item.template_key);
+      if (prev && (prev.source_kind !== 'standard' || item.version <= prev.version))
+        throw Error('표준 버전 순서 오류: ' + item.template_key);
+      insertVersion(item);
     }
-    function saveUserDefinition(o: Record<string, unknown>) {
-        return tx(() => {
-            const key = typeof o.template_key === 'string' ? o.template_key : 'USER-' + randomUUID();
-            const prev = latest(key);
-            if (o.template_key !== undefined && (!prev || prev.source_kind !== 'user' || prev.version !== o.expected_version))
-                throw new Conflict('사용자 라이브러리 버전 충돌');
-            const item: LibraryDefinition = { template_key: key, version: (prev?.version ?? 0) + 1, source_kind: 'user', ...definitionFields(o) };
-            insertVersion(item);
-            return item;
-        });
-    }
-    const list = (): Project[] => repo.listProjects();
-    const snapshot = (p: string): Snapshot => { const project = repo.project(p); if (!project) throw Error('프로젝트 없음'); return { project, calendars:repo.calendars(p), calendarExceptions:repo.calendarExceptions(p), defaultCalendarId:repo.defaultCalendar(p)?.calendar_id??null, activityCalendars:repo.activityCalendars(p), wbs:repo.wbs(p), activityControls:repo.activityControls(p), activities:repo.activities(p), checklists:repo.checklists(p), bod:repo.bod(p), decisions:repo.decisions(p), deliverables:repo.deliverables(p), dependencies:repo.dependencies(p), links: all('SELECT activity_id,checklist_id FROM activity_checklists WHERE project_id=?', p) as unknown as Snapshot['links'], history: all('SELECT id,entity,entity_id,before_json,after_json,created_at FROM history WHERE project_id=? ORDER BY id DESC', p) as unknown as Snapshot['history'] }; };
-    function create(name: string, demo = false) { return tx(() => { const p = randomUUID(); repo.insertProject({ id: p, name: nonempty(name), revision: 0, created_at: new Date().toISOString() }); for (const t of libraryList().filter(t => t.source_kind === 'standard'))
-        insert('checklists', checklistFromDefinition(p,t)); for (const [title, unit] of [['수전 용량', 'MW'], ['IT Load', 'MW'], ['PUE 목표', ''], ['랙 밀도', 'kW/rack'], ['이중화 기준', ''], ['냉각 방식', '']])
-        insert('bod', { id: randomUUID(), project_id: p, title: title!, unit: unit! }); if (demo) {
+  });
+  function checklistFromDefinition(p: string, item: LibraryDefinition) {
+    return {
+      id: randomUUID(),
+      project_id: p,
+      template_key: item.template_key,
+      source_kind: item.source_kind,
+      source_version: item.version,
+      group_name: item.group_name,
+      section: item.section,
+      title: item.title,
+      metadata_json: item.metadata_json,
+    };
+  }
+  function saveUserDefinition(o: Record<string, unknown>) {
+    return tx(() => {
+      const key = typeof o.template_key === 'string' ? o.template_key : 'USER-' + randomUUID();
+      const prev = latest(key);
+      if (
+        o.template_key !== undefined &&
+        (!prev || prev.source_kind !== 'user' || prev.version !== o.expected_version)
+      )
+        throw new Conflict('사용자 라이브러리 버전 충돌');
+      const item: LibraryDefinition = {
+        template_key: key,
+        version: (prev?.version ?? 0) + 1,
+        source_kind: 'user',
+        ...definitionFields(o),
+      };
+      insertVersion(item);
+      return item;
+    });
+  }
+  const list = (): Project[] => repo.listProjects();
+  const snapshot = (p: string): Snapshot => {
+    const project = repo.project(p);
+    if (!project) throw Error('프로젝트 없음');
+    return {
+      project,
+      calendars: repo.calendars(p),
+      calendarExceptions: repo.calendarExceptions(p),
+      defaultCalendarId: repo.defaultCalendar(p)?.calendar_id ?? null,
+      activityCalendars: repo.activityCalendars(p),
+      wbs: repo.wbs(p),
+      activityControls: repo.activityControls(p),
+      activities: repo.activities(p),
+      checklists: repo.checklists(p),
+      bod: repo.bod(p),
+      decisions: repo.decisions(p),
+      deliverables: repo.deliverables(p),
+      dependencies: repo.dependencies(p),
+      links: all(
+        'SELECT activity_id,checklist_id FROM activity_checklists WHERE project_id=?',
+        p,
+      ) as unknown as Snapshot['links'],
+      history: all(
+        'SELECT id,entity,entity_id,before_json,after_json,created_at FROM history WHERE project_id=? ORDER BY id DESC',
+        p,
+      ) as unknown as Snapshot['history'],
+    };
+  };
+  function create(name: string, demo = false) {
+    return tx(() => {
+      const p = randomUUID();
+      repo.insertProject({
+        id: p,
+        name: nonempty(name),
+        revision: 0,
+        created_at: new Date().toISOString(),
+      });
+      for (const t of libraryList().filter((t) => t.source_kind === 'standard'))
+        insert('checklists', checklistFromDefinition(p, t));
+      for (const [title, unit] of [
+        ['수전 용량', 'MW'],
+        ['IT Load', 'MW'],
+        ['PUE 목표', ''],
+        ['랙 밀도', 'kW/rack'],
+        ['이중화 기준', ''],
+        ['냉각 방식', ''],
+      ])
+        insert('bod', { id: randomUUID(), project_id: p, title: title!, unit: unit! });
+      if (demo) {
         const d = today();
-        const examples = [['설계 총괄', '설계 착수', 0, 0, 1], ['DC 기본계획', 'BoD 및 시스템 확정', 0, 21, 0], ['건축', '기본계획 및 배치 검토', 7, 35, 0], ['구조', '구조 기본계획', 14, 42, 0], ['전기', '수전·전력계통 검토', 7, 35, 0], ['기계', '냉각 시스템 검토', 7, 35, 0], ['인허가', '건축심의', 35, 63, 0], ['인허가', '건축허가', 63, 91, 0], ['성과품 납품', '실시설계 납품', 112, 112, 1]] as const;
-        examples.forEach(([group_name, name, s, e, m], i) => repo.insertActivity({ id: randomUUID(), project_id: p, group_name, name, start_day: d + s, end_day: d + e, milestone: m, sort_order: i * 10 }));
-    } return snapshot(p); }); }
-    function mutate(p: string, rev: number, fn: () => void) { return tx(() => { const cur = repo.project(p); if (!cur || cur.revision !== rev)
-        throw new Conflict('다른 변경이 저장되었습니다. 새로고침 후 다시 시도하세요.'); fn(); repo.incrementRevision(p); return snapshot(p); }); }
-    function saveEntity(p: string, rev: number, table: Table, patches: unknown[]) { if (!tables.includes(table) || !Array.isArray(patches) || patches.length < 1 || patches.length > 1000)
-        throw Error('변경 형식 오류'); return mutate(p, rev, () => { for (const raw of patches) {
+        const examples = [
+          ['설계 총괄', '설계 착수', 0, 0, 1],
+          ['DC 기본계획', 'BoD 및 시스템 확정', 0, 21, 0],
+          ['건축', '기본계획 및 배치 검토', 7, 35, 0],
+          ['구조', '구조 기본계획', 14, 42, 0],
+          ['전기', '수전·전력계통 검토', 7, 35, 0],
+          ['기계', '냉각 시스템 검토', 7, 35, 0],
+          ['인허가', '건축심의', 35, 63, 0],
+          ['인허가', '건축허가', 63, 91, 0],
+          ['성과품 납품', '실시설계 납품', 112, 112, 1],
+        ] as const;
+        examples.forEach(([group_name, name, s, e, m], i) =>
+          repo.insertActivity({
+            id: randomUUID(),
+            project_id: p,
+            group_name,
+            name,
+            start_day: d + s,
+            end_day: d + e,
+            milestone: m,
+            sort_order: i * 10,
+          }),
+        );
+      }
+      return snapshot(p);
+    });
+  }
+  function mutate(p: string, rev: number, fn: () => void) {
+    return tx(() => {
+      const cur = repo.project(p);
+      if (!cur || cur.revision !== rev)
+        throw new Conflict('다른 변경이 저장되었습니다. 새로고침 후 다시 시도하세요.');
+      fn();
+      repo.incrementRevision(p);
+      return snapshot(p);
+    });
+  }
+  function saveEntity(p: string, rev: number, table: Table, patches: unknown[]) {
+    if (
+      !tables.includes(table) ||
+      !Array.isArray(patches) ||
+      patches.length < 1 ||
+      patches.length > 1000
+    )
+      throw Error('변경 형식 오류');
+    return mutate(p, rev, () => {
+      for (const raw of patches) {
         const input = object(raw);
         const id = typeof input.id === 'string' && input.id ? input.id : randomUUID();
         const old = get(`SELECT * FROM ${table} WHERE id=? AND project_id=?`, id, p);
         const fields: Row = {};
         for (const k of keys[table])
-            if (Object.hasOwn(input, k))
-                fields[k] = validateField(k, input[k]);
+          if (Object.hasOwn(input, k)) fields[k] = validateField(k, input[k]);
         if (input.deleted === true) {
-            if (!old)
-                throw Error('삭제 대상 없음');
-            if (table === 'activities') repo.deleteActivity(p,id);
-            else if (table === 'dependencies') repo.deleteDependency(p,id);
-            else db.prepare(`DELETE FROM ${table} WHERE id=? AND project_id=?`).run(id, p);
-            history(p, table, id, old, null);
-            continue;
+          if (!old) throw Error('삭제 대상 없음');
+          if (table === 'activities') repo.deleteActivity(p, id);
+          else if (table === 'dependencies') repo.deleteDependency(p, id);
+          else db.prepare(`DELETE FROM ${table} WHERE id=? AND project_id=?`).run(id, p);
+          history(p, table, id, old, null);
+          continue;
         }
         if (table === 'checklists') {
-            if (!old) {
-                const d = definitionFields(input);
-                Object.assign(fields, d, { template_key: 'PROJECT-' + randomUUID(), source_kind: 'project', source_version: null });
-            } else {
-                const d = definitionFields({ ...old, ...fields, metadata: JSON.parse(String(old.metadata_json)) });
-                Object.assign(fields, { group_name: d.group_name, section: d.section, title: d.title });
-            }
+          if (!old) {
+            const d = definitionFields(input);
+            Object.assign(fields, d, {
+              template_key: 'PROJECT-' + randomUUID(),
+              source_kind: 'project',
+              source_version: null,
+            });
+          } else {
+            const d = definitionFields({
+              ...old,
+              ...fields,
+              metadata: JSON.parse(String(old.metadata_json)),
+            });
+            Object.assign(fields, { group_name: d.group_name, section: d.section, title: d.title });
+          }
         }
         if (table === 'activities') {
-            const a = { milestone: 0, sort_order: 0, applicable: 1, printable: 1, status: '미착수', note: '', ...old, ...fields } as unknown as Activity;
-            if (!groups.includes(a.group_name as typeof groups[number]))
-                throw Error('공종 오류');
-            nonempty(a.name);
-            validateDates(a);
-            if (!old)
-                Object.assign(fields, a);
+          const a = {
+            milestone: 0,
+            sort_order: 0,
+            applicable: 1,
+            printable: 1,
+            status: '미착수',
+            note: '',
+            ...old,
+            ...fields,
+          } as unknown as Activity;
+          if (!groups.includes(a.group_name as (typeof groups)[number])) throw Error('공종 오류');
+          nonempty(a.name);
+          validateDates(a);
+          if (!old) Object.assign(fields, a);
         }
-        if (table === 'decisions' && !old)
-            fields.created_at = new Date().toISOString();
+        if (table === 'decisions' && !old) fields.created_at = new Date().toISOString();
         if (old) {
-            const k = Object.keys(fields);
-            if (k.length) {
-                if (table === 'activities') repo.updateActivity(p,id,fields as Partial<typeof activitySchema.$inferInsert>);
-                else if (table === 'dependencies') repo.updateDependency(p,id,fields as Partial<typeof dependencySchema.$inferInsert>);
-                else db.prepare(`UPDATE ${table} SET ${k.map(x => x + '=?').join(',')} WHERE id=? AND project_id=?`).run(...k.map(x => fields[x] ?? null), id, p);
-            }
-        }
-        else if (table === 'activities') repo.insertActivity({ ...fields, id, project_id:p } as typeof activitySchema.$inferInsert);
-        else if (table === 'dependencies') repo.insertDependency({ ...fields, id, project_id:p } as typeof dependencySchema.$inferInsert);
+          const k = Object.keys(fields);
+          if (k.length) {
+            if (table === 'activities')
+              repo.updateActivity(p, id, fields as Partial<typeof activitySchema.$inferInsert>);
+            else if (table === 'dependencies')
+              repo.updateDependency(p, id, fields as Partial<typeof dependencySchema.$inferInsert>);
+            else
+              db.prepare(
+                `UPDATE ${table} SET ${k.map((x) => x + '=?').join(',')} WHERE id=? AND project_id=?`,
+              ).run(...k.map((x) => fields[x] ?? null), id, p);
+          }
+        } else if (table === 'activities')
+          repo.insertActivity({
+            ...fields,
+            id,
+            project_id: p,
+          } as typeof activitySchema.$inferInsert);
+        else if (table === 'dependencies')
+          repo.insertDependency({
+            ...fields,
+            id,
+            project_id: p,
+          } as typeof dependencySchema.$inferInsert);
         else insert(table, { ...fields, id, project_id: p });
         history(p, table, id, old ?? null, get(`SELECT * FROM ${table} WHERE id=?`, id) ?? null);
-    } if (table === 'dependencies') {
-        const edges = all('SELECT predecessor_id,successor_id FROM dependencies WHERE project_id=?', p);
+      }
+      if (table === 'dependencies') {
+        const edges = all(
+          'SELECT predecessor_id,successor_id FROM dependencies WHERE project_id=?',
+          p,
+        );
         const next = new Map<string, string[]>();
         for (const e of edges) {
-            const a = String(e.predecessor_id), b = String(e.successor_id);
-            next.set(a, [...(next.get(a) ?? []), b]);
+          const a = String(e.predecessor_id),
+            b = String(e.successor_id);
+          next.set(a, [...(next.get(a) ?? []), b]);
         }
-        const active = new Set<string>(), done = new Set<string>();
-        function visit(a: string) { if (active.has(a))
-            throw Error('순환 의존관계'); if (done.has(a))
-            return; active.add(a); for (const b of next.get(a) ?? [])
-            visit(b); active.delete(a); done.add(a); }
-        for (const a of next.keys())
-            visit(a);
-    } }); }
-    function link(p: string, rev: number, a: string, c: string, on: boolean) { return mutate(p, rev, () => { if (!get('SELECT 1 FROM activities WHERE project_id=? AND id=?', p, a) || !get('SELECT 1 FROM checklists WHERE project_id=? AND id=?', p, c))
-        throw Error('연결 대상 오류'); if (on)
-        db.prepare('INSERT OR IGNORE INTO activity_checklists VALUES(?,?,?)').run(p, a, c);
-    else
-        db.prepare('DELETE FROM activity_checklists WHERE project_id=? AND activity_id=? AND checklist_id=?').run(p, a, c); history(p, 'link', a + ':' + c, !on, on); }); }
-    function saveWbs(p:string,rev:number,raw:unknown) {
-        const input=object(raw);
-        return mutate(p,rev,()=>{
-            const id=input.id===undefined?randomUUID():nonempty(input.id);
-            const old=get('SELECT * FROM wbs_nodes WHERE project_id=? AND id=?',p,id);
-            if(input.deleted===true){
-                if(!old)throw Error('WBS 없음');
-                db.prepare('DELETE FROM wbs_nodes WHERE project_id=? AND id=?').run(p,id);
-                history(p,'wbs_nodes',id,old,null);
-                return;
-            }
-            const code=nonempty(input.code), name=nonempty(input.name);
-            const parent=input.parent_id===null?null:nonempty(input.parent_id);
-            const order=input.sort_order;
-            if(code.length>64||typeof order!=='number'||!Number.isSafeInteger(order))throw Error('WBS 코드 또는 정렬 오류');
-            if(old)db.prepare('UPDATE wbs_nodes SET parent_id=?,code=?,name=?,sort_order=? WHERE project_id=? AND id=?').run(parent,code,name,order,p,id);
-            else insert('wbs_nodes',{id,project_id:p,parent_id:parent,code,name,sort_order:order});
-            history(p,'wbs_nodes',id,old??null,get('SELECT * FROM wbs_nodes WHERE project_id=? AND id=?',p,id));
+        const active = new Set<string>(),
+          done = new Set<string>();
+        function visit(a: string) {
+          if (active.has(a)) throw Error('순환 의존관계');
+          if (done.has(a)) return;
+          active.add(a);
+          for (const b of next.get(a) ?? []) visit(b);
+          active.delete(a);
+          done.add(a);
+        }
+        for (const a of next.keys()) visit(a);
+      }
+    });
+  }
+  function link(p: string, rev: number, a: string, c: string, on: boolean) {
+    return mutate(p, rev, () => {
+      if (
+        !get('SELECT 1 FROM activities WHERE project_id=? AND id=?', p, a) ||
+        !get('SELECT 1 FROM checklists WHERE project_id=? AND id=?', p, c)
+      )
+        throw Error('연결 대상 오류');
+      if (on) db.prepare('INSERT OR IGNORE INTO activity_checklists VALUES(?,?,?)').run(p, a, c);
+      else
+        db.prepare(
+          'DELETE FROM activity_checklists WHERE project_id=? AND activity_id=? AND checklist_id=?',
+        ).run(p, a, c);
+      history(p, 'link', a + ':' + c, !on, on);
+    });
+  }
+  function saveWbs(p: string, rev: number, raw: unknown) {
+    const input = object(raw);
+    return mutate(p, rev, () => {
+      const id = input.id === undefined ? randomUUID() : nonempty(input.id);
+      const old = get('SELECT * FROM wbs_nodes WHERE project_id=? AND id=?', p, id);
+      if (input.deleted === true) {
+        if (!old) throw Error('WBS 없음');
+        db.prepare('DELETE FROM wbs_nodes WHERE project_id=? AND id=?').run(p, id);
+        history(p, 'wbs_nodes', id, old, null);
+        return;
+      }
+      const code = nonempty(input.code),
+        name = nonempty(input.name);
+      const parent = input.parent_id === null ? null : nonempty(input.parent_id);
+      const order = input.sort_order;
+      if (code.length > 64 || typeof order !== 'number' || !Number.isSafeInteger(order))
+        throw Error('WBS 코드 또는 정렬 오류');
+      if (old)
+        db.prepare(
+          'UPDATE wbs_nodes SET parent_id=?,code=?,name=?,sort_order=? WHERE project_id=? AND id=?',
+        ).run(parent, code, name, order, p, id);
+      else
+        insert('wbs_nodes', {
+          id,
+          project_id: p,
+          parent_id: parent,
+          code,
+          name,
+          sort_order: order,
         });
-    }
-    function saveActivityControl(p:string,rev:number,raw:unknown) {
-        const input=object(raw);
-        return mutate(p,rev,()=>{
-            const id=nonempty(input.activity_id),code=nonempty(input.activity_code);
-            const wbs=input.wbs_id===null?null:nonempty(input.wbs_id);
-            const old=get('SELECT * FROM activity_controls WHERE project_id=? AND activity_id=?',p,id);
-            if(!old||code.length>80)throw Error('Activity 코드 또는 대상 오류');
-            db.prepare('UPDATE activity_controls SET wbs_id=?,activity_code=? WHERE project_id=? AND activity_id=?').run(wbs,code,p,id);
-            history(p,'activity_controls',id,old,get('SELECT * FROM activity_controls WHERE project_id=? AND activity_id=?',p,id));
+      history(
+        p,
+        'wbs_nodes',
+        id,
+        old ?? null,
+        get('SELECT * FROM wbs_nodes WHERE project_id=? AND id=?', p, id),
+      );
+    });
+  }
+  function saveActivityControl(p: string, rev: number, raw: unknown) {
+    const input = object(raw);
+    return mutate(p, rev, () => {
+      const id = nonempty(input.activity_id),
+        code = nonempty(input.activity_code);
+      const wbs = input.wbs_id === null ? null : nonempty(input.wbs_id);
+      const old = get(
+        'SELECT * FROM activity_controls WHERE project_id=? AND activity_id=?',
+        p,
+        id,
+      );
+      if (!old || code.length > 80) throw Error('Activity 코드 또는 대상 오류');
+      db.prepare(
+        'UPDATE activity_controls SET wbs_id=?,activity_code=? WHERE project_id=? AND activity_id=?',
+      ).run(wbs, code, p, id);
+      history(
+        p,
+        'activity_controls',
+        id,
+        old,
+        get('SELECT * FROM activity_controls WHERE project_id=? AND activity_id=?', p, id),
+      );
+    });
+  }
+  function saveCalendar(p: string, rev: number, raw: unknown) {
+    const input = object(raw);
+    return mutate(p, rev, () => {
+      const id = input.id === undefined ? randomUUID() : nonempty(input.id);
+      const old = get('SELECT * FROM project_calendars WHERE project_id=? AND id=?', p, id);
+      const oldExceptions = all(
+        'SELECT * FROM calendar_exceptions WHERE project_id=? AND calendar_id=? ORDER BY day',
+        p,
+        id,
+      );
+      if (input.id !== undefined && !old) throw Error('Calendar 없음');
+      if (input.deleted === true) {
+        if (!old) throw Error('Calendar 없음');
+        db.prepare('DELETE FROM project_calendars WHERE project_id=? AND id=?').run(p, id);
+        history(p, 'project_calendars', id, { calendar: old, exceptions: oldExceptions }, null);
+        return;
+      }
+      const name = nonempty(input.name),
+        mask = input.week_mask;
+      if (
+        typeof mask !== 'number' ||
+        !Array.isArray(input.exceptions) ||
+        input.exceptions.length > 10000
+      )
+        throw Error('Calendar 형식 오류');
+      const exceptions = input.exceptions.map((raw) => {
+        const e = object(raw);
+        if (typeof e.day !== 'number' || typeof e.working !== 'boolean')
+          throw Error('예외일 형식 오류');
+        return { day: e.day, working: e.working };
+      });
+      compileCalendar({ weekMask: mask, exceptions });
+      if (old)
+        db.prepare(
+          'UPDATE project_calendars SET name=?,week_mask=? WHERE project_id=? AND id=?',
+        ).run(name, mask, p, id);
+      else insert('project_calendars', { id, project_id: p, name, week_mask: mask });
+      db.prepare('DELETE FROM calendar_exceptions WHERE project_id=? AND calendar_id=?').run(p, id);
+      for (const e of exceptions)
+        insert('calendar_exceptions', {
+          project_id: p,
+          calendar_id: id,
+          day: e.day,
+          working: Number(e.working),
         });
-    }
-    function saveCalendar(p:string,rev:number,raw:unknown) {
-        const input=object(raw);
-        return mutate(p,rev,()=>{
-            const id=input.id===undefined?randomUUID():nonempty(input.id);
-            const old=get('SELECT * FROM project_calendars WHERE project_id=? AND id=?',p,id);
-            const oldExceptions=all('SELECT * FROM calendar_exceptions WHERE project_id=? AND calendar_id=? ORDER BY day',p,id);
-            if(input.id!==undefined&&!old)throw Error('Calendar 없음');
-            if(input.deleted===true){
-                if(!old)throw Error('Calendar 없음');
-                db.prepare('DELETE FROM project_calendars WHERE project_id=? AND id=?').run(p,id);
-                history(p,'project_calendars',id,{calendar:old,exceptions:oldExceptions},null);
-                return;
-            }
-            const name=nonempty(input.name), mask=input.week_mask;
-            if(typeof mask!=='number'||!Array.isArray(input.exceptions)||input.exceptions.length>10000)throw Error('Calendar 형식 오류');
-            const exceptions=input.exceptions.map(raw=>{const e=object(raw);if(typeof e.day!=='number'||typeof e.working!=='boolean')throw Error('예외일 형식 오류');return {day:e.day,working:e.working};});
-            compileCalendar({weekMask:mask,exceptions});
-            if(old)db.prepare('UPDATE project_calendars SET name=?,week_mask=? WHERE project_id=? AND id=?').run(name,mask,p,id);
-            else insert('project_calendars',{id,project_id:p,name,week_mask:mask});
-            db.prepare('DELETE FROM calendar_exceptions WHERE project_id=? AND calendar_id=?').run(p,id);
-            for(const e of exceptions)insert('calendar_exceptions',{project_id:p,calendar_id:id,day:e.day,working:Number(e.working)});
-            history(p,'project_calendars',id,old?{calendar:old,exceptions:oldExceptions}:null,{calendar:get('SELECT * FROM project_calendars WHERE project_id=? AND id=?',p,id),exceptions});
+      history(
+        p,
+        'project_calendars',
+        id,
+        old ? { calendar: old, exceptions: oldExceptions } : null,
+        {
+          calendar: get('SELECT * FROM project_calendars WHERE project_id=? AND id=?', p, id),
+          exceptions,
+        },
+      );
+    });
+  }
+  function setCalendarDefault(p: string, rev: number, raw: unknown) {
+    return mutate(p, rev, () => {
+      const id = raw === null ? null : nonempty(raw);
+      const old = repo.defaultCalendar(p)?.calendar_id ?? null;
+      if (id === null)
+        db.prepare('DELETE FROM project_calendar_defaults WHERE project_id=?').run(p);
+      else
+        db.prepare(
+          'INSERT INTO project_calendar_defaults(project_id,calendar_id) VALUES(?,?) ON CONFLICT(project_id) DO UPDATE SET calendar_id=excluded.calendar_id',
+        ).run(p, id);
+      history(p, 'project_calendar_defaults', p, old, id);
+    });
+  }
+  function setActivityCalendar(p: string, rev: number, raw: unknown) {
+    const input = object(raw);
+    return mutate(p, rev, () => {
+      const a = nonempty(input.activity_id),
+        id = input.calendar_id === null ? null : nonempty(input.calendar_id);
+      if (!get('SELECT 1 FROM activities WHERE project_id=? AND id=?', p, a))
+        throw Error('Activity 없음');
+      const old =
+        get('SELECT calendar_id FROM activity_calendars WHERE project_id=? AND activity_id=?', p, a)
+          ?.calendar_id ?? null;
+      if (id === null)
+        db.prepare('DELETE FROM activity_calendars WHERE project_id=? AND activity_id=?').run(p, a);
+      else
+        db.prepare(
+          'INSERT INTO activity_calendars(project_id,activity_id,calendar_id) VALUES(?,?,?) ON CONFLICT(activity_id) DO UPDATE SET calendar_id=excluded.calendar_id',
+        ).run(p, a, id);
+      history(p, 'activity_calendars', a, old, id);
+    });
+  }
+  function duplicate(p: string, name: string) {
+    return tx(() => {
+      const s = snapshot(p),
+        id = randomUUID(),
+        map = new Map<string, string>();
+      repo.insertProject({
+        id,
+        name: nonempty(name),
+        revision: 0,
+        created_at: new Date().toISOString(),
+      });
+      const wbsMap = new Map<string, string>(),
+        calendarMap = new Map<string, string>();
+      for (const { node } of summarizeWbs(s.wbs, s.activityControls, s.activities)) {
+        const rid = randomUUID();
+        wbsMap.set(node.id, rid);
+        insert('wbs_nodes', {
+          ...node,
+          id: rid,
+          project_id: id,
+          parent_id: node.parent_id === null ? null : wbsMap.get(node.parent_id)!,
         });
-    }
-    function setCalendarDefault(p:string,rev:number,raw:unknown) {
-        return mutate(p,rev,()=>{
-            const id=raw===null?null:nonempty(raw);
-            const old=repo.defaultCalendar(p)?.calendar_id??null;
-            if(id===null)db.prepare('DELETE FROM project_calendar_defaults WHERE project_id=?').run(p);
-            else db.prepare('INSERT INTO project_calendar_defaults(project_id,calendar_id) VALUES(?,?) ON CONFLICT(project_id) DO UPDATE SET calendar_id=excluded.calendar_id').run(p,id);
-            history(p,'project_calendar_defaults',p,old,id);
+      }
+      for (const calendar of s.calendars) {
+        const rid = randomUUID();
+        calendarMap.set(calendar.id, rid);
+        insert('project_calendars', { ...calendar, id: rid, project_id: id });
+      }
+      for (const e of s.calendarExceptions)
+        insert('calendar_exceptions', {
+          ...e,
+          project_id: id,
+          calendar_id: calendarMap.get(e.calendar_id)!,
         });
-    }
-    function setActivityCalendar(p:string,rev:number,raw:unknown) {
-        const input=object(raw);
-        return mutate(p,rev,()=>{
-            const a=nonempty(input.activity_id),id=input.calendar_id===null?null:nonempty(input.calendar_id);
-            if(!get('SELECT 1 FROM activities WHERE project_id=? AND id=?',p,a))throw Error('Activity 없음');
-            const old=get('SELECT calendar_id FROM activity_calendars WHERE project_id=? AND activity_id=?',p,a)?.calendar_id??null;
-            if(id===null)db.prepare('DELETE FROM activity_calendars WHERE project_id=? AND activity_id=?').run(p,a);
-            else db.prepare('INSERT INTO activity_calendars(project_id,activity_id,calendar_id) VALUES(?,?,?) ON CONFLICT(activity_id) DO UPDATE SET calendar_id=excluded.calendar_id').run(p,a,id);
-            history(p,'activity_calendars',a,old,id);
+      if (s.defaultCalendarId !== null)
+        insert('project_calendar_defaults', {
+          project_id: id,
+          calendar_id: calendarMap.get(s.defaultCalendarId)!,
         });
-    }
-    function duplicate(p: string, name: string) { return tx(() => { const s = snapshot(p), id = randomUUID(), map = new Map<string, string>(); repo.insertProject({ id, name: nonempty(name), revision: 0, created_at: new Date().toISOString() }); const wbsMap=new Map<string,string>(),calendarMap=new Map<string,string>(); for (const {node} of summarizeWbs(s.wbs,s.activityControls,s.activities)) {
-        const rid=randomUUID();wbsMap.set(node.id,rid);
-        insert('wbs_nodes',{...node,id:rid,project_id:id,parent_id:node.parent_id===null?null:wbsMap.get(node.parent_id)!});
-    } for(const calendar of s.calendars){
-        const rid=randomUUID();calendarMap.set(calendar.id,rid);insert('project_calendars',{...calendar,id:rid,project_id:id});
-    } for(const e of s.calendarExceptions)insert('calendar_exceptions',{...e,project_id:id,calendar_id:calendarMap.get(e.calendar_id)!});
-    if(s.defaultCalendarId!==null)insert('project_calendar_defaults',{project_id:id,calendar_id:calendarMap.get(s.defaultCalendarId)!});
-    for (const t of tables) {
+      for (const t of tables) {
         for (const r of s[t]) {
-            const rid = randomUUID();
-            map.set(r.id, rid);
-            const row = { ...r, id: rid, project_id: id } as Row;
-            if (t === 'dependencies') {
-                row.predecessor_id = map.get(String(row.predecessor_id))!;
-                row.successor_id = map.get(String(row.successor_id))!;
-            }
-            insert(t, row);
+          const rid = randomUUID();
+          map.set(r.id, rid);
+          const row = { ...r, id: rid, project_id: id } as Row;
+          if (t === 'dependencies') {
+            row.predecessor_id = map.get(String(row.predecessor_id))!;
+            row.successor_id = map.get(String(row.successor_id))!;
+          }
+          insert(t, row);
         }
-    } for (const c of s.activityControls) {
-        db.prepare('UPDATE activity_controls SET wbs_id=?,activity_code=? WHERE project_id=? AND activity_id=?').run(c.wbs_id===null?null:wbsMap.get(c.wbs_id)!,c.activity_code,id,map.get(c.activity_id)!);
-    } for(const a of s.activityCalendars)insert('activity_calendars',{project_id:id,activity_id:map.get(a.activity_id)!,calendar_id:calendarMap.get(a.calendar_id)!});
-    for (const l of s.links)
-        insert('activity_checklists', { project_id: id, activity_id: map.get(l.activity_id)!, checklist_id: map.get(l.checklist_id)! }); return snapshot(id); }); }
-    function importDefinition(p: string, rev: number, o: Record<string, unknown>) {
-        return mutate(p, rev, () => {
-            const item = definition(String(o.template_key), Number(o.version));
-            if (!item) throw Error('라이브러리 정의 없음');
-            if (get('SELECT 1 FROM checklists WHERE project_id=? AND template_key=?', p, item.template_key)) throw Error('이미 적용된 항목');
-            const row = checklistFromDefinition(p,item);
-            insert('checklists', row);
-            history(p, 'checklists', row.id, null, get('SELECT * FROM checklists WHERE id=?', row.id));
+      }
+      for (const c of s.activityControls) {
+        db.prepare(
+          'UPDATE activity_controls SET wbs_id=?,activity_code=? WHERE project_id=? AND activity_id=?',
+        ).run(
+          c.wbs_id === null ? null : wbsMap.get(c.wbs_id)!,
+          c.activity_code,
+          id,
+          map.get(c.activity_id)!,
+        );
+      }
+      for (const a of s.activityCalendars)
+        insert('activity_calendars', {
+          project_id: id,
+          activity_id: map.get(a.activity_id)!,
+          calendar_id: calendarMap.get(a.calendar_id)!,
         });
-    }
-    function upgradeDefinition(p: string, rev: number, o: Record<string, unknown>) {
-        return mutate(p, rev, () => {
-            const row = get('SELECT * FROM checklists WHERE project_id=? AND id=?', p, String(o.checklist));
-            if (!row || row.source_version === null || row.source_version !== o.expected_version) throw new Conflict('프로젝트 원본 버전 충돌');
-            const before = definition(String(row.template_key), Number(row.source_version));
-            const after = definition(String(row.template_key), Number(o.version));
-            if (!before || !after || after.version <= before.version || before.source_kind !== row.source_kind || after.source_kind !== row.source_kind) throw Error('적용할 버전 오류');
-            if (!sameDefinition(row as unknown as LibraryDefinition, before)) throw new Conflict('프로젝트 정의가 수정되어 자동 덮어쓰기를 거부했습니다.');
-            db.prepare('UPDATE checklists SET source_version=?,group_name=?,section=?,title=?,metadata_json=? WHERE id=? AND project_id=?')
-                .run(after.version,after.group_name,after.section,after.title,after.metadata_json,row.id!,p);
-            history(p,'checklists',String(row.id),row,get('SELECT * FROM checklists WHERE id=?',row.id!));
+      for (const l of s.links)
+        insert('activity_checklists', {
+          project_id: id,
+          activity_id: map.get(l.activity_id)!,
+          checklist_id: map.get(l.checklist_id)!,
         });
+      return snapshot(id);
+    });
+  }
+  function importDefinition(p: string, rev: number, o: Record<string, unknown>) {
+    return mutate(p, rev, () => {
+      const item = definition(String(o.template_key), Number(o.version));
+      if (!item) throw Error('라이브러리 정의 없음');
+      if (
+        get('SELECT 1 FROM checklists WHERE project_id=? AND template_key=?', p, item.template_key)
+      )
+        throw Error('이미 적용된 항목');
+      const row = checklistFromDefinition(p, item);
+      insert('checklists', row);
+      history(p, 'checklists', row.id, null, get('SELECT * FROM checklists WHERE id=?', row.id));
+    });
+  }
+  function upgradeDefinition(p: string, rev: number, o: Record<string, unknown>) {
+    return mutate(p, rev, () => {
+      const row = get(
+        'SELECT * FROM checklists WHERE project_id=? AND id=?',
+        p,
+        String(o.checklist),
+      );
+      if (!row || row.source_version === null || row.source_version !== o.expected_version)
+        throw new Conflict('프로젝트 원본 버전 충돌');
+      const before = definition(String(row.template_key), Number(row.source_version));
+      const after = definition(String(row.template_key), Number(o.version));
+      if (
+        !before ||
+        !after ||
+        after.version <= before.version ||
+        before.source_kind !== row.source_kind ||
+        after.source_kind !== row.source_kind
+      )
+        throw Error('적용할 버전 오류');
+      if (!sameDefinition(row as unknown as LibraryDefinition, before))
+        throw new Conflict('프로젝트 정의가 수정되어 자동 덮어쓰기를 거부했습니다.');
+      db.prepare(
+        'UPDATE checklists SET source_version=?,group_name=?,section=?,title=?,metadata_json=? WHERE id=? AND project_id=?',
+      ).run(
+        after.version,
+        after.group_name,
+        after.section,
+        after.title,
+        after.metadata_json,
+        row.id!,
+        p,
+      );
+      history(
+        p,
+        'checklists',
+        String(row.id),
+        row,
+        get('SELECT * FROM checklists WHERE id=?', row.id!),
+      );
+    });
+  }
+  function command(raw: unknown): unknown {
+    const o = object(raw);
+    const p = String(o.project ?? ''),
+      rev = Number(o.revision);
+    switch (o.op) {
+      case 'library_list':
+        return libraryList();
+      case 'library_save':
+        return saveUserDefinition(o);
+      case 'library_import':
+        return importDefinition(p, rev, o);
+      case 'library_upgrade':
+        return upgradeDefinition(p, rev, o);
+      case 'create':
+        return create(nonempty(o.name), o.demo === true);
+      case 'duplicate':
+        return duplicate(p, nonempty(o.name));
+      case 'rename':
+        return mutate(p, rev, () => {
+          repo.renameProject(p, nonempty(o.name));
+        });
+      case 'delete':
+        return tx(() => {
+          if (repo.deleteProject(p, rev).changes !== 1) throw new Conflict('프로젝트 변경 충돌');
+          return { deleted: true };
+        });
+      case 'calendar_save':
+        return saveCalendar(p, rev, o.patch);
+      case 'calendar_default':
+        return setCalendarDefault(p, rev, o.calendar_id);
+      case 'activity_calendar':
+        return setActivityCalendar(p, rev, o.patch);
+      case 'wbs_save':
+        return saveWbs(p, rev, o.patch);
+      case 'activity_control_save':
+        return saveActivityControl(p, rev, o.patch);
+      case 'save':
+        return saveEntity(p, rev, o.table as Table, o.patches as unknown[]);
+      case 'link':
+        return link(p, rev, String(o.activity), String(o.checklist), o.on === true);
+      default:
+        throw Error('지원하지 않는 작업');
     }
-    function command(raw: unknown): unknown { const o = object(raw); const p = String(o.project ?? ''), rev = Number(o.revision); switch (o.op) {
-        case 'library_list': return libraryList();
-        case 'library_save': return saveUserDefinition(o);
-        case 'library_import': return importDefinition(p, rev, o);
-        case 'library_upgrade': return upgradeDefinition(p, rev, o);
-        case 'create': return create(nonempty(o.name), o.demo === true);
-        case 'duplicate': return duplicate(p, nonempty(o.name));
-        case 'rename': return mutate(p, rev, () => { repo.renameProject(p, nonempty(o.name)); });
-        case 'delete': return tx(() => { if (repo.deleteProject(p, rev).changes !== 1)
-            throw new Conflict('프로젝트 변경 충돌'); return { deleted: true }; });
-        case 'calendar_save': return saveCalendar(p,rev,o.patch);
-        case 'calendar_default': return setCalendarDefault(p,rev,o.calendar_id);
-        case 'activity_calendar': return setActivityCalendar(p,rev,o.patch);
-        case 'wbs_save': return saveWbs(p,rev,o.patch);
-        case 'activity_control_save': return saveActivityControl(p,rev,o.patch);
-        case 'save': return saveEntity(p, rev, o.table as Table, o.patches as unknown[]);
-        case 'link': return link(p, rev, String(o.activity), String(o.checklist), o.on === true);
-        default: throw Error('지원하지 않는 작업');
-    } }
-    return { db, list, snapshot, command };
+  }
+  return { db, list, snapshot, command };
 }
-function object(v: unknown): Record<string, unknown> { if (!v || typeof v !== 'object' || Array.isArray(v))
-    throw Error('객체 필요'); return v as Record<string, unknown>; }
-function nonempty(v: unknown): string { if (typeof v !== 'string' || !v.trim() || v.length > 300)
-    throw Error('이름을 입력하세요 (300자 이하).'); return v.trim(); }
-function validateField(k: string, v: unknown): SQLInputValue { if (['start_day', 'end_day', 'target_day', 'sort_order', 'lag_days', 'milestone', 'applicable', 'printable'].includes(k)) {
-    if (k === 'target_day' && v === null)
-        return null;
-    if (typeof v !== 'number' || !Number.isSafeInteger(v))
-        throw Error('정수 필드 오류: ' + k);
+function object(v: unknown): Record<string, unknown> {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) throw Error('객체 필요');
+  return v as Record<string, unknown>;
+}
+function nonempty(v: unknown): string {
+  if (typeof v !== 'string' || !v.trim() || v.length > 300)
+    throw Error('이름을 입력하세요 (300자 이하).');
+  return v.trim();
+}
+function validateField(k: string, v: unknown): SQLInputValue {
+  if (
+    [
+      'start_day',
+      'end_day',
+      'target_day',
+      'sort_order',
+      'lag_days',
+      'milestone',
+      'applicable',
+      'printable',
+    ].includes(k)
+  ) {
+    if (k === 'target_day' && v === null) return null;
+    if (typeof v !== 'number' || !Number.isSafeInteger(v)) throw Error('정수 필드 오류: ' + k);
     if (['milestone', 'applicable', 'printable'].includes(k) && v !== 0 && v !== 1)
-        throw Error('플래그 오류');
+      throw Error('플래그 오류');
     return v;
-} if (typeof v !== 'string' || v.length > 10000)
-    throw Error('문자 필드 오류: ' + k); return ['title', 'name'].includes(k) ? nonempty(v) : v; }
+  }
+  if (typeof v !== 'string' || v.length > 10000) throw Error('문자 필드 오류: ' + k);
+  return ['title', 'name'].includes(k) ? nonempty(v) : v;
+}
 let singleton: ReturnType<typeof openStore> | undefined;
-export const store = () => singleton ??= openStore();
+export const store = () => (singleton ??= openStore());

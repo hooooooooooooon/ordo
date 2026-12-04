@@ -16,8 +16,16 @@ const types: Record<string, string> = {
   '.woff2': 'font/woff2',
 };
 const server = createServer(async (req, res) => {
-  const send = (code: number, content: string | Buffer, type = 'application/json; charset=utf-8') => {
-    res.writeHead(code, { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' });
+  const send = (
+    code: number,
+    content: string | Buffer,
+    type = 'application/json; charset=utf-8',
+  ) => {
+    res.writeHead(code, {
+      'Content-Type': type,
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'no-store',
+    });
     res.end(content);
   };
   try {
@@ -48,8 +56,10 @@ const server = createServer(async (req, res) => {
     }
     if (req.method !== 'GET') return send(405, 'Method not allowed', 'text/plain');
     if (url.pathname === '/') return send(200, readFileSync(entry), 'text/html; charset=utf-8');
-    if (url.pathname === '/favicon.svg') return send(200, readFileSync('public/favicon.svg'), 'image/svg+xml');
-    if (url.pathname === '/favicon.ico') return send(200, readFileSync('public/favicon.ico'), 'image/x-icon');
+    if (url.pathname === '/favicon.svg')
+      return send(200, readFileSync('public/favicon.svg'), 'image/svg+xml');
+    if (url.pathname === '/favicon.ico')
+      return send(200, readFileSync('public/favicon.ico'), 'image/x-icon');
     // Only flat Vite-generated assets, never arbitrary files or source modules.
     if (/^\/assets\/[a-zA-Z0-9_.-]+$/.test(url.pathname)) {
       const type = types[extname(url.pathname)];
@@ -58,9 +68,14 @@ const server = createServer(async (req, res) => {
     }
     return send(404, 'Not found', 'text/plain');
   } catch (e) {
-    send(e instanceof Conflict ? 409 : 400, JSON.stringify({ error: e instanceof Error ? e.message : '오류' }));
+    send(
+      e instanceof Conflict ? 409 : 400,
+      JSON.stringify({ error: e instanceof Error ? e.message : '오류' }),
+    );
   }
 }).listen(port, '127.0.0.1', () => console.log('ORDO http://127.0.0.1:' + port));
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.on(signal, () => { server.close(() => process.exit(0)); });
+  process.on(signal, () => {
+    server.close(() => process.exit(0));
+  });
 }

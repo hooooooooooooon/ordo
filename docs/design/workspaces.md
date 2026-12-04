@@ -1,26 +1,42 @@
 # ORDO UX/UI 작업공간 설계
+
 상태: 목표 설계, 미구현 기능을 현재 동작으로 표시하지 않는다.
+
 ## 1. 정보 구조
+
 프로젝트 컨텍스트가 모든 업무 화면의 공통 상위다. 상단 글로벌 헤더(44~48px): ORDO, 프로젝트 선택/생성, 현재 프로젝트, 저장 상태 및 테마. 왼쪽 176~208px rail: 프로젝트 개요, 설계관리, 공정관리, 인허가, 성과품/변경관리, 출력. Library와 설정은 글로벌 영역으로 분리. 접기 가능, 선택 상태 명확. 기존 메뉴와 매핑:
-| 그룹 | 작업공간 |
-|---|---|
-| 프로젝트 | Overview, 프로젝트 설정 |
-| 설계관리 | BoD, 공종별 Checklist, 의사결정 |
-| 공정관리 | WBS, Activities, Master Schedule, CPM/Calendar |
-| 인허가 | 인허가 Checklist, 절차 일정 |
-| 성과품/관리 | Deliverables, 변경이력 |
-| 출력 | 보고용 Excel/PDF, JSON |
-| 글로벌 | Library, 앱 설정 |
-공종별 탭/필터: 건축, 구조, 토목, 조경, 전기, 통신, 기계, 소방, 친환경, 인증, 전문 컨설팅 등 기존 groups의 ID/명칭 보존. 인허가와 설계일정은 별개 관점. 미구현 메뉴는 노출하지 않거나 명시적 planned 상태.
+
+| 그룹                                                                                                                                                                                                       | 작업공간                                       |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| 프로젝트                                                                                                                                                                                                   | Overview, 프로젝트 설정                        |
+| 설계관리                                                                                                                                                                                                   | BoD, 공종별 Checklist, 의사결정                |
+| 공정관리                                                                                                                                                                                                   | WBS, Activities, Master Schedule, CPM/Calendar |
+| 인허가                                                                                                                                                                                                     | 인허가 Checklist, 절차 일정                    |
+| 성과품/관리                                                                                                                                                                                                | Deliverables, 변경이력                         |
+| 출력                                                                                                                                                                                                       | 보고용 Excel/PDF, JSON                         |
+| 글로벌                                                                                                                                                                                                     | Library, 앱 설정                               |
+| 공종별 탭/필터: 건축, 구조, 토목, 조경, 전기, 통신, 기계, 소방, 친환경, 인증, 전문 컨설팅 등 기존 groups의 ID/명칭 보존. 인허가와 설계일정은 별개 관점. 미구현 메뉴는 노출하지 않거나 명시적 planned 상태. |
+
 ## 2. 공통 화면 골격
+
 header -> context breadcrumb/title -> 32px toolbar -> flexible content -> 24~28px status. 화면 자체가 스크롤 컨테이너가 되기보다 table/timeline이 독립 스크롤. heading은 중복 설명 문장 대신 현재 작업공간, 핵심 정보 및 1개 primary action. 필터/검색/보기/열 설정은 한 toolbar. 오류는 원인과 조치, 저장 실패 시 원본 데이터 유지. 성공 toast 남발하지 않고 상태 영역에 저장 결과/revision. 삭제 및 데이터 덮어쓰기는 명확한 확인.
+
 ## 3. Master Schedule
+
 핵심은 보고용 출력과 실시간 편집의 분리다. 기본 좌측 고정 Activity tree 폭 240~300px, splitter로 조정. 최소 정보: WBS/Activity code 선택 표시, 업무명, 펼침/접기; 시작/종료/기간/담당 등은 Activities 표 또는 상세 패널/선택 열로 제공. 기본 타임라인 3단 헤더(연/월/주 또는 일), 실제 Gregorian calendar 사용. 주요사항/설계일정 구획, 공종 group summary 및 WBS summary 의미 구분. 동일 row model과 rowHeight(28~32px), scrollTop 동기화. 헤더/좌측 열 sticky. 오른쪽 detail pane 300~360px, 접기 가능, 필요할 때만 열기. 바 안쪽 중앙 라벨, 좌우 꺾쇠 및 3개 조작 영역(이동/start/end), 마일스톤 diamond. zoom, 날짜 기준점, 스냅, today, fit, 필터, undo/redo. Pointer capture 안정성, 스크롤 중 좌표 보정, Escape/cancel, auto-scroll, 최소 기간, 키보드 대체, 실패 rollback. 드래그 중 in-memory preview, pointerup 1회 SQLite mutation. 실제 진행률/계산 일정/기준 일정은 별도 overlay로 설계, 아직 미구현. CPM 위반 및 critical은 별도 표시 옵션. 선후행 연결은 같은 row coordinate authority에서 계산.
+
 ## 4. Checklist / Activities / WBS
+
 Checklist: 공종 selector 또는 탭, section group, 검토항목, 값/단위, 담당, 상태, 근거, 연결 Activity. 검색, 적용 여부, 미검토, 담당 filter; 대량 변경 preview 및 commit. 상세 정보는 drawer/panel; 수천 행을 한꺼번에 DOM에 올리지 않는다. 완료 Checklist를 Activity 완료로 자동 전환 금지. Activities: ID, WBS, 업무명, 기간, 일정, Calendar, 상태, 진척, 담당; 기본 열 최소화, 열 사용자 설정. WBS: 계층 코드/명칭/정렬, collapse, drag reorder, 순환 및 parent 보호; 공종 group과 WBS를 혼동하지 않는다.
+
 ## 5. CPM / Calendar / Baseline
+
 CPM은 계산/저장 날짜와 위반의 차이를 명시하고 산정 기준(달력일/근무일/기준일)을 보여준다. 재계산은 preview -> 변경 목록 -> apply(1 revision transaction), 자동 덮어쓰기 없음. Calendar 편집은 근무요일/예외/공휴일, baseline은 이름 및 snapshot, 실제 진척은 계획과 분리. 현재 CPM 달력일 기본만 구현. WBS, Calendar, baseline은 후속.
+
 ## 6. Library / 출력
+
 Library는 표준/사용자/프로젝트 인스턴스 구분, version 및 출처, 검색/필터, explicit import/upgrade 및 conflict 표시. 표준 정의 편집과 프로젝트 수행값은 분리. 출력은 실제 계산과 독립한 report renderer; A3 가로 Excel 4주/8반주 매핑, 월 경계 보존 및 왜곡 표시, PDF page break. 현재 JSON/브라우저 인쇄 외에는 미구현.
+
 ## 7. 상태 및 성능
+
 SQLite snapshot과 revision이 저장 권위. route loader/API는 요청 경계; React local state는 선택/필터/패널/preview 등. 서버 데이터 복제 store를 만들지 않는다. TanStack Table은 복잡한 컬럼/정렬/필터가 필요한 표부터 적용; TanStack Virtual은 실제 행 수/성능 확인 후 도입, Gantt row virtualization은 좌측/우측 단일 row model로 함께 도입. 일반 상태 변경이 SVG 전체를 재생성하거나 drag capture를 끊으면 안 된다. 저장 중 조작 보호, 다른 프로젝트 전환 시 history/selection reset. Offline은 인터넷 없는 runtime이며 build 산출물을 로컬 제공.
