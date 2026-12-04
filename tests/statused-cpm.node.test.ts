@@ -139,3 +139,53 @@ test('statused CPM rejects missing data date and cycles and uses successor calen
   assert.equal(b.remainingStart, 117);
   assert.equal(b.remainingFinish, 119);
 });
+
+test('constraints preserve actual endpoints and propagate a residual deadline deficit', () => {
+  const snapshot = input([edge('FS', 0)]);
+  snapshot.activityConstraints = [
+    { project_id: 'p', activity_id: 'a', kind: 'MS', day: 101 },
+    { project_id: 'p', activity_id: 'a', kind: 'FNET', day: 116 },
+    { project_id: 'p', activity_id: 'b', kind: 'FNLT', day: 117 },
+  ];
+  const before = structuredClone(snapshot);
+  const result = analyzeStatusedCpm(snapshot);
+  assert.ok(result.calculationPossible, !result.calculationPossible ? result.reason : '');
+  const a = result.rows.find((row) => row.id === 'a')!;
+  const b = result.rows.find((row) => row.id === 'b')!;
+  assert.equal(a.actualStart, 100);
+  assert.equal(a.calculatedStart, 100);
+  assert.equal(a.remainingStart, 112);
+  assert.equal(a.remainingFinish, 116);
+  assert.equal(b.remainingFinish, 118);
+  assert.equal(a.negativeFloat, -1);
+  assert.equal(b.negativeFloat, -1);
+  assert.equal(result.constraintFeasible, false);
+  assert.equal(result.applyAllowed, false);
+  assert.deepEqual(
+    result.constraintViolations?.map((item) => [item.kind, item.reason]),
+    [
+      ['MS', 'actual'],
+      ['FNLT', 'boundary'],
+    ],
+  );
+  assert.deepEqual(snapshot, before);
+});
+
+test('retained logic ALAP places only movable work and rechecks relations', () => {
+  const snapshot = input([edge('FS', 0)]);
+  snapshot.activities.push(activity('c', 15));
+  snapshot.activityConstraints = [
+    { project_id: 'p', activity_id: 'a', kind: 'ALAP', day: null },
+    { project_id: 'p', activity_id: 'b', kind: 'SNET', day: 120 },
+  ];
+  const result = analyzeStatusedCpm(snapshot);
+  assert.ok(result.calculationPossible, !result.calculationPossible ? result.reason : '');
+  const a = result.rows.find((row) => row.id === 'a')!;
+  const b = result.rows.find((row) => row.id === 'b')!;
+  assert.equal(a.actualStart, 100);
+  assert.equal(a.remainingStart, 116);
+  assert.equal(a.remainingFinish, 120);
+  assert.equal(b.remainingStart, 120);
+  assert.equal(result.constraintFeasible, true);
+  assert.deepEqual(result.violations, []);
+});
