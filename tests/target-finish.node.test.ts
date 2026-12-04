@@ -2,7 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { analyzeWorkingCpm } from '../app/core/working-cpm.ts';
 import { analyzeStatusedCpm } from '../app/core/statused-cpm.ts';
-import { captureForecast, forecastIsCurrent, forecastPayload, FORECAST_POLICY, TARGET_FORECAST_POLICY } from '../app/core/forecast-revision.ts';
+import {
+  captureForecast,
+  forecastIsCurrent,
+  forecastPayload,
+  FORECAST_POLICY,
+  TARGET_FORECAST_POLICY,
+} from '../app/core/forecast-revision.ts';
 import { openStore, Conflict } from '../app/server/store.ts';
 import type { Snapshot } from '../app/core/model.ts';
 
@@ -16,9 +22,18 @@ test('project target backward pass propagates signed float without moving natura
   const early = analyzeWorkingCpm(activities, edges, { targetFinish: 108 });
   assert.equal(early.finish, normal.finish);
   assert.equal(early.targetOverrunDays, 2);
-  assert.deepEqual(early.rows.map((r) => r.targetNegativeFloat), [-2, -2]);
-  assert.deepEqual(early.rows.map((r) => r.freeFloat), normal.rows.map((r) => r.freeFloat));
-  assert.deepEqual(analyzeWorkingCpm(activities, edges, { targetFinish: 112 }).rows.map((r) => r.targetTotalFloat), [2, 2]);
+  assert.deepEqual(
+    early.rows.map((r) => r.targetNegativeFloat),
+    [-2, -2],
+  );
+  assert.deepEqual(
+    early.rows.map((r) => r.freeFloat),
+    normal.rows.map((r) => r.freeFloat),
+  );
+  assert.deepEqual(
+    analyzeWorkingCpm(activities, edges, { targetFinish: 112 }).rows.map((r) => r.targetTotalFloat),
+    [2, 2],
+  );
 });
 
 test('target is independent, revision guarded, and captured in a distinct forecast policy', () => {
@@ -26,7 +41,12 @@ test('target is independent, revision guarded, and captured in a distinct foreca
   try {
     let p = store.command({ op: 'create', name: 'Target', demo: true }) as Snapshot;
     const command = (op: string, fields: object) => {
-      p = store.command({ op, project: p.project.id, revision: p.project.revision, ...fields }) as Snapshot;
+      p = store.command({
+        op,
+        project: p.project.id,
+        revision: p.project.revision,
+        ...fields,
+      }) as Snapshot;
     };
     const plan = structuredClone(p.activities);
     assert.equal(p.targetFinishDay, null);
@@ -41,7 +61,10 @@ test('target is independent, revision guarded, and captured in a distinct foreca
     command('target_finish', { target_finish_day: target });
     assert.equal(p.targetFinishDay, target);
     assert.deepEqual(p.activities, plan);
-    assert.throws(() => command('target_finish', { target_finish_day: null, revision: p.project.revision - 1 }), Conflict);
+    assert.throws(
+      () => command('target_finish', { target_finish_day: null, revision: p.project.revision - 1 }),
+      Conflict,
+    );
     assert.throws(() => command('target_finish', { target_finish_day: 1.5 }));
     const current = captureForecast(p);
     assert.equal(current.policy, TARGET_FORECAST_POLICY);

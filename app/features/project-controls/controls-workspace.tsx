@@ -60,12 +60,15 @@ function DataDateEditor({ snapshot, busy, actions }: Props) {
 }
 
 function TargetFinishEditor({ snapshot, busy, actions }: Props) {
-  const [date, setDate] = useState(snapshot.targetFinishDay == null ? '' : fromDay(snapshot.targetFinishDay));
+  const [date, setDate] = useState(
+    snapshot.targetFinishDay == null ? '' : fromDay(snapshot.targetFinishDay),
+  );
   const [error, setError] = useState('');
   async function save(day: string) {
     setError('');
     try {
-      if (!(await actions.setTargetFinish(day ? toDay(day) : null))) setError('목표 종료일 저장 실패');
+      if (!(await actions.setTargetFinish(day ? toDay(day) : null)))
+        setError('목표 종료일 저장 실패');
     } catch (e) {
       setError(String(e));
     }
@@ -84,8 +87,14 @@ function TargetFinishEditor({ snapshot, busy, actions }: Props) {
           목표 종료일 해제
         </Button>
       </div>
-      <p className="muted">계산 종료와 별도로 목표 기준 Float를 산정합니다. 저장 일정은 변경하지 않습니다.</p>
-      {error && <p className="ui-validation" role="alert">{error}</p>}
+      <p className="muted">
+        계산 종료와 별도로 목표 기준 Float를 산정합니다. 저장 일정은 변경하지 않습니다.
+      </p>
+      {error && (
+        <p className="ui-validation" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

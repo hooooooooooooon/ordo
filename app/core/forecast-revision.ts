@@ -172,7 +172,8 @@ export function forecastPayload(record: ForecastRevision): ForecastPayload {
   if (target != null) {
     if (
       result.targetFinish !== target ||
-      result.targetOverrunDays !== (result.finish === null ? null : Math.max(0, result.finish - target))
+      result.targetOverrunDays !==
+        (result.finish === null ? null : Math.max(0, result.finish - target))
     )
       throw Error('Invalid target finish result');
   } else if (result.targetFinish !== undefined || result.targetOverrunDays !== undefined)

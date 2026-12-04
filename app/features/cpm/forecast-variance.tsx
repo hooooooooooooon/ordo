@@ -78,8 +78,8 @@ export function ForecastVariance({
         <h2>Frozen Calendar 근무일 편차</h2>
       </div>
       <div className="body muted">
-        Baseline에 보존된 업무별 Calendar를 사용합니다. Actual 경과기간은 완료 업무만,
-        Forecast 경과기간은 미완료 업무만 비교하며 실제 투입 공수나 잔여기간을 뜻하지 않습니다.
+        Baseline에 보존된 업무별 Calendar를 사용합니다. Actual 경과기간은 완료 업무만, Forecast
+        경과기간은 미완료 업무만 비교하며 실제 투입 공수나 잔여기간을 뜻하지 않습니다.
       </div>
       <DataTable label="Frozen Calendar 근무일 편차" columns={workingColumns} empty={!rows.length}>
         {rows.map((row) => {

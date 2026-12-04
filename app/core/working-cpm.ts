@@ -92,7 +92,8 @@ export function analyzeWorkingCpm(
     outgoing.get(a.activity.id)!.push({ edge: e, sourceStart, targetStart });
     incoming.set(b.activity.id, incoming.get(b.activity.id)! + 1);
   }
-  const targetFinish = options.targetFinish === undefined ? undefined : checkDay(options.targetFinish);
+  const targetFinish =
+    options.targetFinish === undefined ? undefined : checkDay(options.targetFinish);
   if (!ids.length)
     return {
       start: null,
@@ -221,7 +222,10 @@ export function analyzeWorkingCpm(
         ? {}
         : {
             targetTotalFloat: signedWorkingFloat(a.calendar, es, targetLate.get(id)!),
-            targetNegativeFloat: Math.min(0, signedWorkingFloat(a.calendar, es, targetLate.get(id)!)),
+            targetNegativeFloat: Math.min(
+              0,
+              signedWorkingFloat(a.calendar, es, targetLate.get(id)!),
+            ),
           }),
       ...(constrained
         ? {
@@ -238,7 +242,9 @@ export function analyzeWorkingCpm(
     rows,
     violations,
     excludedEdges,
-    ...(targetFinish === undefined ? {} : { targetFinish, targetOverrunDays: Math.max(0, finish - targetFinish) }),
+    ...(targetFinish === undefined
+      ? {}
+      : { targetFinish, targetOverrunDays: Math.max(0, finish - targetFinish) }),
   };
   if (!constrained) return result;
   const constraintViolations = rows.flatMap((row) =>

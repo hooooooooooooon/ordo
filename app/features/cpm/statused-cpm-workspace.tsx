@@ -89,9 +89,24 @@ export function StatusedCpmWorkspace({ snapshot, busy, onSave, onApply, onRevers
             <h2>계산 종료 경계일: {date(result.finish)}</h2>
           </div>
           {result.targetFinish !== undefined && (
-            <div className="body">목표 종료 경계일: {date(result.targetFinish)} / 초과 (달력일): {result.targetOverrunDays ?? '—'}</div>
+            <div className="body">
+              목표 종료 경계일: {date(result.targetFinish)} / 초과 (달력일):{' '}
+              {result.targetOverrunDays ?? '—'}
+            </div>
           )}
-          <DataTable label="Statused CPM 계산 결과" columns={result.targetFinish === undefined ? columns : [...columns, { key: 'targetFloat', label: '목표 TF (근무일)' }, { key: 'targetNegative', label: '목표 Negative Float' }]} empty={!result.rows.length}>
+          <DataTable
+            label="Statused CPM 계산 결과"
+            columns={
+              result.targetFinish === undefined
+                ? columns
+                : [
+                    ...columns,
+                    { key: 'targetFloat', label: '목표 TF (근무일)' },
+                    { key: 'targetNegative', label: '목표 Negative Float' },
+                  ]
+            }
+            empty={!result.rows.length}
+          >
             {result.rows.map((row) => (
               <tr key={row.id}>
                 <td>{names.get(row.id)}</td>

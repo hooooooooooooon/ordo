@@ -84,7 +84,8 @@ export function analyzeStatusedCpm(snapshot: Inputs): StatusedResult {
 function calculate(snapshot: Inputs): StatusedResult {
   if (snapshot.dataDate === null) throw Error('Data Date required');
   const dataDate = checkDay(snapshot.dataDate);
-  const targetFinish = snapshot.targetFinishDay == null ? undefined : checkDay(snapshot.targetFinishDay);
+  const targetFinish =
+    snapshot.targetFinishDay == null ? undefined : checkDay(snapshot.targetFinishDay);
   const options = projectCalendarOptions(snapshot);
   const constraints = projectConstraintInputs(snapshot);
   const constrained = constraints.size > 0;
@@ -240,7 +241,10 @@ function calculate(snapshot: Inputs): StatusedResult {
         continue;
       }
       let ls = item.calendar.latestStartForFinish(finish, item.remaining);
-      let tls = targetFinish === undefined ? ls : item.calendar.latestStartForFinish(targetFinish, item.remaining);
+      let tls =
+        targetFinish === undefined
+          ? ls
+          : item.calendar.latestStartForFinish(targetFinish, item.remaining);
       if (row.actualStart === null && item.bounds.startMax) {
         const upper = item.calendar.previous(item.bounds.startMax.day);
         ls = Math.min(ls, upper);
@@ -372,7 +376,10 @@ function calculate(snapshot: Inputs): StatusedResult {
     finish,
     ...(targetFinish === undefined
       ? {}
-      : { targetFinish, targetOverrunDays: finish === null ? null : Math.max(0, finish - targetFinish) }),
+      : {
+          targetFinish,
+          targetOverrunDays: finish === null ? null : Math.max(0, finish - targetFinish),
+        }),
     rows: included.map((i) => rows.get(i.activity.id)!),
     violations,
     excludedEdges,

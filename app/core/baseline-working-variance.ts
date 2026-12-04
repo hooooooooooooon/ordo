@@ -59,10 +59,22 @@ export function baselineWorkingComparisons(baseline: BaselinePayload) {
       actualDurationVariance: actualElapsed === null ? null : actualElapsed - duration,
       forecastElapsed,
       forecastDurationVariance: forecastElapsed === null ? null : forecastElapsed - duration,
-      actualStart: row.actualStart === null ? null : signedCount(calendar, activity.start_day, row.actualStart),
-      actualFinish: row.actualFinish === null ? null : signedCount(calendar, activity.end_day, row.actualFinish),
-      forecastStart: row.actualStart === null ? signedCount(calendar, activity.start_day, row.calculatedStart) : null,
-      forecastFinish: row.actualFinish === null ? signedCount(calendar, activity.end_day, row.calculatedFinish) : null,
+      actualStart:
+        row.actualStart === null
+          ? null
+          : signedCount(calendar, activity.start_day, row.actualStart),
+      actualFinish:
+        row.actualFinish === null
+          ? null
+          : signedCount(calendar, activity.end_day, row.actualFinish),
+      forecastStart:
+        row.actualStart === null
+          ? signedCount(calendar, activity.start_day, row.calculatedStart)
+          : null,
+      forecastFinish:
+        row.actualFinish === null
+          ? signedCount(calendar, activity.end_day, row.calculatedFinish)
+          : null,
     };
   }
   return { planned, statused };
