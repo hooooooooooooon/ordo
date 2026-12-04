@@ -449,7 +449,8 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         const before = byId.get(change.id)!;
         const after = { ...before, sort_order: change.sort_order };
         if (
-          db.prepare('UPDATE wbs_nodes SET sort_order=? WHERE project_id=? AND id=?')
+          db
+            .prepare('UPDATE wbs_nodes SET sort_order=? WHERE project_id=? AND id=?')
             .run(change.sort_order, p, change.id).changes !== 1
         )
           throw Error('WBS reorder failed');

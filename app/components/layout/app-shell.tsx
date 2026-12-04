@@ -74,7 +74,8 @@ export function AppShell() {
     setActivityCalendar: (activity, id) =>
       controller.current?.setActivityCalendar(activity, id) ?? Promise.resolve(false),
     saveWbs: (patch) => controller.current?.saveWbs(patch) ?? Promise.resolve(false),
-    reorderWbs: (id, direction) => controller.current?.reorderWbs(id, direction) ?? Promise.resolve(false),
+    reorderWbs: (id, direction) =>
+      controller.current?.reorderWbs(id, direction) ?? Promise.resolve(false),
     saveActivityControl: (patch) =>
       controller.current?.saveActivityControl(patch) ?? Promise.resolve(false),
     saveDependency: (patch) => controller.current?.saveDependency(patch) ?? Promise.resolve(false),

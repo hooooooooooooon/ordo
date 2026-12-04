@@ -132,17 +132,33 @@ test('WBS sibling reorder is atomic, preserves children and rejects stale revisi
   try {
     let p = store.command({ op: 'create', name: 'Sibling order', demo: true }) as Snapshot;
     const command = (op: string, values: object) =>
-      store.command({ op, project: p.project.id, revision: p.project.revision, ...values }) as Snapshot;
-    for (const [id, parent_id] of [['a', null], ['b', null], ['child', 'a']] as const) {
+      store.command({
+        op,
+        project: p.project.id,
+        revision: p.project.revision,
+        ...values,
+      }) as Snapshot;
+    for (const [id, parent_id] of [
+      ['a', null],
+      ['b', null],
+      ['child', 'a'],
+    ] as const) {
       p = command('wbs_save', { patch: { id, parent_id, code: id, name: id, sort_order: 0 } });
     }
     const before = p;
     assert.throws(() => command('wbs_reorder', { wbs_id: 'a', direction: -1 }));
     assert.throws(() => command('wbs_reorder', { wbs_id: 'child', direction: 1 }));
-    assert.throws(() => command('wbs_reorder', { wbs_id: 'b', direction: -1, revision: p.project.revision - 1 }), Conflict);
+    assert.throws(
+      () =>
+        command('wbs_reorder', { wbs_id: 'b', direction: -1, revision: p.project.revision - 1 }),
+      Conflict,
+    );
     assert.deepEqual(store.snapshot(p.project.id), before);
     p = command('wbs_reorder', { wbs_id: 'b', direction: -1 });
-    assert.deepEqual(summarizeWbs(p.wbs, p.activityControls, p.activities).map((r) => r.node.id), ['b', 'a', 'child']);
+    assert.deepEqual(
+      summarizeWbs(p.wbs, p.activityControls, p.activities).map((r) => r.node.id),
+      ['b', 'a', 'child'],
+    );
     assert.equal(p.project.revision, before.project.revision + 1);
     assert.deepEqual(p.activities, before.activities);
     assert.deepEqual(p.activityControls, before.activityControls);
