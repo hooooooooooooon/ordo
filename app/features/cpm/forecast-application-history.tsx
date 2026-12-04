@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import type { Snapshot } from '../../core/model.ts';
 import { fromDay } from '../../core/model.ts';
-import { readForecast } from '../../core/forecast-revision.ts';
-import { applicationPayload, prepareForecastReversal } from '../../core/forecast-reversal.ts';
+import {
+  prepareForecastReversal,
+  readForecastApplication,
+  readForecastReversal,
+} from '../../core/forecast-reversal.ts';
 import { DataTable } from '../../components/shared/data-table.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { ConfirmDialog } from '../../components/shared/confirm-dialog.tsx';
@@ -30,21 +33,21 @@ export function ForecastApplicationHistory({
   const current = records.find((r) => r.id === selected);
   const pending = records.find((r) => r.id === confirmation?.id);
   const reversals = new Map((snapshot.forecastReversals ?? []).map((r) => [r.application_id, r]));
-  const names = new Map(snapshot.activities.map((a) => [a.id, a.name]));
-  const forecasts = new Map((snapshot.forecastRevisions ?? []).map((r) => [r.id, r.name]));
+  const forecasts = new Map((snapshot.forecastRevisions ?? []).map((r) => [r.id, r]));
   function read(record: (typeof records)[number]) {
-    try {
-      return applicationPayload(record);
-    } catch {
-      return null;
-    }
+    const saved = forecasts.get(record.forecast_id);
+    return saved ? readForecastApplication(record, saved, snapshot.project.id) : null;
   }
   const detail = current ? read(current) : null;
-  const frozen = snapshot.forecastRevisions?.find((r) => r.id === current?.forecast_id);
-  const decoded = frozen ? readForecast(frozen) : null;
   const frozenNames = new Map(
-    decoded?.ok ? decoded.payload.inputs.activities.map((a) => [a.id, a.name]) : [],
+    detail?.ok ? detail.frozen.inputs.activities.map((a) => [a.id, a.name]) : [],
   );
+  const reversal = current ? reversals.get(current.id) : undefined;
+  const saved = current ? forecasts.get(current.forecast_id) : undefined;
+  const reversedDetail =
+    reversal && current && saved
+      ? readForecastReversal(reversal, current, saved, snapshot.project.id)
+      : null;
   return (
     <>
       <div className="ui-section-heading">
@@ -57,11 +60,12 @@ export function ForecastApplicationHistory({
         {records.map((record) => {
           const reversed = reversals.get(record.id);
           const plan = prepareForecastReversal(record, snapshot);
+          const evidence = read(record);
           return (
             <tr key={record.id}>
-              <td>{forecasts.get(record.forecast_id) ?? record.forecast_id}</td>
+              <td>{forecasts.get(record.forecast_id)?.name ?? record.forecast_id}</td>
               <td>{record.applied_revision}</td>
-              <td>{read(record)?.changes.length ?? '—'}</td>
+              <td>{evidence?.ok ? evidence.payload.changes.length : '—'}</td>
               <td>{reversed ? '역적용 r' + reversed.reversed_revision : '적용'}</td>
               <td>
                 <Button
@@ -86,12 +90,26 @@ export function ForecastApplicationHistory({
           );
         })}
       </DataTable>
-      {current && !detail && <p role="alert">적용 이력 데이터를 읽을 수 없습니다.</p>}
-      {detail && (
+      {current && !detail?.ok && <p role="alert">적용 이력 데이터를 읽을 수 없습니다.</p>}
+      {detail?.ok && (
         <DataTable label="Forecast 적용 변경" columns={detailColumns}>
-          {detail.changes.map((change) => (
+          {detail.payload.changes.map((change) => (
             <tr key={change.id}>
-              <td>{frozenNames.get(change.id) ?? names.get(change.id) ?? change.id}</td>
+              <td>{frozenNames.get(change.id) ?? change.id}</td>
+              <td>{fromDay(change.before.start_day)}</td>
+              <td>{fromDay(change.before.end_day)}</td>
+              <td>{fromDay(change.after.start_day)}</td>
+              <td>{fromDay(change.after.end_day)}</td>
+            </tr>
+          ))}
+        </DataTable>
+      )}
+      {reversal && !reversedDetail?.ok && <p role="alert">역적용 이력 검증 실패</p>}
+      {reversedDetail?.ok && (
+        <DataTable label="Forecast 역적용 변경" columns={detailColumns}>
+          {reversedDetail.changes.map((change) => (
+            <tr key={change.id}>
+              <td>{frozenNames.get(change.id) ?? change.id}</td>
               <td>{fromDay(change.before.start_day)}</td>
               <td>{fromDay(change.before.end_day)}</td>
               <td>{fromDay(change.after.start_day)}</td>

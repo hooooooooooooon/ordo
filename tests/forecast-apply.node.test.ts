@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import { openStore, Conflict } from '../app/server/store.ts';
 import { prepareForecastApply } from '../app/core/forecast-apply.ts';
 import type { Snapshot } from '../app/core/model.ts';
+import {
+  prepareForecastReversal,
+  readForecastApplication,
+  readForecastReversal,
+} from '../app/core/forecast-reversal.ts';
 
 test('apply changes only unstarted plan endpoints and records a separate immutable audit', () => {
   const store = openStore(':memory:');
@@ -91,6 +96,18 @@ test('apply changes only unstarted plan endpoints and records a separate immutab
     assert.ok(application);
     assert.equal(application.forecast_id, record.id);
     assert.equal(application.applied_revision, p.project.revision);
+    const evidence = readForecastApplication(application, record, p.project.id);
+    assert.ok(evidence.ok);
+    for (const damaged of [
+      { ...evidence.payload, changes: evidence.payload.changes.slice(1) },
+      { ...evidence.payload, excluded: evidence.payload.excluded.slice(1) },
+      { ...evidence.payload, changes: [evidence.payload.changes[0]!, ...evidence.payload.changes] },
+    ]) {
+      const bad = { ...application, payload_json: JSON.stringify(damaged) };
+      assert.equal(readForecastApplication(bad, record, p.project.id).ok, false);
+      assert.equal(prepareForecastReversal(bad, p).allowed, false);
+    }
+    assert.equal(readForecastApplication(application, record, other.project.id).ok, false);
     assert.throws(() =>
       store.db
         .prepare('UPDATE forecast_applications SET payload_json=? WHERE id=?')
@@ -173,6 +190,24 @@ test('forecast reversal restores exact previous plan and preserves all immutable
     assert.deepEqual(p.forecastRevisions, original.forecastRevisions);
     assert.deepEqual(p.forecastApplications, applied.forecastApplications);
     assert.equal(p.forecastReversals?.[0]?.application_id, application.id);
+    const reversal = p.forecastReversals![0]!;
+    const saved = p.forecastRevisions![0]!;
+    const evidence = readForecastReversal(reversal, application, saved, p.project.id);
+    assert.ok(evidence.ok);
+    const damaged = {
+      ...reversal,
+      payload_json: JSON.stringify({ changes: evidence.changes.slice(1) }),
+    };
+    assert.equal(readForecastReversal(damaged, application, saved, p.project.id).ok, false);
+    assert.equal(
+      readForecastReversal(
+        { ...reversal, reversed_revision: reversal.reversed_revision + 1 },
+        application,
+        saved,
+        p.project.id,
+      ).ok,
+      false,
+    );
     assert.throws(() => command('forecast_reverse', reverse), /already reversed/);
     assert.throws(() =>
       store.db

@@ -78,12 +78,7 @@ export function bindGanttGestures(options: GestureOptions) {
   const py = (e: PointerEvent) => e.clientY - pane.getBoundingClientRect().top + pane.scrollTop;
   function reorderTarget(t: Gesture) {
     return rows.find(
-      (r) =>
-        r.a &&
-        r.g === t.g &&
-        r.a.id !== t.a?.id &&
-        t.rowY >= r.y &&
-        t.rowY < r.y + rowH,
+      (r) => r.a && r.g === t.g && r.a.id !== t.a?.id && t.rowY >= r.y && t.rowY < r.y + rowH,
     );
   }
   function drawPreview(t: Gesture) {
