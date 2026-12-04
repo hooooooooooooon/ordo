@@ -32,16 +32,18 @@ The backward pass operates on remaining work. A fixed source endpoint does not c
 
 Project Controls connects Data Date, actual progress editing, immutable baseline selection and saved-plan variance. Master Schedule overlays the active baseline, actual elapsed reporting interval and optional residual forecast as pointer-transparent layers. Actual elapsed reporting is not proof of uninterrupted work. Statused CPM is separately readable and does not apply its result to the plan.
 
-## Constraint design for the next increment (not implemented)
+## D08 constraints and placement
 
-- Persist constraints independently of the plan and actual records. Append a new migration after 0004. ASAP/ALAP have no date; other types require a valid civil-day boundary.
-- Fixed actual endpoints prevail. Data Date and calendars govern movable work. Lower bounds feed the forward pass; upper bounds feed the backward pass. Mandatory dates require exact feasible endpoints, without shifting actuals or silently snapping.
-- Historical violations, future infeasibility and signed working-day float are separate from civil-day baseline variance. Establish deadline authority and revalidate all links for ALAP placement.
-- Forecast persistence must be separate from plan updates. Do not enable Apply before validating input revision, constraints, calendars, progress, Data Date and forecast policy atomically.
+- Constraints are independent project-scoped Activity records. One explicit ASAP/ALAP policy may coexist with at most one of each dated type. No policy means ASAP. Mutually contradictory dates remain stored and are diagnosed by the solver. Migration 0005 adds the composite foreign key, type/date checks, and a partial unique placement index.
+- The revision-checked save replaces the complete constraint set in one transaction; an empty set explicitly clears constraints. Activity deletion requires explicit clearing. Project duplication copies constraints under remapped activity IDs; historical baselines are unchanged. SSR and offline use the same store command.
+- Planned CPM converts lower bounds to the earliest working start and upper bounds to the latest working start, propagating them with successor-calendar lag. The earliest calculated project finish is the current late-pass boundary; an independent project deadline is not yet implemented. ALAP selects a feasible actual placement by reverse topological traversal against placed successor endpoints. Revalidate every placed relationship. Negative float remains signed working days; it is not baseline variance.
+- Finish is an exclusive boundary: for a positive-duration activity an exact finish requires the preceding day to be working; milestones require the boundary day to be working. An infeasible exact date is diagnosed rather than accepted as an alternate date.
+- Statused CPM keeps actual start and finish fixed. Start bounds constrain only unstarted work; finish bounds constrain remaining work. ALAP changes only residual placement. Historical actual conflicts are retained, and retained-logic relations are checked again after placement. Completed activities have no future float. Forecast Apply remains false.
+- Project Controls includes an independent editor; CPM shows placement and constraint diagnostics. Planned Apply remains disabled when constraints are present until the authoritative transaction is validated. Infeasible forecast bars are suppressed. These D08 increments require exact-head CI confirmation.
 
 ## Outstanding contracts
 
-- Additional statused witnesses and constraint calculation, persistence, UI and tests.
+- Complete D08 verification, broader constrained network witnesses, actual/forecast comparison and authoritative constraint Apply.
 - Frozen calendar duration and actual/forecast variance; print, narrow viewport and performance verification.
-- Constraints require a documented forward/backward pass policy and infeasibility diagnostics. Never silently discard a constraint.
+- Persist reproducible Forecast revisions and explicit Apply with revision/input guards. Verify deadline authority, boundary cases and infeasibility diagnostics.
 - Extend the engine and apply policy only after these domain contracts are defined. Preserve calendar-day compatibility, existing undo and revisions, and the append-only migration sequence.
