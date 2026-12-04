@@ -123,5 +123,5 @@ export function GanttTimeline(props: Props) {
       pane.replaceChildren();
     };
   }, [snapshot, forecast, forecastDate, view, selected, collapsed, resetKey, props.scroll]);
-  return <div className="gantt" ref={host} />;
+  return <div className="gantt" ref={host} aria-busy={props.busy} />;
 }
