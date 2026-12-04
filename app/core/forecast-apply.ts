@@ -13,12 +13,14 @@ export type ForecastApplication = {
   payload_json: string;
 };
 
+type PlanPatch = Required<Pick<ActivityPatch, 'id' | 'start_day' | 'end_day'>>;
+
 type Exclusion = {
   id: string;
   reason: 'not-applicable' | 'complete' | 'in-progress';
 };
 export type ForecastApplyPlan =
-  | { allowed: true; patches: ActivityPatch[]; excluded: Exclusion[] }
+  | { allowed: true; patches: PlanPatch[]; excluded: Exclusion[] }
   | { allowed: false; reason: string };
 
 // The saved Forecast remains the authority for residual segments. Only work
@@ -53,7 +55,7 @@ function prepare(record: ForecastRevision, snapshot: Snapshot): ForecastApplyPla
 
   const rows = new Map(result.rows.map((row) => [row.id, row]));
   const progress = new Map(snapshot.activityProgress.map((row) => [row.activity_id, row]));
-  const patches: ActivityPatch[] = [];
+  const patches: PlanPatch[] = [];
   const excluded: Exclusion[] = [];
   for (const activity of snapshot.activities) {
     const row = rows.get(activity.id);
