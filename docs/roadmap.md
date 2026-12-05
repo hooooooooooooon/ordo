@@ -1,6 +1,6 @@
 # ORDO 개발 로드맵
 
-기준: 2026-12-04, D15-CONTINUOUS. 실제 실행 증거는 [D14 검증 기록](verification/2026-12-04-d14-continuous.md) 및 [D15 검증 기록](verification/2026-12-04-d15-continuous.md) 참조. 제품 전체 판정은 NOT GREEN.
+기준: 2026-12-05, D16-CONTINUOUS. [D15 검증 기록](verification/2026-12-04-d15-continuous.md), [D16 검증 및 D17 착수지시서](verification/2026-12-05-d16-continuous.md). 제품 전체 판정은 NOT GREEN.
 
 ## 구현된 기반
 
@@ -31,6 +31,10 @@ Lint와 format 검증을 유지한다. Workspace Controller를 기능별로 분�
 실제 로컬 Windows/WSL, Chrome/Edge, 1920/1440/1280/1024, 라이트/다크/인쇄, 키보드 및 대비, 파일 DB 재개방, production/offline 동등성, npm audit 및 build를 검증한다.
 
 D14에서 저장 Revision 기반 계획 일정표 보고 모델, 출력 대상 필터, A3 가로 별도 인쇄와 다중 페이지 Chromium PDF 증인을 추가했다. D15에서 실제 OOXML Excel Bake를 연결하고 독립 판독기로 파일 개방을 확인했다. 월 4주/8반주 표현은 실제 날짜를 보존하는 압축 매핑이며 정확한 날짜는 Register에 남긴다. 기존 후속 범위 유지: 상세 공종 지식 및 Library, Checklist/BoD/인허가/성과품/의사결정 및 변경관리, Excel 데스크톱 실측과 출력 디자인 개선, 보고용 그래픽 간트 및 전용 PDF, 로컬 실행 및 백업/복구.
+
+## D16 increment
+
+저장 계획의 실제 날짜 좌표 기반 A3 그래픽 간트 및 기간/행 페이지 분할, 명시적 저장 Baseline/Actual/Forecast 비교와 출처 표시를 구현했다. 브라우저 실제 PDF 생성 및 저장 불변성 검증을 통과했다. 전용 PDF 엔진과 도형 Excel, 사용자 선택형 정보 표시 및 실제 PC 인쇄 검증은 미완료다. Forecast frozen input 참조 검증과 Forecast→Planned 방향 교차 적용 보호를 보강했다. 실제 lost pointer capture 및 Chromium touch cancel/milestone 이동 증인을 확보했다. 반복 대량 조작, 교차 그룹/외부 드롭 확대, Legacy 감사 데이터 포함 migration, 정책별 호환성, 런타임 동등성 확대 및 기존 전체 제품 통합 범위를 유지한다.
 
 ## Handoff
 
