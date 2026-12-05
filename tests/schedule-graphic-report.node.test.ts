@@ -1,5 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { openStore } from '../app/server/store.ts';
+import type { Snapshot } from '../app/core/model.ts';
+import { buildGraphicComparison } from '../app/core/schedule-graphic-comparison.ts';
+import { buildScheduleReport } from '../app/core/schedule-report.ts';
 import { toDay } from '../app/core/model.ts';
 import type { ScheduleReport, ScheduleReportRow } from '../app/core/schedule-report.ts';
 import { buildGraphicReport } from '../app/core/schedule-graphic-report.ts';
@@ -77,4 +81,81 @@ test('graphic reports reject invalid pagination and preserve empty reports', () 
   assert.deepEqual(buildGraphicReport(report([])).pages, []);
   assert.throws(() => buildGraphicReport(report([]), 0));
   assert.throws(() => buildGraphicReport(report([]), 1, 1.5));
+});
+
+test('graphic comparison uses saved baseline and forecast intervals, not current plan or CPM', () => {
+  const store = openStore(':memory:');
+  try {
+    let p = store.command({ op: 'create', name: 'Graphic comparison' }) as Snapshot;
+    const command = (op: string, fields: object = {}) =>
+      store.command({
+        op,
+        project: p.project.id,
+        revision: p.project.revision,
+        ...fields,
+      }) as Snapshot;
+    const jan = toDay('2028-01-31');
+    const feb = toDay('2028-02-10');
+    const apr = toDay('2028-04-03');
+    p = command('save', {
+      table: 'activities',
+      patches: [
+        { id: 'a', name: 'Complete', group_name: '건축', start_day: jan, end_day: jan + 2 },
+        { id: 'b', name: 'Remaining', group_name: '건축', start_day: feb + 4, end_day: feb + 8 },
+      ],
+    });
+    p = command('data_date', { data_date: feb });
+    p = command('progress_save', {
+      patch: {
+        activity_id: 'a',
+        actual_start: jan - 1,
+        actual_finish: jan + 1,
+        original_duration: 2,
+        remaining_duration: 0,
+        progress: 100,
+        activity_status: 'complete',
+      },
+    });
+    p = command('baseline_create', { name: 'Frozen baseline' });
+    p = command('forecast_save', { name: 'Frozen forecast' });
+    const selection = {
+      baselineId: p.baselines[0]!.id,
+      forecastId: p.forecastRevisions![0]!.id,
+      actual: true,
+    };
+    p = command('save', {
+      table: 'activities',
+      patches: [{ id: 'b', start_day: apr, end_day: apr + 4 }],
+    });
+    const report = buildScheduleReport(p);
+    const comparison = buildGraphicComparison(p, report, selection);
+    assert.equal(comparison.legend.length, 3);
+    assert.deepEqual(
+      comparison.spans.find((span) => span.kind === 'forecast' && span.activityId === 'b'),
+      { activityId: 'b', kind: 'forecast', start: feb, end: feb + 4 },
+    );
+    assert.deepEqual(
+      comparison.spans.find((span) => span.kind === 'baseline' && span.activityId === 'b'),
+      { activityId: 'b', kind: 'baseline', start: feb + 4, end: feb + 8 },
+    );
+    assert.deepEqual(
+      comparison.spans.find((span) => span.kind === 'actual' && span.activityId === 'a'),
+      { activityId: 'a', kind: 'actual', start: jan - 1, end: jan + 1, ongoing: false },
+    );
+    const graphic = buildGraphicReport(report, 1, 2, comparison);
+    assert.deepEqual(
+      graphic.pages.map((page) => page.months[0]!.label),
+      ['2028-01', '2028-02', '2028-03', '2028-04'],
+    );
+    assert.equal(graphic.pages[1]!.rows.find((item) => item.row.id === 'b')!.layers.length, 2);
+    assert.equal(graphic.pages[1]!.rows.find((item) => item.row.id === 'b')!.bar, null);
+    assert.ok(graphic.pages[3]!.rows.find((item) => item.row.id === 'b')!.bar);
+    assert.throws(() =>
+      buildGraphicComparison(p, report, { ...selection, forecastId: 'unrelated' }),
+    );
+    assert.throws(() => buildGraphicComparison(p, { ...report, revision: -1 }, selection));
+    assert.deepEqual(store.snapshot(p.project.id), p);
+  } finally {
+    store.db.close();
+  }
 });
