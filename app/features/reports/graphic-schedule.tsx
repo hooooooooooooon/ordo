@@ -14,6 +14,11 @@ const LEFT = 370;
 const TOP = 130;
 const ROW = 32;
 const SLOT = (WIDTH - LEFT - 20) / (GRAPHIC_MONTHS_PER_PAGE * REPORT_SLOTS_PER_MONTH);
+const LAYERS = {
+  baseline: { color: '#77818b', offset: 21 },
+  actual: { color: '#21865c', offset: 25 },
+  forecast: { color: '#a56916', offset: 29 },
+};
 
 function GraphicPage({ page, report }: { page: GraphicReportPage; report: GraphicReport }) {
   const clip = useId();
@@ -73,8 +78,9 @@ function GraphicPage({ page, report }: { page: GraphicReportPage; report: Graphi
         </g>
       ))}
       <line x1={right} x2={right} y1={82} y2={bottom} stroke="#8e99a5" />
-      {page.rows.map(({ row, bar }, i) => {
+      {page.rows.map(({ row, bar, layers }, i) => {
         const y = TOP + i * ROW;
+        const barY = y + (report.legend.length ? 2 : 8);
         const label = [row.activityCode, row.name].filter(Boolean).join(' · ');
         const start = bar ? x(bar.left) : 0;
         const end = bar ? x(bar.right) : 0;
@@ -94,27 +100,27 @@ function GraphicPage({ page, report }: { page: GraphicReportPage; report: Graphi
             {bar &&
               (bar.milestone ? (
                 <path
-                  d={`M ${start} ${y + 8} l 8 8 -8 8 -8 -8 Z`}
+                  d={`M ${start} ${barY} l 8 8 -8 8 -8 -8 Z`}
                   fill="#1b587c"
                   data-graphic-bar="milestone"
                 />
               ) : (
                 <g data-graphic-bar="planned">
-                  <rect x={start} y={y + 8} width={end - start} height={16} fill="#1b587c" />
+                  <rect x={start} y={barY} width={end - start} height={16} fill="#1b587c" />
                   {bar.continuesBefore && (
-                    <path d={`M ${start + 5} ${y + 11} l -4 5 4 5`} stroke="white" fill="none" />
+                    <path d={`M ${start + 5} ${barY + 3} l -4 5 4 5`} stroke="white" fill="none" />
                   )}
                   {bar.continuesAfter && (
-                    <path d={`M ${end - 5} ${y + 11} l 4 5 -4 5`} stroke="white" fill="none" />
+                    <path d={`M ${end - 5} ${barY + 3} l 4 5 -4 5`} stroke="white" fill="none" />
                   )}
                   {end - start > 32 && (
                     <g>
                       <clipPath id={`${clip}-bar-${i}`}>
-                        <rect x={start + 6} y={y + 8} width={end - start - 12} height={16} />
+                        <rect x={start + 6} y={barY} width={end - start - 12} height={16} />
                       </clipPath>
                       <text
                         x={(start + end) / 2}
-                        y={y + 20}
+                        y={barY + 12}
                         textAnchor="middle"
                         fill="white"
                         fontSize={11}
@@ -126,6 +132,37 @@ function GraphicPage({ page, report }: { page: GraphicReportPage; report: Graphi
                   )}
                 </g>
               ))}
+            {layers.map(({ kind, bar: comparison, ongoing }) => {
+              const style = LAYERS[kind];
+              const left = x(comparison.left);
+              const right = x(comparison.right);
+              const top = y + style.offset;
+              return (
+                <g key={kind} data-graphic-layer={kind} opacity={ongoing ? 0.65 : 1}>
+                  <title>{kind + (ongoing ? ' · 진행 중' : '')}</title>
+                  {comparison.milestone ? (
+                    <circle cx={left} cy={top + 1.5} r={2.5} fill={style.color} />
+                  ) : (
+                    <rect x={left} y={top} width={right - left} height={3} fill={style.color} />
+                  )}
+                </g>
+              );
+            })}
+          </g>
+        );
+      })}
+      {report.legend.map(({ kind, label }, i) => {
+        const left = 20 + i * 470;
+        return (
+          <g key={kind}>
+            <title>{label}</title>
+            <rect x={left} y={906} width={12} height={4} fill={LAYERS[kind].color} />
+            <clipPath id={`${clip}-legend-${i}`}>
+              <rect x={left + 18} y={900} width={446} height={18} />
+            </clipPath>
+            <text x={left + 18} y={912} fontSize={11} clipPath={`url(#${clip}-legend-${i})`}>
+              {label}
+            </text>
           </g>
         );
       })}
