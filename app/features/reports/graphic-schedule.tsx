@@ -102,18 +102,10 @@ function GraphicPage({ page, report }: { page: GraphicReportPage; report: Graphi
                 <g data-graphic-bar="planned">
                   <rect x={start} y={y + 8} width={end - start} height={16} fill="#1b587c" />
                   {bar.continuesBefore && (
-                    <path
-                      d={`M ${start + 5} ${y + 11} l -4 5 4 5`}
-                      stroke="white"
-                      fill="none"
-                    />
+                    <path d={`M ${start + 5} ${y + 11} l -4 5 4 5`} stroke="white" fill="none" />
                   )}
                   {bar.continuesAfter && (
-                    <path
-                      d={`M ${end - 5} ${y + 11} l 4 5 -4 5`}
-                      stroke="white"
-                      fill="none"
-                    />
+                    <path d={`M ${end - 5} ${y + 11} l 4 5 -4 5`} stroke="white" fill="none" />
                   )}
                   {end - start > 32 && (
                     <g>
