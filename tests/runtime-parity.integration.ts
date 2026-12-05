@@ -62,6 +62,8 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
   const db = join(dir, 'project.sqlite');
   let applied: Snapshot | undefined;
   let reversed: Snapshot | undefined;
+  let forecastOriginal: Snapshot | undefined;
+  let forecastApplied: Snapshot | undefined;
   async function post(
     base: string,
     body: object,
@@ -91,6 +93,9 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
       confirmed: true,
     };
     await post(base, command, 403, { origin: 'https://foreign.invalid' });
+    await post(base, command, 415, { 'content-type': 'application/jsonx' });
+    await post(base, { ...command, revision: String(p.project.revision) }, 400);
+    await post(base, { ...command, padding: '한'.repeat(700_000) }, 413);
     await post(base, { ...command, revision: p.project.revision - 1 }, 409, { origin: base });
     // Fetch may normalize Host. Exercise the actual HTTP wire header instead.
     const status = await new Promise<number | undefined>((resolve, reject) => {
@@ -151,6 +156,23 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
       assert.equal(p.plannedApplications?.length, 1);
       await protect(base, p);
       assert.deepEqual(await read(base, p.project.id), p);
+
+      let f = (await post(base, { op: 'create', name: 'Forecast parity', demo: true }))!;
+      async function forecastCommand(op: string, fields: object = {}) {
+        f = (await post(base, {
+          op,
+          project: f.project.id,
+          revision: f.project.revision,
+          ...fields,
+        }))!;
+      }
+      await forecastCommand('data_date', { data_date: f.activities[1]!.start_day + 2 });
+      await forecastCommand('target_finish', {
+        target_finish_day: Math.max(...f.activities.map((a) => a.end_day)) + 365,
+      });
+      await forecastCommand('baseline_create', { name: '원본 기준 일정' });
+      await forecastCommand('forecast_save', { name: 'Frozen forecast' });
+      forecastOriginal = f;
     });
     await runServer('scripts/offline.ts', db, async (base) => {
       assert.ok(applied);
@@ -178,6 +200,35 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
       assert.equal(reversed.activityControls.find((c) => c.activity_id === 'a')?.wbs_sort_order, 0);
       assert.deepEqual(reversed.activities, restored.activities);
       assert.deepEqual(reversed.plannedReversals, restored.plannedReversals);
+
+      assert.ok(forecastOriginal);
+      const f = await read(base, forecastOriginal.project.id);
+      assert.deepEqual(f, forecastOriginal);
+      const apply = {
+        op: 'forecast_apply',
+        project: f.project.id,
+        revision: f.project.revision,
+        forecast_id: f.forecastRevisions![0]!.id,
+        confirmed: true,
+      };
+      const results = await Promise.all(
+        [apply, apply].map((body) =>
+          fetch(base + '/api', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', origin: base },
+            body: JSON.stringify(body),
+          }),
+        ),
+      );
+      assert.deepEqual(results.map((result) => result.status).sort(), [200, 409]);
+      forecastApplied = (await results.find((result) => result.ok)!.json()) as Snapshot;
+      assert.equal(forecastApplied.project.revision, f.project.revision + 1);
+      assert.equal(forecastApplied.forecastApplications?.length, 1);
+      assert.deepEqual(forecastApplied.forecastRevisions, f.forecastRevisions);
+      assert.deepEqual(forecastApplied.baselines, f.baselines);
+      assert.deepEqual(forecastApplied.activityProgress, f.activityProgress);
+      assert.notDeepEqual(forecastApplied.activities, f.activities);
+      assert.deepEqual(await read(base, f.project.id), forecastApplied);
     });
     await runServer('scripts/start.mjs', db, async (base) => {
       assert.ok(reversed);
@@ -198,6 +249,26 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
       }))!;
       assert.equal(p.plannedReversals?.length, 2);
       assert.equal(p.activities.find((a) => a.id === 'a')?.start_day, 4);
+
+      assert.ok(forecastOriginal && forecastApplied);
+      const f = await read(base, forecastApplied.project.id);
+      assert.deepEqual(f, forecastApplied);
+      const reverse = {
+        op: 'forecast_reverse',
+        project: f.project.id,
+        revision: f.project.revision,
+        application_id: f.forecastApplications![0]!.id,
+        confirmed: true,
+      };
+      await post(base, { ...reverse, revision: f.project.revision - 1 }, 409);
+      const restored = (await post(base, reverse))!;
+      assert.equal(restored.project.revision, f.project.revision + 1);
+      assert.equal(restored.forecastReversals?.length, 1);
+      assert.deepEqual(restored.activities, forecastOriginal.activities);
+      assert.deepEqual(restored.activityProgress, forecastOriginal.activityProgress);
+      assert.deepEqual(restored.baselines, forecastOriginal.baselines);
+      assert.deepEqual(restored.forecastRevisions, forecastOriginal.forecastRevisions);
+      assert.deepEqual(restored.forecastApplications, f.forecastApplications);
     });
   } finally {
     rmSync(dir, { recursive: true, force: true });

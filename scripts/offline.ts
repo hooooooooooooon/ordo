@@ -2,6 +2,12 @@ import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve, extname } from 'node:path';
 import { Conflict, store } from '../app/server/store.ts';
+import {
+  ApiBodyTooLarge,
+  isJsonContentType,
+  readApiCommand,
+  rejectOversizedBody,
+} from '../app/server/api-contract.ts';
 
 const port = Number(process.env.PORT ?? 4173);
 const directory = resolve('build/offline');
@@ -42,15 +48,12 @@ const server = createServer(async (req, res) => {
         if (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host) {
           return send(403, 'Forbidden', 'text/plain');
         }
-        if (!req.headers['content-type']?.startsWith('application/json')) {
+        if (!isJsonContentType(req.headers['content-type'])) {
           return send(415, 'Unsupported', 'text/plain');
         }
-        let body = '';
-        for await (const b of req) {
-          body += b;
-          if (body.length > 2000000) return send(413, 'Too large', 'text/plain');
-        }
-        return send(200, JSON.stringify(store().command(JSON.parse(body))));
+        rejectOversizedBody(req.headers['content-length']);
+        const command = await readApiCommand(req.iterator({ destroyOnReturn: false }));
+        return send(200, JSON.stringify(store().command(command)));
       }
       return send(405, 'Method not allowed', 'text/plain');
     }
@@ -68,8 +71,9 @@ const server = createServer(async (req, res) => {
     }
     return send(404, 'Not found', 'text/plain');
   } catch (e) {
+    if (e instanceof ApiBodyTooLarge) req.resume();
     send(
-      e instanceof Conflict ? 409 : 400,
+      e instanceof ApiBodyTooLarge ? 413 : e instanceof Conflict ? 409 : 400,
       JSON.stringify({ error: e instanceof Error ? e.message : '오류' }),
     );
   }

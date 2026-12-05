@@ -1,45 +1,15 @@
-import { z } from 'zod';
+import {
+  ApiBodyTooLarge,
+  isJsonContentType,
+  readApiCommand,
+  rejectOversizedBody,
+  webBodyChunks,
+} from '../server/api-contract.ts';
 import { Conflict, store } from '../server/store.ts';
-const input = z
-  .object({
-    op: z.enum([
-      'create',
-      'duplicate',
-      'rename',
-      'delete',
-      'save',
-      'link',
-      'library_list',
-      'library_save',
-      'library_import',
-      'library_upgrade',
-      'wbs_save',
-      'wbs_reorder',
-      'wbs_activity_reorder',
-      'activity_control_save',
-      'data_date',
-      'target_finish',
-      'progress_save',
-      'constraints_save',
-      'forecast_save',
-      'forecast_apply',
-      'planned_apply',
-      'planned_reverse',
-      'forecast_reverse',
-      'baseline_create',
-      'baseline_select',
-      'calendar_save',
-      'calendar_default',
-      'activity_calendar',
-    ]),
-    project: z.string().optional(),
-    revision: z.number().int().optional(),
-  })
-  .passthrough();
 const fail = (e: unknown) =>
   Response.json(
     { error: e instanceof Error ? e.message : '오류' },
-    { status: e instanceof Conflict ? 409 : 400 },
+    { status: e instanceof ApiBodyTooLarge ? 413 : e instanceof Conflict ? 409 : 400 },
   );
 function localHost(request: Request): boolean {
   const url = new URL(request.url);
@@ -59,15 +29,15 @@ export async function loader({ request }: { request: Request }) {
 export async function action({ request }: { request: Request }) {
   try {
     if (!localHost(request)) return new Response('Forbidden', { status: 403 });
-    if (
-      request.method !== 'POST' ||
-      !request.headers.get('content-type')?.startsWith('application/json')
-    )
+    if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
+    if (!isJsonContentType(request.headers.get('content-type')))
       return new Response('Unsupported', { status: 415 });
     const origin = request.headers.get('origin');
     if (origin && origin !== new URL(request.url).origin)
       return new Response('Forbidden', { status: 403 });
-    return Response.json(store().command(input.parse(await request.json())));
+    rejectOversizedBody(request.headers.get('content-length'));
+    const command = await readApiCommand(webBodyChunks(request.body));
+    return Response.json(store().command(command));
   } catch (e) {
     return fail(e);
   }
