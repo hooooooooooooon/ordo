@@ -151,7 +151,9 @@ function validateFrozenReferences(inputs: ForecastInputs) {
   uniqueKeys(inputs.activityProgress.map((p) => p.activity_id));
   uniqueKeys(inputs.activityCalendars.map((a) => a.activity_id));
   uniqueKeys(inputs.calendarExceptions.map((e) => JSON.stringify([e.calendar_id, e.day])));
-  uniqueKeys((inputs.activityConstraints ?? []).map((c) => JSON.stringify([c.activity_id, c.kind])));
+  uniqueKeys(
+    (inputs.activityConstraints ?? []).map((c) => JSON.stringify([c.activity_id, c.kind])),
+  );
   if (
     (inputs.defaultCalendarId !== null && !calendars.has(inputs.defaultCalendarId)) ||
     inputs.dependencies.some(
