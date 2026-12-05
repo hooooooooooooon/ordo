@@ -105,7 +105,14 @@ test('historical reader refuses unknown policies and invalid result witnesses', 
     duplicate.inputs.activities.push(duplicate.inputs.activities[0]!);
     assert.equal(forged(duplicate).ok, false);
     const unrelated = structuredClone(payload);
-    unrelated.inputs.dependencies[0]!.predecessor_id = 'unrelated';
+    unrelated.inputs.dependencies.push({
+      id: 'invalid-edge',
+      project_id: record.project_id,
+      predecessor_id: 'unrelated',
+      successor_id: unrelated.inputs.activities[0]!.id,
+      kind: 'FS',
+      lag_days: 0,
+    });
     assert.equal(forged(unrelated).ok, false);
     const foreign = structuredClone(payload);
     foreign.inputs.activities[0]!.project_id = 'foreign';
