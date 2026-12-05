@@ -68,12 +68,14 @@ export function renderActivityShape(
       }),
       rect(moveLeft - 12, mid - 12, 12, 24, 'transparent', {
         class: 'handle',
+        tabindex: -1,
         role: 'button',
         'aria-label': `${a.name} 시작일 조정`,
         'data-mode': 'start',
       }),
       rect(moveLeft + moveWidth, mid - 12, 12, 24, 'transparent', {
         class: 'handle',
+        tabindex: -1,
         role: 'button',
         'aria-label': `${a.name} 종료일 조정`,
         'data-mode': 'end',
