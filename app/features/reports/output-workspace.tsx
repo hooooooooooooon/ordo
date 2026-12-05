@@ -11,7 +11,11 @@ import { buildScheduleWorkbook, SCHEDULE_WORKBOOK_MIME } from '../../core/schedu
 import { WorkspaceHeading } from '../../components/layout/workspace-heading.tsx';
 import { Button } from '../../components/ui/button.tsx';
 
-function readGraphicReport(snapshot: Snapshot, report: ScheduleReport, selection: GraphicSelection) {
+function readGraphicReport(
+  snapshot: Snapshot,
+  report: ScheduleReport,
+  selection: GraphicSelection,
+) {
   try {
     const comparison = buildGraphicComparison(snapshot, report, selection);
     return {
