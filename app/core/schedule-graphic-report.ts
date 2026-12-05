@@ -45,6 +45,9 @@ export type GraphicReport = {
   projectName: string;
   revision: number;
   policy: string;
+  dataDate: number | null;
+  monthsPerPage: number;
+  rowsPerPage: number;
   legend: GraphicComparison['legend'];
   pages: GraphicReportPage[];
 };
@@ -89,6 +92,9 @@ export function buildGraphicReport(
     projectName: report.projectName,
     revision: report.revision,
     policy: timeline.policy,
+    dataDate: report.dataDate,
+    monthsPerPage,
+    rowsPerPage,
     legend: comparison.legend.map((entry) => ({ ...entry })),
     pages,
   };

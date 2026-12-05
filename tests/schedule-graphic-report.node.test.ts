@@ -34,6 +34,9 @@ test('graphic pages clip exact dates and assign a boundary milestone only once',
   const before = structuredClone(input);
   const output = buildGraphicReport(input, 1, 2);
   assert.equal(output.revision, 7);
+  assert.equal(output.monthsPerPage, 1);
+  assert.equal(output.rowsPerPage, 2);
+  assert.equal(output.dataDate, null);
   assert.deepEqual(
     output.pages.map((p) => [p.number, p.period, p.rowBand, p.months[0]!.label]),
     [

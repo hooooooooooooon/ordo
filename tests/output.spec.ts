@@ -71,6 +71,13 @@ test('report uses saved printable rows and excludes editor chrome in multipage p
   const graphicalPdf = await page.pdf({ preferCSSPageSize: true });
   expect(graphicalPdf.subarray(0, 5).toString()).toBe('%PDF-');
   expect((graphicalPdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length).toBe(5);
+  await page.emulateMedia({ media: 'screen' });
+  await page.getByRole('combobox', { name: '보고서 페이지 행 수' }).selectOption('12');
+  await expect(graphic.locator('svg.graphic-report-page')).toHaveCount(10);
+  await expect(graphic.locator('[data-graphic-activity]')).toHaveCount(118);
+  await page.emulateMedia({ media: 'print' });
+  const compactPdf = await page.pdf({ preferCSSPageSize: true });
+  expect((compactPdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length).toBe(10);
   const current = await request.get('/api?project=' + encodeURIComponent(p.project.id));
   expect(await current.json()).toEqual(persisted);
 });

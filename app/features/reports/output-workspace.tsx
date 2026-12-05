@@ -5,7 +5,11 @@ import {
   buildGraphicComparison,
   type GraphicSelection,
 } from '../../core/schedule-graphic-comparison.ts';
-import { buildGraphicReport } from '../../core/schedule-graphic-report.ts';
+import {
+  buildGraphicReport,
+  GRAPHIC_MONTHS_PER_PAGE,
+  GRAPHIC_ROWS_PER_PAGE,
+} from '../../core/schedule-graphic-report.ts';
 import { buildScheduleReport, type ScheduleReport } from '../../core/schedule-report.ts';
 import { buildScheduleWorkbook, SCHEDULE_WORKBOOK_MIME } from '../../core/schedule-workbook.ts';
 import { WorkspaceHeading } from '../../components/layout/workspace-heading.tsx';
@@ -15,12 +19,14 @@ function readGraphicReport(
   snapshot: Snapshot,
   report: ScheduleReport,
   selection: GraphicSelection,
+  monthsPerPage: number,
+  rowsPerPage: number,
 ) {
   try {
     const comparison = buildGraphicComparison(snapshot, report, selection);
     return {
       ok: true as const,
-      report: buildGraphicReport(report, undefined, undefined, comparison),
+      report: buildGraphicReport(report, monthsPerPage, rowsPerPage, comparison),
     };
   } catch (error) {
     return {
@@ -33,6 +39,8 @@ function readGraphicReport(
 export function OutputWorkspace({ snapshot, onExport }: { snapshot: Snapshot; onExport(): void }) {
   const report = buildScheduleReport(snapshot);
   const [graphic, setGraphic] = useState(false);
+  const [monthsPerPage, setMonthsPerPage] = useState(GRAPHIC_MONTHS_PER_PAGE);
+  const [rowsPerPage, setRowsPerPage] = useState(GRAPHIC_ROWS_PER_PAGE);
   const [selection, setSelection] = useState<GraphicSelection>({
     baselineId: '',
     forecastId: '',
@@ -48,7 +56,9 @@ export function OutputWorkspace({ snapshot, onExport }: { snapshot: Snapshot; on
       : '',
     actual: selection.actual,
   };
-  const graphics = graphic ? readGraphicReport(snapshot, report, selected) : null;
+  const graphics = graphic
+    ? readGraphicReport(snapshot, report, selected, monthsPerPage, rowsPerPage)
+    : null;
   function exportWorkbook() {
     setExportError(null);
     try {
@@ -81,6 +91,28 @@ export function OutputWorkspace({ snapshot, onExport }: { snapshot: Snapshot; on
       </WorkspaceHeading>
       {graphic && (
         <div className="row graphic-report-options">
+          <label>
+            페이지 기간{' '}
+            <select
+              aria-label="보고서 페이지 기간"
+              value={monthsPerPage}
+              onChange={(event) => setMonthsPerPage(Number(event.target.value))}
+            >
+              <option value={3}>3개월</option>
+              <option value={6}>6개월</option>
+            </select>
+          </label>
+          <label>
+            페이지 행 수{' '}
+            <select
+              aria-label="보고서 페이지 행 수"
+              value={rowsPerPage}
+              onChange={(event) => setRowsPerPage(Number(event.target.value))}
+            >
+              <option value={12}>12행</option>
+              <option value={24}>24행</option>
+            </select>
+          </label>
           <label>
             Baseline{' '}
             <select

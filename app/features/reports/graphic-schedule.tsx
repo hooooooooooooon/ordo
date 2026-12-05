@@ -1,11 +1,6 @@
 import { useId } from 'react';
 import { fromDay } from '../../core/model.ts';
-import {
-  GRAPHIC_MONTHS_PER_PAGE,
-  GRAPHIC_ROWS_PER_PAGE,
-  type GraphicReport,
-  type GraphicReportPage,
-} from '../../core/schedule-graphic-report.ts';
+import type { GraphicReport, GraphicReportPage } from '../../core/schedule-graphic-report.ts';
 import { REPORT_SLOTS_PER_MONTH } from '../../core/schedule-report-timeline.ts';
 
 const WIDTH = 1440;
@@ -13,7 +8,6 @@ const HEIGHT = 960;
 const LEFT = 370;
 const TOP = 130;
 const ROW = 32;
-const SLOT = (WIDTH - LEFT - 20) / (GRAPHIC_MONTHS_PER_PAGE * REPORT_SLOTS_PER_MONTH);
 const LAYERS = {
   baseline: { color: '#77818b', offset: 21 },
   actual: { color: '#21865c', offset: 25 },
@@ -22,9 +16,10 @@ const LAYERS = {
 
 function GraphicPage({ page, report }: { page: GraphicReportPage; report: GraphicReport }) {
   const clip = useId();
-  const right = LEFT + page.slots.length * SLOT;
-  const bottom = TOP + GRAPHIC_ROWS_PER_PAGE * ROW;
-  const x = (slot: number) => LEFT + slot * SLOT;
+  const slotWidth = (WIDTH - LEFT - 20) / (report.monthsPerPage * REPORT_SLOTS_PER_MONTH);
+  const right = LEFT + page.slots.length * slotWidth;
+  const bottom = TOP + report.rowsPerPage * ROW;
+  const x = (slot: number) => LEFT + slot * slotWidth;
   return (
     <svg
       className="graphic-report-page"
@@ -41,7 +36,8 @@ function GraphicPage({ page, report }: { page: GraphicReportPage; report: Graphi
         {report.projectName} — 계획 간트
       </text>
       <text x={20} y={52}>
-        Revision {report.revision} / {page.months[0]?.label} – {page.months.at(-1)?.label}
+        Revision {report.revision} / {page.months[0]?.label} – {page.months.at(-1)?.label} / Data Date{' '}
+        {report.dataDate === null ? '—' : fromDay(report.dataDate)}
       </text>
       <text x={20} y={70} fontSize={11}>
         월 4주 / 8반주 압축 좌표 · 종료일은 배타적 경계 · 꺾쇠는 기간 계속
