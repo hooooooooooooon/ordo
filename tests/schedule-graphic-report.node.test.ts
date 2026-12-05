@@ -47,9 +47,11 @@ test('graphic pages clip exact dates and assign a boundary milestone only once',
     continuesAfter: true,
   });
   assert.equal(output.pages[0]!.rows[1]!.bar, null);
-  assert.deepEqual(output.pages[2]!.rows[0]!.bar, {
+  const continued = output.pages[2]!.rows[0]!.bar!;
+  assert.ok(Math.abs(continued.right - 2 / 3) < 1e-10);
+  assert.deepEqual({ ...continued, right: 0 }, {
     left: 0,
-    right: 2 / 3,
+    right: 0,
     milestone: false,
     continuesBefore: true,
     continuesAfter: false,
