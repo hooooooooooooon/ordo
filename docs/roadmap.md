@@ -1,6 +1,6 @@
 # ORDO 개발 로드맵
 
-기준: 2026-12-05, D16-CONTINUOUS. [D15 검증 기록](verification/2026-12-04-d15-continuous.md), [D16 검증 및 D17 착수지시서](verification/2026-12-05-d16-continuous.md). 제품 전체 판정은 NOT GREEN.
+기준: 2026-12-05, D17-CONTINUOUS. [D17 검증 및 D18 착수지시서](verification/2026-12-05-d17-continuous.md). [D15 검증 기록](verification/2026-12-04-d15-continuous.md), [D16 검증 및 D17 착수지시서](verification/2026-12-05-d16-continuous.md). 제품 전체 판정은 NOT GREEN.
 
 ## 구현된 기반
 
@@ -35,6 +35,10 @@ D14에서 저장 Revision 기반 계획 일정표 보고 모델, 출력 대상 �
 ## D16 increment
 
 저장 계획의 실제 날짜 좌표 기반 A3 그래픽 간트 및 기간/행 페이지 분할, 명시적 저장 Baseline/Actual/Forecast 비교와 출처 표시를 구현했다. 브라우저 실제 PDF 생성 및 저장 불변성 검증을 통과했다. 전용 PDF 엔진과 도형 Excel, 사용자 선택형 정보 표시 및 실제 PC 인쇄 검증은 미완료다. Forecast frozen input 참조 검증과 Forecast→Planned 방향 교차 적용 보호를 보강했다. 실제 lost pointer capture 및 Chromium touch cancel/milestone 이동 증인을 확보했다. 반복 대량 조작, 교차 그룹/외부 드롭 확대, Legacy 감사 데이터 포함 migration, 정책별 호환성, 런타임 동등성 확대 및 기존 전체 제품 통합 범위를 유지한다.
+
+## D17 increment
+
+그래픽 보고서 기간 3/6개월 및 행 12/24행 설정, Data Date, 비교 continuation/저장 Forecast policy 표시를 추가한다. 공통 HTTP envelope/UTF-8 byte limit과 실제 compiled runtime v2 Forecast 경쟁/역적용을 검증했다. 명시적 policy dispatch 및 frozen 관계 진단 참조 검증, 동일 Snap preview 재사용과 실제 작은 Bar touch move/resize 및 WBS cross-group/outside drop 증인을 추가했다. 세부 기능별 CI 상태는 D17 검증 기록을 따른다. 정책별 kernel 동결, populated legacy audit migration, 전체 runtime/output parity, 반복 dense 조작, 공통 UI와 전체 제품 통합, 전용 PDF/DrawingML Excel/실제 PC 인쇄는 미완료다.
 
 ## Handoff
 
