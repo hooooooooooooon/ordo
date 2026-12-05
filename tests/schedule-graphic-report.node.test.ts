@@ -168,7 +168,10 @@ test('graphic comparison uses saved baseline and forecast intervals, not current
       january.layers.find((layer) => layer.kind === 'actual')?.bar.continuesAfter,
       false,
     );
-    assert.equal(february.layers.some((layer) => layer.kind === 'actual'), false);
+    assert.equal(
+      february.layers.some((layer) => layer.kind === 'actual'),
+      false,
+    );
     assert.equal(graphic.pages[1]!.rows.find((item) => item.row.id === 'b')!.layers.length, 2);
     assert.equal(graphic.pages[1]!.rows.find((item) => item.row.id === 'b')!.bar, null);
     assert.ok(graphic.pages[3]!.rows.find((item) => item.row.id === 'b')!.bar);
