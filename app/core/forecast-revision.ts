@@ -137,6 +137,36 @@ export function captureForecast(snapshot: ForecastInputs): ForecastPayload {
   };
 }
 
+function uniqueKeys(keys: string[]) {
+  if (keys.some((key) => typeof key !== 'string' || !key) || new Set(keys).size !== keys.length)
+    throw Error('Duplicate or invalid frozen input identity');
+  return new Set(keys);
+}
+
+// Check frozen referential evidence without recalculating any historical result.
+function validateFrozenReferences(inputs: ForecastInputs) {
+  const activities = uniqueKeys(inputs.activities.map((a) => a.id));
+  const calendars = uniqueKeys(inputs.calendars.map((c) => c.id));
+  uniqueKeys(inputs.dependencies.map((d) => d.id));
+  uniqueKeys(inputs.activityProgress.map((p) => p.activity_id));
+  uniqueKeys(inputs.activityCalendars.map((a) => a.activity_id));
+  uniqueKeys(inputs.calendarExceptions.map((e) => JSON.stringify([e.calendar_id, e.day])));
+  uniqueKeys((inputs.activityConstraints ?? []).map((c) => JSON.stringify([c.activity_id, c.kind])));
+  if (
+    (inputs.defaultCalendarId !== null && !calendars.has(inputs.defaultCalendarId)) ||
+    inputs.dependencies.some(
+      (d) => !activities.has(d.predecessor_id) || !activities.has(d.successor_id),
+    ) ||
+    inputs.activityProgress.some((p) => !activities.has(p.activity_id)) ||
+    inputs.activityCalendars.some(
+      (a) => !activities.has(a.activity_id) || !calendars.has(a.calendar_id),
+    ) ||
+    inputs.calendarExceptions.some((e) => !calendars.has(e.calendar_id)) ||
+    (inputs.activityConstraints ?? []).some((c) => !activities.has(c.activity_id))
+  )
+    throw Error('Unrelated frozen input identity');
+}
+
 export function forecastPayload(record: ForecastRevision): ForecastPayload {
   const payload = JSON.parse(record.payload_json) as ForecastPayload;
   if (payload?.policy !== FORECAST_POLICY && payload?.policy !== TARGET_FORECAST_POLICY)
@@ -160,6 +190,7 @@ export function forecastPayload(record: ForecastRevision): ForecastPayload {
     if (!Array.isArray(rows) || rows.some((row) => row?.project_id !== record.project_id))
       throw Error('Invalid or foreign forecast input');
   }
+  validateFrozenReferences(inputs);
   if (inputs.dataDate !== null) checkDay(inputs.dataDate);
   if (result.applyAllowed !== false) throw Error('Invalid forecast authority');
   if (result.calculationPossible === false) {
