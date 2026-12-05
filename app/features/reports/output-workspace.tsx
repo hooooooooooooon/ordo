@@ -1,15 +1,23 @@
 import { useState } from 'react';
 import { fromDay, type Snapshot } from '../../core/model.ts';
 import { GraphicSchedule } from './graphic-schedule.tsx';
+import {
+  buildGraphicComparison,
+  type GraphicSelection,
+} from '../../core/schedule-graphic-comparison.ts';
 import { buildGraphicReport } from '../../core/schedule-graphic-report.ts';
 import { buildScheduleReport, type ScheduleReport } from '../../core/schedule-report.ts';
 import { buildScheduleWorkbook, SCHEDULE_WORKBOOK_MIME } from '../../core/schedule-workbook.ts';
 import { WorkspaceHeading } from '../../components/layout/workspace-heading.tsx';
 import { Button } from '../../components/ui/button.tsx';
 
-function readGraphicReport(report: ScheduleReport) {
+function readGraphicReport(snapshot: Snapshot, report: ScheduleReport, selection: GraphicSelection) {
   try {
-    return { ok: true as const, report: buildGraphicReport(report) };
+    const comparison = buildGraphicComparison(snapshot, report, selection);
+    return {
+      ok: true as const,
+      report: buildGraphicReport(report, undefined, undefined, comparison),
+    };
   } catch (error) {
     return {
       ok: false as const,
@@ -21,8 +29,22 @@ function readGraphicReport(report: ScheduleReport) {
 export function OutputWorkspace({ snapshot, onExport }: { snapshot: Snapshot; onExport(): void }) {
   const report = buildScheduleReport(snapshot);
   const [graphic, setGraphic] = useState(false);
+  const [selection, setSelection] = useState<GraphicSelection>({
+    baselineId: '',
+    forecastId: '',
+    actual: false,
+  });
   const [exportError, setExportError] = useState<string | null>(null);
-  const graphics = graphic ? readGraphicReport(report) : null;
+  const selected = {
+    baselineId: snapshot.baselines.some((b) => b.id === selection.baselineId)
+      ? selection.baselineId
+      : '',
+    forecastId: snapshot.forecastRevisions?.some((f) => f.id === selection.forecastId)
+      ? selection.forecastId
+      : '',
+    actual: selection.actual,
+  };
+  const graphics = graphic ? readGraphicReport(snapshot, report, selected) : null;
   function exportWorkbook() {
     setExportError(null);
     try {
@@ -53,6 +75,48 @@ export function OutputWorkspace({ snapshot, onExport }: { snapshot: Snapshot; on
           </Button>
         </div>
       </WorkspaceHeading>
+      {graphic && (
+        <div className="row graphic-report-options">
+          <label>
+            Baseline{' '}
+            <select
+              aria-label="보고서 Baseline"
+              value={selected.baselineId}
+              onChange={(event) => setSelection({ ...selected, baselineId: event.target.value })}
+            >
+              <option value="">표시 안 함</option>
+              {snapshot.baselines.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name} · r{item.source_revision}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={selected.actual}
+              onChange={(event) => setSelection({ ...selected, actual: event.target.checked })}
+            />{' '}
+            Actual
+          </label>
+          <label>
+            Forecast{' '}
+            <select
+              aria-label="보고서 Forecast"
+              value={selected.forecastId}
+              onChange={(event) => setSelection({ ...selected, forecastId: event.target.value })}
+            >
+              <option value="">표시 안 함</option>
+              {(snapshot.forecastRevisions ?? []).map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name} · r{item.source_revision}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
       {exportError && <p role="alert">{exportError}</p>}
       {graphics ? (
         graphics.ok ? (
