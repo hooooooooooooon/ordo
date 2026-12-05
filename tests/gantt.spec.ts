@@ -67,6 +67,30 @@ test('move, resize, undo, redo, reopen against actual SQLite', async ({ page, re
     start_day: a.start_day,
     end_day: a.end_day,
   });
+  // Release an actual browser capture while the pointer is still depressed.
+  const svg = page.locator('.gantt svg');
+  await svg.evaluate((el) => {
+    el.addEventListener(
+      'gotpointercapture',
+      (event) => el.setAttribute('data-test-capture', String((event as PointerEvent).pointerId)),
+      { once: true },
+    );
+  });
+  await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(before.x + before.width / 2 + 36, before.y + before.height / 2);
+  await expect(svg).toHaveAttribute('data-test-capture', /\d+/);
+  await expect(group.first()).toHaveAttribute('opacity', '.2');
+  await svg.evaluate((el) => {
+    const id = Number(el.getAttribute('data-test-capture'));
+    if (!el.hasPointerCapture(id)) throw Error('Expected active capture');
+    el.releasePointerCapture(id);
+  });
+  await page.mouse.move(before.x + before.width / 2 + 48, before.y + before.height / 2);
+  await expect(group).toHaveCount(1);
+  await expect(group).not.toHaveAttribute('opacity', '.2');
+  await page.mouse.up();
+  expect(await read()).toEqual(p);
   await drag('move', 84);
   await expectSaved(a.start_day + 7, a.end_day + 7);
   await drag('start', 36);
@@ -224,4 +248,45 @@ test('short bars and milestones retain distinct hit areas at month scale', async
     })
     .toEqual([start + 4, start + 4]);
   await expect(milestone).toBeFocused();
+  await expect(page.locator('.gantt')).toHaveAttribute('aria-busy', 'false');
+  const read = async (): Promise<Snapshot> => {
+    const response = await request.get('/api?project=' + encodeURIComponent(p.project.id));
+    expect(response.ok()).toBeTruthy();
+    return response.json();
+  };
+  const beforeTouch = await read();
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+  async function touchDrag(target: typeof milestone, cancel: boolean) {
+    const box = await target.boundingBox();
+    if (!box) throw Error('Missing touch target');
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x, y, id: 1 }],
+    });
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: x + 12, y, id: 1 }],
+    });
+    await expect(page.locator('.gantt [data-id][opacity=".2"]')).toHaveCount(1);
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: cancel ? 'touchCancel' : 'touchEnd',
+      touchPoints: [],
+    });
+  }
+  await touchDrag(center, true);
+  await expect(page.locator('.gantt [data-id][opacity=".2"]')).toHaveCount(0);
+  expect(await read()).toEqual(beforeTouch);
+  await touchDrag(milestone, false);
+  await expect
+    .poll(async () => (await read()).project.revision)
+    .toBe(beforeTouch.project.revision + 1);
+  const afterTouch = await read();
+  expect(afterTouch.activities.find((a) => a.id === 'milestone')).toMatchObject({
+    start_day: start + 7,
+    end_day: start + 7,
+  });
+  await cdp.detach();
 });
