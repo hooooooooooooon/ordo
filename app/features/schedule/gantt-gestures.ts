@@ -276,8 +276,8 @@ export function bindGanttGestures(options: GestureOptions) {
       say('일정 변경 취소');
     }
   });
-  listen('lostpointercapture', () => {
-    if (gesture) {
+  listen('lostpointercapture', (e) => {
+    if (gesture?.id === e.pointerId) {
       clear();
       say('일정 변경 취소');
     }
