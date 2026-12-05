@@ -2,24 +2,27 @@ import { useState } from 'react';
 import { fromDay, type Snapshot } from '../../core/model.ts';
 import { GraphicSchedule } from './graphic-schedule.tsx';
 import { buildGraphicReport } from '../../core/schedule-graphic-report.ts';
-import { buildScheduleReport } from '../../core/schedule-report.ts';
+import { buildScheduleReport, type ScheduleReport } from '../../core/schedule-report.ts';
 import { buildScheduleWorkbook, SCHEDULE_WORKBOOK_MIME } from '../../core/schedule-workbook.ts';
 import { WorkspaceHeading } from '../../components/layout/workspace-heading.tsx';
 import { Button } from '../../components/ui/button.tsx';
+
+function readGraphicReport(report: ScheduleReport) {
+  try {
+    return { ok: true as const, report: buildGraphicReport(report) };
+  } catch (error) {
+    return {
+      ok: false as const,
+      error: error instanceof Error ? error.message : '그래픽 간트 생성 실패',
+    };
+  }
+}
 
 export function OutputWorkspace({ snapshot, onExport }: { snapshot: Snapshot; onExport(): void }) {
   const report = buildScheduleReport(snapshot);
   const [graphic, setGraphic] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
-  function graphicReport() {
-    try {
-      return <GraphicSchedule report={buildGraphicReport(report)} />;
-    } catch (error) {
-      return (
-        <p role="alert">{error instanceof Error ? error.message : '그래픽 간트 생성 실패'}</p>
-      );
-    }
-  }
+  const graphics = graphic ? readGraphicReport(report) : null;
   function exportWorkbook() {
     setExportError(null);
     try {
@@ -45,13 +48,19 @@ export function OutputWorkspace({ snapshot, onExport }: { snapshot: Snapshot; on
           <Button onClick={() => setGraphic(!graphic)}>
             {graphic ? '계획 일정표 보기' : '그래픽 간트 보기'}
           </Button>
-          <Button onClick={() => window.print()}>
+          <Button onClick={() => window.print()} disabled={graphics?.ok === false}>
             {graphic ? '그래픽 간트 인쇄' : '계획 일정표 인쇄'}
           </Button>
         </div>
       </WorkspaceHeading>
       {exportError && <p role="alert">{exportError}</p>}
-      {graphic ? graphicReport() : (
+      {graphics ? (
+        graphics.ok ? (
+          <GraphicSchedule report={graphics.report} />
+        ) : (
+          <p role="alert">{graphics.error}</p>
+        )
+      ) : (
         <article className="body report-sheet" aria-label="계획 일정표">
           <h2>{report.projectName} — 계획 일정표</h2>
           <p>
