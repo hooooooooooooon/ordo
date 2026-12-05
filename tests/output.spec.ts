@@ -59,6 +59,20 @@ test('report uses saved printable rows and excludes editor chrome in multipage p
   const pdf = await page.pdf({ preferCSSPageSize: true });
   expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
   expect((pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length).toBeGreaterThan(1);
+  await page.emulateMedia({ media: 'screen' });
+  await page.getByRole('button', { name: '그래픽 간트 보기' }).click();
+  const graphic = page.getByRole('article', { name: '그래픽 간트' });
+  await expect(graphic.locator('svg.graphic-report-page')).toHaveCount(5);
+  await expect(graphic.locator('[data-graphic-activity]')).toHaveCount(118);
+  await expect(graphic.locator('[data-graphic-bar="planned"]')).toHaveCount(118);
+  await expect(graphic.locator('[data-graphic-activity="' + p.project.id + '-1"]')).toHaveCount(
+    0,
+  );
+  await page.emulateMedia({ media: 'print' });
+  await expect(nav).toBeHidden();
+  const graphicalPdf = await page.pdf({ preferCSSPageSize: true });
+  expect(graphicalPdf.subarray(0, 5).toString()).toBe('%PDF-');
+  expect((graphicalPdf.toString('latin1').match(/\\/Type\\s*\\/Page\\b/g) ?? []).length).toBe(5);
   const current = await request.get('/api?project=' + encodeURIComponent(p.project.id));
   expect(await current.json()).toEqual(persisted);
 });
