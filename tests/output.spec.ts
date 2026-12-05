@@ -65,14 +65,14 @@ test('report uses saved printable rows and excludes editor chrome in multipage p
   await expect(graphic.locator('svg.graphic-report-page')).toHaveCount(5);
   await expect(graphic.locator('[data-graphic-activity]')).toHaveCount(118);
   await expect(graphic.locator('[data-graphic-bar="planned"]')).toHaveCount(118);
-  await expect(graphic.locator('[data-graphic-activity="' + p.project.id + '-1"]')).toHaveCount(
-    0,
-  );
+  await expect(
+    graphic.locator('[data-graphic-activity="' + p.project.id + '-1"]'),
+  ).toHaveCount(0);
   await page.emulateMedia({ media: 'print' });
   await expect(nav).toBeHidden();
   const graphicalPdf = await page.pdf({ preferCSSPageSize: true });
   expect(graphicalPdf.subarray(0, 5).toString()).toBe('%PDF-');
-  expect((graphicalPdf.toString('latin1').match(/\\/Type\\s*\\/Page\\b/g) ?? []).length).toBe(5);
+  expect((graphicalPdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length).toBe(5);
   const current = await request.get('/api?project=' + encodeURIComponent(p.project.id));
   expect(await current.json()).toEqual(persisted);
 });
