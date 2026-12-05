@@ -137,10 +137,11 @@ export function bindGanttGestures(options: GestureOptions) {
     if (e.button !== 0 || isBusy() || gesture) return;
     // Chromium may retarget touch to a nearby focusable element. Prefer the
     // exact hit region at the pointer coordinate when it belongs to this SVG.
-    const exact = e.pointerType === 'touch' ? document.elementFromPoint(e.clientX, e.clientY) : null;
-    const target = (exact && s.contains(exact) && exact.hasAttribute('data-mode')
-      ? exact
-      : e.target) as SVGElement;
+    const exact =
+      e.pointerType === 'touch' ? document.elementFromPoint(e.clientX, e.clientY) : null;
+    const target = (
+      exact && s.contains(exact) && exact.hasAttribute('data-mode') ? exact : e.target
+    ) as SVGElement;
     const id =
       target.closest('[data-id]')?.getAttribute('data-id') ?? target.getAttribute('data-reorder');
     const a = all.find((a) => a.id === id);
@@ -330,7 +331,13 @@ export function bindGanttGestures(options: GestureOptions) {
     const n =
       (e.key === 'ArrowLeft' ? -1 : 1) * (snap === 'week' ? 7 : snap === 'half-week' ? 3 : 1);
     const hit = (e.target as SVGElement).getAttribute('data-mode');
-    const mode = e.shiftKey ? 'end' : e.altKey ? 'start' : hit === 'start' || hit === 'end' ? hit : 'move';
+    const mode = e.shiftKey
+      ? 'end'
+      : e.altKey
+        ? 'start'
+        : hit === 'start' || hit === 'end'
+          ? hit
+          : 'move';
     void activityPatch([{ id: a.id, ...dragDates(a, mode, n, 'day') }]);
   });
   pane.scrollLeft = scrollX;

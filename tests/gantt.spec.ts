@@ -270,7 +270,14 @@ test('short bars and milestones retain distinct hit areas at month scale', async
     const x = box.x + box.width / 2;
     const y = box.y + box.height / 2;
     const mode = await target.getAttribute('data-mode');
-    await expect.poll(() => page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.getAttribute('data-mode'), { x, y })).toBe(mode);
+    await expect
+      .poll(() =>
+        page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.getAttribute('data-mode'), {
+          x,
+          y,
+        }),
+      )
+      .toBe(mode);
     await cdp.send('Input.dispatchTouchEvent', {
       type: 'touchStart',
       touchPoints: [{ x, y, id: 1 }],
