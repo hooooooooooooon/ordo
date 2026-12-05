@@ -1,0 +1,26 @@
+[
+  {
+    "template_key": "D01-15-1",
+    "version": 1,
+    "group_name": "BIM 및 종합조정",
+    "section": "조정",
+    "title": "BIM 수행계획 및 LOD",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-15-2",
+    "version": 1,
+    "group_name": "BIM 및 종합조정",
+    "section": "조정",
+    "title": "공종 간 간섭 검토",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-15-3",
+    "version": 1,
+    "group_name": "BIM 및 종합조정",
+    "section": "조정",
+    "title": "샤프트·천장·장비 반입 검토",
+    "metadata": {}
+  }
+]

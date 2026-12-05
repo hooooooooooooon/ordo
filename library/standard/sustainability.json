@@ -1,0 +1,26 @@
+[
+  {
+    "template_key": "D01-12-1",
+    "version": 1,
+    "group_name": "친환경",
+    "section": "에너지",
+    "title": "에너지절약계획 및 검토",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-12-2",
+    "version": 1,
+    "group_name": "친환경",
+    "section": "환경",
+    "title": "소음·전자파·환경 영향",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-12-3",
+    "version": 1,
+    "group_name": "친환경",
+    "section": "에너지",
+    "title": "신재생에너지 적용",
+    "metadata": {}
+  }
+]

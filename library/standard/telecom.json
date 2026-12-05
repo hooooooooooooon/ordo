@@ -1,0 +1,26 @@
+[
+  {
+    "template_key": "D01-8-1",
+    "version": 1,
+    "group_name": "통신",
+    "section": "인입",
+    "title": "통신 인입·MMR·다중 경로",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-8-2",
+    "version": 1,
+    "group_name": "통신",
+    "section": "계통",
+    "title": "백본 및 랙 연결",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-8-3",
+    "version": 1,
+    "group_name": "통신",
+    "section": "운영",
+    "title": "보안·출입·CCTV",
+    "metadata": {}
+  }
+]

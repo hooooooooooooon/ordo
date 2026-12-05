@@ -1,0 +1,26 @@
+[
+  {
+    "template_key": "D01-13-1",
+    "version": 1,
+    "group_name": "인증",
+    "section": "인증",
+    "title": "녹색건축 인증 대상 및 목표",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-13-2",
+    "version": 1,
+    "group_name": "인증",
+    "section": "인증",
+    "title": "건축물 에너지 관련 인증",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-13-3",
+    "version": 1,
+    "group_name": "인증",
+    "section": "인증",
+    "title": "Tier 등 민간 인증 범위",
+    "metadata": {}
+  }
+]

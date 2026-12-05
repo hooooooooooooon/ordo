@@ -1,0 +1,50 @@
+[
+  {
+    "template_key": "D01-2-1",
+    "version": 1,
+    "group_name": "DC 기본계획",
+    "section": "IT",
+    "title": "수전 목표 및 IT Load",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-2-2",
+    "version": 1,
+    "group_name": "DC 기본계획",
+    "section": "IT",
+    "title": "랙 밀도·수량 및 Hall 구성",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-2-3",
+    "version": 1,
+    "group_name": "DC 기본계획",
+    "section": "시스템",
+    "title": "PUE 목표 및 산정 경계",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-2-4",
+    "version": 1,
+    "group_name": "DC 기본계획",
+    "section": "시스템",
+    "title": "Tier·이중화 기준",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-2-5",
+    "version": 1,
+    "group_name": "DC 기본계획",
+    "section": "공간",
+    "title": "층별 프로그램 및 설비 면적",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-2-6",
+    "version": 1,
+    "group_name": "DC 기본계획",
+    "section": "운영",
+    "title": "반입·정비·증설 계획",
+    "metadata": {}
+  }
+]

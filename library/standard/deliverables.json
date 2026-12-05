@@ -1,0 +1,26 @@
+[
+  {
+    "template_key": "D01-17-1",
+    "version": 1,
+    "group_name": "성과품 납품",
+    "section": "납품",
+    "title": "단계별 도서 목록",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-17-2",
+    "version": 1,
+    "group_name": "성과품 납품",
+    "section": "납품",
+    "title": "공종별 계산서·시방서",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-17-3",
+    "version": 1,
+    "group_name": "성과품 납품",
+    "section": "납품",
+    "title": "실시설계 납품 및 검수",
+    "metadata": {}
+  }
+]

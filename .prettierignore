@@ -1,0 +1,13 @@
+build/
+.react-router/
+node_modules/
+coverage/
+playwright-report/
+test-results/
+data/
+package-lock.json
+migrations/
+library/standard/
+docs/archive/
+docs/verification/
+*.cmd

@@ -1,0 +1,42 @@
+[
+  {
+    "template_key": "D01-3-1",
+    "version": 1,
+    "group_name": "건축",
+    "section": "대지",
+    "title": "법규·대지 조건 및 건축 가능 외피",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-3-2",
+    "version": 1,
+    "group_name": "건축",
+    "section": "계획",
+    "title": "배치·코어·수직 동선",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-3-3",
+    "version": 1,
+    "group_name": "건축",
+    "section": "계획",
+    "title": "층고·하중·상면 및 지원실",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-3-4",
+    "version": 1,
+    "group_name": "건축",
+    "section": "계획",
+    "title": "방화구획·피난·방수",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-3-5",
+    "version": 1,
+    "group_name": "건축",
+    "section": "도서",
+    "title": "건축 평면·단면·입면",
+    "metadata": {}
+  }
+]

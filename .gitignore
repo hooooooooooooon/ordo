@@ -1,0 +1,12 @@
+node_modules/
+.react-router/
+build/
+data/
+*.sqlite*
+playwright-report/
+test-results/
+drizzle-generated/
+.env
+.env.*
+!.env.example
+public/offline/

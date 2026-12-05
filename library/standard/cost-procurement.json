@@ -1,0 +1,26 @@
+[
+  {
+    "template_key": "D01-16-1",
+    "version": 1,
+    "group_name": "공사비 및 발주",
+    "section": "비용",
+    "title": "공사비 기준 및 예산",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-16-2",
+    "version": 1,
+    "group_name": "공사비 및 발주",
+    "section": "발주",
+    "title": "장기납기 장비 및 발주 분리",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-16-3",
+    "version": 1,
+    "group_name": "공사비 및 발주",
+    "section": "비용",
+    "title": "VE 및 변경 영향",
+    "metadata": {}
+  }
+]
