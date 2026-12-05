@@ -101,6 +101,19 @@ test('historical reader refuses unknown policies and invalid result witnesses', 
     const invalid = structuredClone(result);
     invalid.rows[0]!.remainingFinish = Number.MAX_SAFE_INTEGER;
     assert.equal(forged({ ...payload, result: invalid }).ok, false);
+    const duplicate = structuredClone(payload);
+    duplicate.inputs.activities.push(duplicate.inputs.activities[0]!);
+    assert.equal(forged(duplicate).ok, false);
+    const unrelated = structuredClone(payload);
+    unrelated.inputs.dependencies[0]!.predecessor_id = 'unrelated';
+    assert.equal(forged(unrelated).ok, false);
+    const foreign = structuredClone(payload);
+    foreign.inputs.activities[0]!.project_id = 'foreign';
+    assert.equal(forged(foreign).ok, false);
+    const unknownCalendar = structuredClone(payload);
+    unknownCalendar.inputs.defaultCalendarId = 'unknown-calendar';
+    assert.equal(forged(unknownCalendar).ok, false);
+    assert.deepEqual(forecastPayload(record), payload);
   } finally {
     store.db.close();
   }
