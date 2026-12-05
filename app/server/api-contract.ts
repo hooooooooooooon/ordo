@@ -45,20 +45,25 @@ export function isJsonContentType(value: string | null | undefined): boolean {
   return value?.split(';', 1)[0]?.trim().toLowerCase() === 'application/json';
 }
 
-export function rejectOversizedBody(contentLength: string | null | undefined) {
-  if (Number(contentLength) > MAX_API_BODY_BYTES) throw new ApiBodyTooLarge('Too large');
-}
-
 // Count wire bytes and decode once, including UTF-8 characters split across chunks.
 // Both supported HTTP runtimes use the same command envelope and size boundary.
-export async function readApiCommand(chunks: AsyncIterable<Uint8Array>) {
+export async function readApiCommand(
+  chunks: AsyncIterable<Uint8Array>,
+  contentLength?: string | null,
+) {
   const parts: Uint8Array[] = [];
   let size = 0;
+  let oversized = Number(contentLength) > MAX_API_BODY_BYTES;
   for await (const chunk of chunks) {
     size += chunk.byteLength;
-    if (size > MAX_API_BODY_BYTES) throw new ApiBodyTooLarge('Too large');
-    parts.push(chunk);
+    if (size > MAX_API_BODY_BYTES) oversized = true;
+    if (oversized) {
+      // Drain the request without retaining any more bytes so that both HTTP
+      // servers can return a reliable 413 rather than resetting the connection.
+      parts.length = 0;
+    } else parts.push(chunk);
   }
+  if (oversized) throw new ApiBodyTooLarge('Too large');
   const text = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(parts));
   return input.parse(JSON.parse(text));
 }

@@ -5,7 +5,6 @@ import {
   isJsonContentType,
   MAX_API_BODY_BYTES,
   readApiCommand,
-  rejectOversizedBody,
 } from '../app/server/api-contract.ts';
 
 async function* chunks(...parts: Uint8Array[]) {
@@ -29,8 +28,10 @@ test('shared HTTP command boundary preserves split Korean UTF-8 and rejects inva
 });
 
 test('shared HTTP command boundary counts actual bytes before decoding', async () => {
-  assert.throws(() => rejectOversizedBody(String(MAX_API_BODY_BYTES + 1)), ApiBodyTooLarge);
-  assert.doesNotThrow(() => rejectOversizedBody(String(MAX_API_BODY_BYTES)));
+  await assert.rejects(
+    readApiCommand(chunks(Buffer.from('{}')), String(MAX_API_BODY_BYTES + 1)),
+    ApiBodyTooLarge,
+  );
   await assert.rejects(
     readApiCommand(chunks(Buffer.alloc(MAX_API_BODY_BYTES), Buffer.alloc(1))),
     ApiBodyTooLarge,

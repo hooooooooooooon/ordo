@@ -74,6 +74,8 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
       method: 'POST',
       headers: { 'content-type': 'application/json', ...headers },
       body: JSON.stringify(body),
+    }).catch((error: unknown) => {
+      throw Error('HTTP request failed (expected ' + status + ')', { cause: error });
     });
     const text = await response.text();
     assert.equal(response.status, status, text.slice(0, 500));

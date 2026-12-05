@@ -6,7 +6,6 @@ import {
   ApiBodyTooLarge,
   isJsonContentType,
   readApiCommand,
-  rejectOversizedBody,
 } from '../app/server/api-contract.ts';
 
 const port = Number(process.env.PORT ?? 4173);
@@ -51,8 +50,7 @@ const server = createServer(async (req, res) => {
         if (!isJsonContentType(req.headers['content-type'])) {
           return send(415, 'Unsupported', 'text/plain');
         }
-        rejectOversizedBody(req.headers['content-length']);
-        const command = await readApiCommand(req.iterator({ destroyOnReturn: false }));
+        const command = await readApiCommand(req, req.headers['content-length']);
         return send(200, JSON.stringify(store().command(command)));
       }
       return send(405, 'Method not allowed', 'text/plain');
@@ -71,7 +69,6 @@ const server = createServer(async (req, res) => {
     }
     return send(404, 'Not found', 'text/plain');
   } catch (e) {
-    if (e instanceof ApiBodyTooLarge) req.resume();
     send(
       e instanceof ApiBodyTooLarge ? 413 : e instanceof Conflict ? 409 : 400,
       JSON.stringify({ error: e instanceof Error ? e.message : '오류' }),

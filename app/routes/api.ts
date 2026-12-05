@@ -2,7 +2,6 @@ import {
   ApiBodyTooLarge,
   isJsonContentType,
   readApiCommand,
-  rejectOversizedBody,
   webBodyChunks,
 } from '../server/api-contract.ts';
 import { Conflict, store } from '../server/store.ts';
@@ -35,8 +34,10 @@ export async function action({ request }: { request: Request }) {
     const origin = request.headers.get('origin');
     if (origin && origin !== new URL(request.url).origin)
       return new Response('Forbidden', { status: 403 });
-    rejectOversizedBody(request.headers.get('content-length'));
-    const command = await readApiCommand(webBodyChunks(request.body));
+    const command = await readApiCommand(
+      webBodyChunks(request.body),
+      request.headers.get('content-length'),
+    );
     return Response.json(store().command(command));
   } catch (e) {
     return fail(e);
