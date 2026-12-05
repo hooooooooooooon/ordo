@@ -2,11 +2,7 @@ import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve, extname } from 'node:path';
 import { Conflict, store } from '../app/server/store.ts';
-import {
-  ApiBodyTooLarge,
-  isJsonContentType,
-  readApiCommand,
-} from '../app/server/api-contract.ts';
+import { ApiBodyTooLarge, isJsonContentType, readApiCommand } from '../app/server/api-contract.ts';
 
 const port = Number(process.env.PORT ?? 4173);
 const directory = resolve('build/offline');
