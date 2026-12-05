@@ -224,3 +224,29 @@
     break-inside: avoid;
   }
 }
+
+/* Graphical pages are intentionally independent of the editable Gantt viewport. */
+.graphic-report-page {
+  display: block;
+  width: 100%;
+  min-width: 960px;
+  height: auto;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+}
+@media print {
+  .graphic-report-page {
+    width: 396mm;
+    max-width: 100%;
+    min-width: 0;
+    height: auto;
+    margin: 0;
+    border: 0;
+    break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .graphic-report-page + .graphic-report-page {
+    break-before: page;
+  }
+}
