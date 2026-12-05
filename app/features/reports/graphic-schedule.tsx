@@ -36,8 +36,8 @@ function GraphicPage({ page, report }: { page: GraphicReportPage; report: Graphi
         {report.projectName} — 계획 간트
       </text>
       <text x={20} y={52}>
-        Revision {report.revision} / {page.months[0]?.label} – {page.months.at(-1)?.label} / Data Date{' '}
-        {report.dataDate === null ? '—' : fromDay(report.dataDate)}
+        Revision {report.revision} / {page.months[0]?.label} – {page.months.at(-1)?.label} / Data
+        Date {report.dataDate === null ? '—' : fromDay(report.dataDate)}
       </text>
       <text x={20} y={70} fontSize={11}>
         월 4주 / 8반주 압축 좌표 · 종료일은 배타적 경계 · 꺾쇠는 기간 계속
