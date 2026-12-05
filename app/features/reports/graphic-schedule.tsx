@@ -89,7 +89,13 @@ function GraphicPage({ page, report }: { page: GraphicReportPage; report: Graphi
             <text x={28} y={y + 13} clipPath={`url(#${clip}-name-${i})`}>
               {label}
             </text>
-            <text x={28} y={y + 26} fontSize={10} fill="#566573" clipPath={`url(#${clip}-name-${i})`}>
+            <text
+              x={28}
+              y={y + 26}
+              fontSize={10}
+              fill="#566573"
+              clipPath={`url(#${clip}-name-${i})`}
+            >
               {row.discipline} / {row.wbsCode ?? '—'}
             </text>
             <line x1={20} x2={right} y1={y + ROW} y2={y + ROW} stroke="#e1e5e9" />
