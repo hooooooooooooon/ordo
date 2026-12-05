@@ -128,13 +128,30 @@ export function forecastInputKey(inputs: ForecastInputs): string {
   });
 }
 
+// Explicit policy dispatch is the calculation boundary. The current two
+// policies share the retained-logic kernel but have distinct target contracts.
+// A future incompatible kernel must receive its own policy, not replace these
+// implementations. Historical readers never invoke this calculation.
+export function calculateForecastForPolicy(
+  policy: ForecastPayload['policy'],
+  inputs: ForecastInputs,
+): StatusedResult {
+  switch (policy) {
+    case FORECAST_POLICY:
+      if (inputs.targetFinishDay != null) throw Error('Unexpected legacy target finish');
+      return analyzeStatusedCpm(inputs);
+    case TARGET_FORECAST_POLICY:
+      if (inputs.targetFinishDay == null) throw Error('Missing target finish input');
+      return analyzeStatusedCpm(inputs);
+    default:
+      throw Error('Unsupported forecast policy');
+  }
+}
+
 export function captureForecast(snapshot: ForecastInputs): ForecastPayload {
   const inputs = captureForecastInputs(snapshot);
-  return {
-    policy: inputs.targetFinishDay == null ? FORECAST_POLICY : TARGET_FORECAST_POLICY,
-    inputs,
-    result: analyzeStatusedCpm(inputs),
-  };
+  const policy = inputs.targetFinishDay == null ? FORECAST_POLICY : TARGET_FORECAST_POLICY;
+  return { policy, inputs, result: calculateForecastForPolicy(policy, inputs) };
 }
 
 function uniqueKeys(keys: string[]) {
@@ -251,18 +268,39 @@ export function forecastPayload(record: ForecastRevision): ForecastPayload {
   }
   if (seen.size !== expected.size || result.finish !== finish)
     throw Error('Incomplete forecast result');
-  const edges = new Set(inputs.dependencies.map((edge) => edge.id));
-  if (!Array.isArray(result.excludedEdges) || result.excludedEdges.some((id) => !edges.has(id)))
+  const edges = new Map(inputs.dependencies.map((edge) => [edge.id, edge]));
+  const expectedExcluded = new Set(
+    inputs.dependencies
+      .filter((edge) => !expected.has(edge.predecessor_id) || !expected.has(edge.successor_id))
+      .map((edge) => edge.id),
+  );
+  if (!Array.isArray(result.excludedEdges)) throw Error('Invalid excluded relationship');
+  const excluded = uniqueKeys(result.excludedEdges);
+  if (
+    excluded.size !== expectedExcluded.size ||
+    [...excluded].some((id) => !expectedExcluded.has(id))
+  )
     throw Error('Invalid excluded relationship');
+  const rows = new Map(result.rows.map((row) => [row.id, row]));
+  const violations = new Set<string>();
   for (const violation of result.violations) {
+    const edge = edges.get(violation.relationshipId);
+    const row = rows.get(violation.activityId);
     if (
-      !edges.has(violation.relationshipId) ||
-      !seen.has(violation.activityId) ||
+      !edge ||
+      !row ||
+      edge.successor_id !== row.id ||
+      excluded.has(edge.id) ||
+      violations.has(edge.id) ||
       !['actual', 'forecast'].includes(violation.source)
     )
       throw Error('Invalid forecast relationship violation');
+    const fixed = edge.kind[1] === 'S' ? row.actualStart : row.actualFinish;
     checkDay(violation.required);
     checkDay(violation.actual);
+    if (fixed !== violation.actual || violation.required <= violation.actual)
+      throw Error('Invalid forecast relationship boundary');
+    violations.add(edge.id);
   }
   if (result.constraintFeasible !== undefined && typeof result.constraintFeasible !== 'boolean')
     throw Error('Invalid constraint feasibility');

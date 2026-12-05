@@ -120,6 +120,45 @@ test('historical reader refuses unknown policies and invalid result witnesses', 
     const unknownCalendar = structuredClone(payload);
     unknownCalendar.inputs.defaultCalendarId = 'unknown-calendar';
     assert.equal(forged(unknownCalendar).ok, false);
+    const first = result.rows[0]!;
+    const second = result.rows[1]!;
+    const edge = {
+      id: 'diagnostic-edge',
+      project_id: record.project_id,
+      predecessor_id: first.id,
+      successor_id: second.id,
+      kind: 'FS',
+      lag_days: 0,
+    };
+    const inputs = { ...payload.inputs, dependencies: [...payload.inputs.dependencies, edge] };
+    assert.equal(
+      forged({
+        ...payload,
+        inputs,
+        result: {
+          ...result,
+          violations: [
+            ...result.violations,
+            {
+              relationshipId: edge.id,
+              activityId: first.id,
+              required: first.calculatedStart + 1,
+              actual: first.calculatedStart,
+              source: 'forecast',
+            },
+          ],
+        },
+      }).ok,
+      false,
+    );
+    assert.equal(
+      forged({
+        ...payload,
+        inputs,
+        result: { ...result, excludedEdges: [...result.excludedEdges, edge.id] },
+      }).ok,
+      false,
+    );
     assert.deepEqual(forecastPayload(record), payload);
   } finally {
     store.db.close();

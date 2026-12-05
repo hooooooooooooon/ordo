@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { analyzeWorkingCpm } from '../app/core/working-cpm.ts';
 import { analyzeStatusedCpm } from '../app/core/statused-cpm.ts';
 import {
+  calculateForecastForPolicy,
   captureForecast,
   forecastIsCurrent,
   forecastPayload,
@@ -68,6 +69,13 @@ test('target is independent, revision guarded, and captured in a distinct foreca
     assert.throws(() => command('target_finish', { target_finish_day: 1.5 }));
     const current = captureForecast(p);
     assert.equal(current.policy, TARGET_FORECAST_POLICY);
+    assert.deepEqual(calculateForecastForPolicy(FORECAST_POLICY, legacy.inputs), legacy.result);
+    assert.deepEqual(
+      calculateForecastForPolicy(TARGET_FORECAST_POLICY, current.inputs),
+      current.result,
+    );
+    assert.throws(() => calculateForecastForPolicy(TARGET_FORECAST_POLICY, legacy.inputs));
+    assert.throws(() => calculateForecastForPolicy(FORECAST_POLICY, current.inputs));
     assert.ok(current.result.calculationPossible);
     assert.equal(current.result.finish, natural.finish);
     assert.equal(current.result.targetOverrunDays, 2);

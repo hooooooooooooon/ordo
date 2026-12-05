@@ -1,7 +1,11 @@
 import type { ActivityPatch, Snapshot } from './model.ts';
 import { analyzeProjectCpm } from './project-cpm.ts';
-import { analyzeStatusedCpm } from './statused-cpm.ts';
-import { forecastIsCurrent, forecastPayload, type ForecastRevision } from './forecast-revision.ts';
+import {
+  calculateForecastForPolicy,
+  forecastIsCurrent,
+  forecastPayload,
+  type ForecastRevision,
+} from './forecast-revision.ts';
 
 export type ForecastApplication = {
   id: string;
@@ -52,7 +56,10 @@ function prepare(record: ForecastRevision, snapshot: Snapshot): ForecastApplyPla
 
   // Do not trust stored or client-provided date patches. Reproduce the frozen
   // result with its versioned policy before deriving the transaction inputs.
-  if (JSON.stringify(analyzeStatusedCpm(payload.inputs)) !== JSON.stringify(result))
+  if (
+    JSON.stringify(calculateForecastForPolicy(payload.policy, payload.inputs)) !==
+    JSON.stringify(result)
+  )
     throw Error('Forecast result cannot be reproduced');
 
   const rows = new Map(result.rows.map((row) => [row.id, row]));
@@ -105,7 +112,7 @@ function prepare(record: ForecastRevision, snapshot: Snapshot): ForecastApplyPla
   // application that would leave an invalid stored plan relationship.
   if (analyzeProjectCpm(candidate).violations.length)
     throw Error('Applied plan would violate a stored relationship');
-  const checked = analyzeStatusedCpm(candidate);
+  const checked = calculateForecastForPolicy(payload.policy, candidate);
   if (
     !checked.calculationPossible ||
     checked.constraintFeasible === false ||
