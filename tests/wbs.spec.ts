@@ -468,3 +468,96 @@ test('WBS reorder scrolls vertically, cancels hidden drops, and commits one visi
   expect(rank(after, ids[0]!)).toBe(rank(snapshot, targetId!));
   expect(after.activities).toEqual(snapshot.activities);
 });
+
+test('captured WBS reorder cannot commit another group or a target outside the pane', async ({
+  page,
+  request,
+}) => {
+  const created = await request.post('/api', {
+    data: { op: 'create', name: 'WBS invalid drops' },
+  });
+  expect(created.ok()).toBeTruthy();
+  let p: Snapshot = await created.json();
+  const pid = p.project.id;
+  const command = async (op: string, fields: object) => {
+    const response = await request.post('/api', {
+      data: { op, project: pid, revision: p.project.revision, ...fields },
+    });
+    expect(response.ok()).toBeTruthy();
+    p = await response.json();
+  };
+  const read = async (): Promise<Snapshot> => {
+    const response = await request.get('/api?project=' + encodeURIComponent(pid));
+    expect(response.ok()).toBeTruthy();
+    return response.json();
+  };
+  const first = pid + '-first';
+  const second = pid + '-second';
+  for (const [id, order] of [
+    [first, 0],
+    [second, 1],
+  ] as const) {
+    await command('wbs_save', {
+      patch: { id, parent_id: null, code: String(order + 1), name: id, sort_order: order },
+    });
+  }
+  const a = pid + '-a';
+  const b = pid + '-b';
+  const c = pid + '-c';
+  const start = toDay('2026-12-04');
+  await command('save', {
+    table: 'activities',
+    patches: [a, b, c].map((id, i) => ({
+      id,
+      name: id,
+      group_name: '건축',
+      start_day: start,
+      end_day: start + 3,
+      sort_order: i * 10,
+      create_wbs_id: i === 2 ? second : first,
+    })),
+  });
+  await page.goto('/');
+  await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(pid);
+  await page.getByRole('combobox', { name: '간트 그룹 기준' }).selectOption('wbs');
+  const pane = page.locator('.gantt');
+  const handle = (id: string) => pane.locator('[data-reorder="' + id + '"]');
+  const preview = pane.locator('[data-gesture-preview]');
+  await expect(handle(a)).toBeVisible();
+  const begin = async () => {
+    const box = await handle(a).boundingBox();
+    if (!box) throw Error('Missing source handle');
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+  };
+  const target = await handle(b).boundingBox();
+  const foreign = await handle(c).boundingBox();
+  const bounds = await pane.boundingBox();
+  if (!target || !foreign || !bounds) throw Error('Missing WBS drop geometry');
+  await begin();
+  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2);
+  await expect(preview).toHaveCount(1);
+  await page.mouse.move(foreign.x + foreign.width / 2, foreign.y + foreign.height / 2);
+  await expect(preview).toHaveCount(0);
+  await page.mouse.up();
+  expect(await read()).toEqual(p);
+
+  await begin();
+  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2);
+  await expect(preview).toHaveCount(1);
+  await page.mouse.move(bounds.x - 8, target.y + target.height / 2);
+  await expect(preview).toHaveCount(0);
+  await page.mouse.up();
+  expect(await read()).toEqual(p);
+
+  await begin();
+  await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2);
+  await page.mouse.up();
+  await expect.poll(async () => (await read()).project.revision).toBe(p.project.revision + 1);
+  const saved = await read();
+  expect(saved.activityControls.find((item) => item.activity_id === a)?.wbs_sort_order).toBe(1);
+  expect(saved.activityControls.find((item) => item.activity_id === c)).toEqual(
+    p.activityControls.find((item) => item.activity_id === c),
+  );
+  expect(saved.activities).toEqual(p.activities);
+});

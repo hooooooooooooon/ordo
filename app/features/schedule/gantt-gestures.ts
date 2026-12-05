@@ -125,6 +125,11 @@ export function bindGanttGestures(options: GestureOptions) {
     }
     if (t.node) {
       t.node.setAttribute('pointer-events', 'none');
+      t.node.setAttribute('aria-hidden', 'true');
+      t.node.setAttribute('data-gesture-preview', '');
+      // A preview is never an additional keyboard or selection target.
+      for (const control of t.node.querySelectorAll('[tabindex]'))
+        control.removeAttribute('tabindex');
       s.insertBefore(t.node, s.querySelector('[data-frozen-layer]'));
     }
   }
@@ -165,6 +170,7 @@ export function bindGanttGestures(options: GestureOptions) {
     if (!t || e.pointerId !== t.id) return;
     lastPointer = e;
     const delta = (px(e) - t.startX) / ppd;
+    const previous = t.preview;
     if (t.mode === 'reorder') {
       t.rowY = py(e);
     } else if (t.mode === 'create') {
@@ -172,6 +178,13 @@ export function bindGanttGestures(options: GestureOptions) {
         b = a + snapDelta(delta, snap);
       t.preview = dateRange(a, b);
     } else if (t.a) t.preview = dragDates(t.a, t.mode, delta, snap);
+    if (
+      previous &&
+      t.preview &&
+      previous.start_day === t.preview.start_day &&
+      previous.end_day === t.preview.end_day
+    )
+      return;
     drawPreview(t);
     if (t.preview)
       say(`미리보기 · ${fromDay(t.preview.start_day)} → ${fromDay(t.preview.end_day)}`);

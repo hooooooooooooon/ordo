@@ -81,6 +81,13 @@ test('move, resize, undo, redo, reopen against actual SQLite', async ({ page, re
   await page.mouse.move(before.x + before.width / 2 + 36, before.y + before.height / 2);
   await expect(svg).toHaveAttribute('data-test-capture', /\d+/);
   await expect(group.first()).toHaveAttribute('opacity', '.2');
+  const preview = svg.locator('[data-gesture-preview]');
+  await expect(preview).toHaveCount(1);
+  await expect(preview).toHaveAttribute('aria-hidden', 'true');
+  await expect(preview.locator('[tabindex]')).toHaveCount(0);
+  await preview.evaluate((el) => el.setAttribute('data-test-retained', 'true'));
+  await page.mouse.move(before.x + before.width / 2 + 37, before.y + before.height / 2);
+  await expect(preview).toHaveAttribute('data-test-retained', 'true');
   await svg.evaluate((el) => {
     const id = Number(el.getAttribute('data-test-capture'));
     if (!el.hasPointerCapture(id)) throw Error('Expected active capture');
@@ -288,5 +295,34 @@ test('short bars and milestones retain distinct hit areas at month scale', async
     start_day: start + 7,
     end_day: start + 7,
   });
+  await expect(page.locator('.gantt')).toHaveAttribute('aria-busy', 'false');
+  await touchDrag(center, false);
+  await expect
+    .poll(async () => (await read()).project.revision)
+    .toBe(beforeTouch.project.revision + 2);
+  expect((await read()).activities.find((a) => a.id === 'short')).toMatchObject({
+    start_day: start + 3,
+    end_day: start + 6,
+  });
+  await expect(page.locator('.gantt')).toHaveAttribute('aria-busy', 'false');
+  await touchDrag(right, false);
+  await expect
+    .poll(async () => (await read()).project.revision)
+    .toBe(beforeTouch.project.revision + 3);
+  expect((await read()).activities.find((a) => a.id === 'short')).toMatchObject({
+    start_day: start + 3,
+    end_day: start + 9,
+  });
+  await expect(page.locator('.gantt')).toHaveAttribute('aria-busy', 'false');
+  await touchDrag(left, false);
+  await expect
+    .poll(async () => (await read()).project.revision)
+    .toBe(beforeTouch.project.revision + 4);
+  expect((await read()).activities.find((a) => a.id === 'short')).toMatchObject({
+    start_day: start + 6,
+    end_day: start + 9,
+  });
+  await expect(page.locator('.gantt')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('[data-gesture-preview]')).toHaveCount(0);
   await cdp.detach();
 });
