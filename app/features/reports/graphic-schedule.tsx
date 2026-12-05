@@ -89,7 +89,7 @@ function GraphicPage({ page, report }: { page: GraphicReportPage; report: Graphi
             <text x={28} y={y + 13} clipPath={`url(#${clip}-name-${i})`}>
               {label}
             </text>
-            <text x={28} y={y + 26} fontSize={10} fill="#566573">
+            <text x={28} y={y + 26} fontSize={10} fill="#566573" clipPath={`url(#${clip}-name-${i})`}>
               {row.discipline} / {row.wbsCode ?? '—'}
             </text>
             <line x1={20} x2={right} y1={y + ROW} y2={y + ROW} stroke="#e1e5e9" />
@@ -141,13 +141,29 @@ function GraphicPage({ page, report }: { page: GraphicReportPage; report: Graphi
                   ) : (
                     <rect x={left} y={top} width={right - left} height={3} fill={style.color} />
                   )}
+                  {comparison.continuesBefore && (
+                    <path
+                      data-graphic-continuation="before"
+                      d={`M ${left + 5} ${top - 1} l -5 2.5 5 2.5`}
+                      stroke={style.color}
+                      fill="none"
+                    />
+                  )}
+                  {comparison.continuesAfter && (
+                    <path
+                      data-graphic-continuation="after"
+                      d={`M ${right - 5} ${top - 1} l 5 2.5 -5 2.5`}
+                      stroke={style.color}
+                      fill="none"
+                    />
+                  )}
                 </g>
               );
             })}
           </g>
         );
       })}
-      {report.legend.map(({ kind, label }, i) => {
+      {report.legend.map(({ kind, label, sourcePolicy }, i) => {
         const left = 20 + i * 470;
         return (
           <g key={kind}>
@@ -159,13 +175,18 @@ function GraphicPage({ page, report }: { page: GraphicReportPage; report: Graphi
             <text x={left + 18} y={912} fontSize={11} clipPath={`url(#${clip}-legend-${i})`}>
               {label}
             </text>
+            {sourcePolicy && (
+              <text x={left + 18} y={925} fontSize={10} fill="#566573" data-graphic-source-policy>
+                {sourcePolicy}
+              </text>
+            )}
           </g>
         );
       })}
-      <text x={20} y={930} fill="#566573">
+      <text x={20} y={946} fill="#566573">
         ORDO · 저장 계획 일정 · {report.policy}
       </text>
-      <text x={WIDTH - 20} y={930} textAnchor="end">
+      <text x={WIDTH - 20} y={946} textAnchor="end">
         {page.number} / {report.pages.length}
       </text>
     </svg>

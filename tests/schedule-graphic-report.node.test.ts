@@ -133,6 +133,10 @@ test('graphic comparison uses saved baseline and forecast intervals, not current
     const report = buildScheduleReport(p);
     const comparison = buildGraphicComparison(p, report, selection);
     assert.equal(comparison.legend.length, 3);
+    assert.equal(
+      comparison.legend.find((entry) => entry.kind === 'forecast')?.sourcePolicy,
+      'retained-logic-v1',
+    );
     assert.deepEqual(
       comparison.spans.find((span) => span.kind === 'forecast' && span.activityId === 'b'),
       { activityId: 'b', kind: 'forecast', start: feb, end: feb + 4 },
@@ -150,6 +154,10 @@ test('graphic comparison uses saved baseline and forecast intervals, not current
       graphic.pages.map((page) => page.months[0]!.label),
       ['2028-01', '2028-02', '2028-03', '2028-04'],
     );
+    const january = graphic.pages[0]!.rows.find((item) => item.row.id === 'a')!;
+    const february = graphic.pages[1]!.rows.find((item) => item.row.id === 'a')!;
+    assert.equal(january.layers.find((layer) => layer.kind === 'actual')?.bar.continuesAfter, true);
+    assert.equal(february.layers.find((layer) => layer.kind === 'actual')?.bar.continuesBefore, true);
     assert.equal(graphic.pages[1]!.rows.find((item) => item.row.id === 'b')!.layers.length, 2);
     assert.equal(graphic.pages[1]!.rows.find((item) => item.row.id === 'b')!.bar, null);
     assert.ok(graphic.pages[3]!.rows.find((item) => item.row.id === 'b')!.bar);

@@ -24,7 +24,7 @@ export type GraphicSpan = {
   ongoing?: boolean;
 };
 export type GraphicComparison = {
-  legend: { kind: GraphicLayerKind; label: string }[];
+  legend: { kind: GraphicLayerKind; label: string; sourcePolicy?: string }[];
   spans: GraphicSpan[];
 };
 

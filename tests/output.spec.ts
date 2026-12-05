@@ -141,6 +141,7 @@ test('graphical output selects saved comparison layers without writing the proje
   await expect(graphic.locator('[data-graphic-layer="baseline"]')).toHaveCount(2);
   await expect(graphic.locator('[data-graphic-layer="actual"]')).toHaveCount(1);
   await expect(graphic.locator('[data-graphic-layer="forecast"]')).toHaveCount(1);
+  await expect(graphic.locator('[data-graphic-source-policy]')).toHaveText('retained-logic-v1');
   const row = graphic.locator('[data-graphic-activity="' + b + '"]');
   const planned = await row.locator('[data-graphic-bar="planned"] rect').first().getAttribute('x');
   const forecast = await row.locator('[data-graphic-layer="forecast"] rect').getAttribute('x');

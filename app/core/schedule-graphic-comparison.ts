@@ -82,6 +82,7 @@ export function buildGraphicComparison(
     }
     output.legend.push({
       kind: 'forecast',
+      sourcePolicy: payload.policy,
       label:
         'Forecast r' +
         record.source_revision +
