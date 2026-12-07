@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openStore } from '../app/server/store.ts';
 import { toDay, type Snapshot } from '../app/core/model.ts';
-import { previewChecklistProfile, previewScheduleTemplate } from '../app/core/schedule-template.ts';
+import { previewChecklistProfile, previewScheduleTemplate, reviewScheduleTemplate } from '../app/core/schedule-template.ts';
 import { compileCalendar, WEEKDAYS } from '../app/core/calendar.ts';
 import { analyzeProjectCpm } from '../app/core/project-cpm.ts';
 
@@ -211,6 +211,41 @@ test('checklist profile applies missing definitions only to existing and blank p
     assert.equal(generated.links.length, 245);
     assert.equal(generated.activities.length, 73);
     assert.equal(generated.checklists.length, 311);
+  } finally {
+    store.db.close();
+  }
+});
+
+// Matching codes are a review aid, never permission to overwrite a saved schedule.
+test('existing schedule reference comparison is read-only and detects explicit code differences', () => {
+  const store = openStore(':memory:');
+  try {
+    let p = store.command({ op: 'create', name: 'Reference comparison' }) as Snapshot;
+    const input = {
+      profile: 'DC-NEW',
+      version: 1,
+      anchor: toDay('2026-12-07'),
+      includeReview: true,
+    } as const;
+    p = store.command({
+      op: 'schedule_template_apply',
+      project: p.project.id,
+      revision: p.project.revision,
+      confirmed: true,
+      ...input,
+    }) as Snapshot;
+    const equal = reviewScheduleTemplate(p, input);
+    assert.equal(equal.missing, 0);
+    assert.equal(equal.conflicts, 0);
+    assert.equal(equal.matched, equal.rows.length);
+    assert.equal(equal.extraActivities, 0);
+    const changed = structuredClone(p);
+    changed.activities[0]!.name = 'Changed name';
+    changed.dependencies[0]!.lag_days += 1;
+    const difference = reviewScheduleTemplate(changed, input);
+    assert.equal(difference.conflicts, 2);
+    assert.throws(() => previewScheduleTemplate(p, input));
+    assert.deepEqual(store.snapshot(p.project.id), p);
   } finally {
     store.db.close();
   }

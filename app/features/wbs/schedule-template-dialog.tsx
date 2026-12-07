@@ -4,6 +4,7 @@ import { DC_PROFILE } from '../../core/dc-schedule-standard.ts';
 import type { CoolingProfile } from '../../core/dc-schedule-standard-v2.ts';
 import {
   previewScheduleTemplate,
+  reviewScheduleTemplate,
   type ScheduleTemplateInput,
 } from '../../core/schedule-template.ts';
 import type { WorkspaceActions } from '../../client/workspace-contract.ts';
@@ -18,19 +19,21 @@ type Props = {
   actions: WorkspaceActions;
   onClose(): void;
   onApplied?(): void;
+  reviewOnly?: boolean;
 };
 
-export function ScheduleTemplateDialog({ snapshot, busy, actions, onClose, onApplied }: Props) {
+export function ScheduleTemplateDialog({ snapshot, busy, actions, onClose, onApplied, reviewOnly = false }: Props) {
   const [date, setDate] = useState(fromDay(today()));
   const [version, setVersion] = useState<1 | 2>(2);
   const [includeReview, setIncludeReview] = useState(false);
   const [cooling, setCooling] = useState<CoolingProfile>('undecided');
   const [includeCertification, setIncludeCertification] = useState(false);
-  const [weekdays, setWeekdays] = useState(!snapshot.calendars.length);
+  const [weekdays, setWeekdays] = useState(!reviewOnly && !snapshot.calendars.length);
   const [overrides, setOverrides] = useState<Record<string, number>>({});
   const [error, setError] = useState('');
   const [revision] = useState(snapshot.project.revision);
   let preview: ReturnType<typeof previewScheduleTemplate> | null = null;
+  let comparison: ReturnType<typeof reviewScheduleTemplate> | null = null;
   let previewError = '';
   let input: ScheduleTemplateInput | undefined;
   try {
@@ -46,7 +49,10 @@ export function ScheduleTemplateDialog({ snapshot, busy, actions, onClose, onApp
             createDefaultWeekdays: weekdays,
             durationOverrides: overrides,
           };
-    preview = previewScheduleTemplate(snapshot, input);
+    if (reviewOnly) {
+      comparison = reviewScheduleTemplate(snapshot, input);
+      preview = comparison.reference;
+    } else preview = previewScheduleTemplate(snapshot, input);
   } catch (e) {
     previewError = String(e);
   }
@@ -70,7 +76,7 @@ export function ScheduleTemplateDialog({ snapshot, busy, actions, onClose, onApp
   }
   return (
     <Dialog
-      title="표준 공정 생성"
+      title={reviewOnly ? '기존 일정 표준 비교' : '표준 공정 생성'}
       description="DC 신축 · 공정 및 소요일수는 초기 추정이며 인허가 법정기간이 아닙니다."
       busy={busy}
       onClose={onClose}
@@ -142,7 +148,7 @@ export function ScheduleTemplateDialog({ snapshot, busy, actions, onClose, onApp
               />
               선택 인증 업무 포함
             </label>
-            {!snapshot.calendars.length && (
+            {!reviewOnly && !snapshot.calendars.length && (
               <label>
                 <input
                   type="checkbox"
@@ -213,6 +219,23 @@ export function ScheduleTemplateDialog({ snapshot, busy, actions, onClose, onApp
           </p>
         </div>
       )}
+      {comparison && (
+        <div className="body" aria-label="표준 비교 결과">
+          <p>구조 일치 {comparison.matched} · 누락 {comparison.missing} · 검토 {comparison.conflicts}</p>
+          <p>표준 외 WBS {comparison.extraWbs} · Activity {comparison.extraActivities}</p>
+          <p className="muted">표준 기준 CPM은 기존 일정의 재계산 결과가 아닙니다. 일치 판정은 구조 비교이며 저장 기간, 진척, 실제 승인과 별개입니다.</p>
+          <details>
+            <summary>코드 기반 비교 상세</summary>
+            <ul>
+              {comparison.rows.map((row) => (
+                <li key={row.kind + ':' + row.code}>
+                  {row.kind} {row.code} · {row.status === 'matched' ? '일치' : row.status === 'missing' ? '누락' : '검토'} · {row.detail}
+                </li>
+              ))}
+            </ul>
+          </details>
+        </div>
+      )}
       {(error || previewError) && (
         <p role="alert" className="ui-validation">
           {error || previewError}
@@ -224,9 +247,9 @@ export function ScheduleTemplateDialog({ snapshot, busy, actions, onClose, onApp
         </Button>
         <Button
           variant="primary"
-          disabled={busy || !preview || revision !== snapshot.project.revision}
+          disabled={reviewOnly || busy || !preview || revision !== snapshot.project.revision}
           onClick={async () => {
-            if (!input || !preview || revision !== snapshot.project.revision) return;
+            if (reviewOnly || !input || !preview || revision !== snapshot.project.revision) return;
             if (await actions.generateSchedule(input)) {
               onApplied?.();
               onClose();

@@ -139,6 +139,10 @@ export function previewChecklistProfile(
 export function previewScheduleTemplate(snapshot: Snapshot, input: ScheduleTemplateInput) {
   if (!canGenerateSchedule(snapshot))
     throw Error('기존 일정 또는 이력이 있는 프로젝트에는 적용할 수 없습니다.');
+  return buildScheduleReference(snapshot, input);
+}
+
+function buildScheduleReference(snapshot: Snapshot, input: ScheduleTemplateInput) {
   validateProfile(input);
   const anchor = checkDay(input.anchor);
   const options = projectCalendarOptions(snapshot);
@@ -232,5 +236,83 @@ export function previewScheduleTemplate(snapshot: Snapshot, input: ScheduleTempl
     cpm: final,
     createDefaultWeekdays,
     checklistCount: tasks.reduce((n, t) => n + t.checklistCount, 0),
+  };
+}
+
+// Read-only comparison by explicit project codes. Never infer matches from titles.
+export function reviewScheduleTemplate(snapshot: Snapshot, input: ScheduleTemplateInput) {
+  const reference = buildScheduleReference(snapshot, input);
+  type Row = {
+    kind: 'WBS' | 'Activity' | 'Relation';
+    code: string;
+    status: 'missing' | 'matched' | 'review';
+    detail: string;
+  };
+  const rows: Row[] = [];
+  const wbsByCode = new Map(snapshot.wbs.map((node) => [node.code, node]));
+  const wbsById = new Map(snapshot.wbs.map((node) => [node.id, node]));
+  const controls = new Map(snapshot.activityControls.map((control) => [control.activity_code, control]));
+  const activities = new Map(snapshot.activities.map((activity) => [activity.id, activity]));
+  const matched = new Map<string, string>();
+  for (const node of reference.wbs) {
+    const existing = wbsByCode.get(node.code);
+    const same =
+      existing &&
+      existing.name === node.name &&
+      (existing.parent_id === null ? null : wbsById.get(existing.parent_id)?.code) === node.parent;
+    rows.push({
+      kind: 'WBS',
+      code: node.code,
+      status: !existing ? 'missing' : same ? 'matched' : 'review',
+      detail: !existing ? node.name : same ? '코드·명칭·상위 분류 일치' : '명칭 또는 상위 분류 차이',
+    });
+  }
+  for (const task of reference.tasks) {
+    const control = controls.get(task.code);
+    const activity = control && activities.get(control.activity_id);
+    if (activity) matched.set(task.code, activity.id);
+    const same =
+      activity &&
+      control &&
+      activity.name === task.name &&
+      activity.group_name === task.discipline &&
+      activity.milestone === Number(task.days === 0) &&
+      activity.applicable === 1 &&
+      control.wbs_id !== null &&
+      wbsById.get(control.wbs_id)?.code === task.wbs;
+    rows.push({
+      kind: 'Activity',
+      code: task.code,
+      status: !activity ? 'missing' : same ? 'matched' : 'review',
+      detail: !activity ? task.name : same ? '구조 일치 · 저장 기간 유지' : '명칭·공종·분류·적용성 또는 Milestone 차이',
+    });
+  }
+  for (const relation of reference.dependencies) {
+    const predecessor = matched.get(relation.predecessor_id);
+    const successor = matched.get(relation.successor_id);
+    const candidates = snapshot.dependencies.filter(
+      (edge) => edge.predecessor_id === predecessor && edge.successor_id === successor,
+    );
+    const exact = candidates.some(
+      (edge) => edge.kind === relation.kind && edge.lag_days === relation.lag_days,
+    );
+    rows.push({
+      kind: 'Relation',
+      code: relation.id,
+      status: exact ? 'matched' : candidates.length ? 'review' : 'missing',
+      detail: exact ? '관계 유형·Lag 일치' : candidates.length ? '관계 유형 또는 Lag 차이' : '표준 관계 미존재',
+    });
+  }
+  const referenceWbsCodes = new Set(reference.wbs.map((node) => node.code));
+  const extraWbs = snapshot.wbs.filter((node) => !referenceWbsCodes.has(node.code)).length;
+  const matchedIds = new Set(matched.values());
+  return {
+    reference,
+    rows,
+    extraWbs,
+    extraActivities: snapshot.activities.filter((activity) => !matchedIds.has(activity.id)).length,
+    matched: rows.filter((row) => row.status === 'matched').length,
+    missing: rows.filter((row) => row.status === 'missing').length,
+    conflicts: rows.filter((row) => row.status === 'review').length,
   };
 }

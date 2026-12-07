@@ -135,6 +135,7 @@ export function WbsWorkspace({ snapshot, busy, actions, onCreate }: Props) {
   const ordered = groupWbsActivities(snapshot.activities, snapshot.activityControls);
   const activityGroups = [...rows.map(({ node }) => node.id), null];
   const [templateOpen, setTemplateOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [remove, setRemove] = useState<WbsNode | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -182,6 +183,11 @@ export function WbsWorkspace({ snapshot, busy, actions, onCreate }: Props) {
         >
           표준 공정 생성
         </Button>
+        {!canGenerateSchedule(snapshot) && (
+          <Button disabled={busy} onClick={() => setReviewOpen(true)}>
+            기존 일정 표준 비교
+          </Button>
+        )}
         <Button variant="primary" disabled={busy} onClick={() => setDraft({ ...blank })}>
           + WBS
         </Button>
@@ -192,6 +198,15 @@ export function WbsWorkspace({ snapshot, busy, actions, onCreate }: Props) {
           busy={busy}
           actions={actions}
           onClose={() => setTemplateOpen(false)}
+        />
+      )}
+      {reviewOpen && (
+        <ScheduleTemplateDialog
+          snapshot={snapshot}
+          busy={busy}
+          actions={actions}
+          reviewOnly
+          onClose={() => setReviewOpen(false)}
         />
       )}
       {draft && (

@@ -42,6 +42,13 @@ test('generate a DC schedule from the WBS workspace without manual activity entr
   expect(saved.dependencies).toHaveLength(64);
   expect(saved.checklists).toHaveLength(181);
   expect(saved.links).toHaveLength(115);
+  await page.getByRole('button', { name: '기존 일정 표준 비교' }).click();
+  await dialog.getByLabel('표준 공정 버전').selectOption('1');
+  await dialog.getByLabel('건축심의 업무 포함').check();
+  await expect(dialog.getByLabel('표준 비교 결과')).toContainText('누락 0 · 검토 0');
+  await expect(dialog.getByRole('button', { name: '표준 공정 적용' })).toBeDisabled();
+  await dialog.getByRole('button', { name: '취소', exact: true }).click();
+  expect(await read()).toEqual(saved);
   await nav.getByRole('button', { name: 'Master Schedule', exact: true }).click();
   await page.getByRole('combobox', { name: '간트 그룹 기준' }).selectOption('wbs');
   const activity = saved.activities.find((a) => a.name === '전기 기본설계·용량·계통')!;
