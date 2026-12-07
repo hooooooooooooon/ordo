@@ -1,14 +1,44 @@
-import { compileCalendar, checkDay } from './calendar.ts';
+import { compileCalendar, checkDay, WEEKDAYS } from './calendar.ts';
 import { DC_PROFILE, DC_PROFILE_VERSION, dcTasks, dcWbs } from './dc-schedule-standard.ts';
+import {
+  dcV2Extras,
+  dcV2GateAdditions,
+  dcV2Overlap,
+  dcV2Wbs,
+  type CoolingProfile,
+  type TemplateRelation,
+} from './dc-schedule-standard-v2.ts';
 import { groups, type Activity, type Dependency, type Snapshot } from './model.ts';
 import { projectCalendarOptions } from './project-cpm.ts';
 import { analyzeWorkingCpm } from './working-cpm.ts';
 
-export type ScheduleTemplateInput = {
+type BaseInput = {
   profile: typeof DC_PROFILE;
-  version: typeof DC_PROFILE_VERSION;
   anchor: number;
   includeReview: boolean;
+};
+
+export type ScheduleTemplateInput = BaseInput &
+  (
+    | { version: typeof DC_PROFILE_VERSION }
+    | {
+        version: 2;
+        cooling: CoolingProfile;
+        includeCertification: boolean;
+        createDefaultWeekdays: boolean;
+        durationOverrides: Record<string, number>;
+      }
+  );
+
+type TemplateTask = {
+  code: string;
+  wbs: string;
+  discipline: string;
+  name: string;
+  days: number;
+  links: TemplateRelation[];
+  checklistCount: number;
+  checklistPrefix: string;
 };
 
 export function canGenerateSchedule(snapshot: Snapshot) {
@@ -25,23 +55,89 @@ export function canGenerateSchedule(snapshot: Snapshot) {
   );
 }
 
+function templateTasks(input: ScheduleTemplateInput): TemplateTask[] {
+  const base: TemplateTask[] = dcTasks
+    .filter((t) => input.includeReview || t.code !== 'R10')
+    .map((t) => {
+      const predecessors = t.code === 'P20' && input.includeReview ? ['R10'] : t.predecessors;
+      return {
+        ...t,
+        links: predecessors.map((id) => [id, 'FS', 0]),
+        checklistPrefix: 'DCN1-',
+      };
+    });
+  if (input.version === 1) return base;
+  const extra: TemplateTask[] = dcV2Extras
+    .filter(
+      (t) =>
+        t.module === 'all' ||
+        t.module === input.cooling ||
+        (t.module === 'cert' && input.includeCertification),
+    )
+    .map((t) => ({ ...t, checklistPrefix: 'DCN2-' }));
+  const selected = new Set(extra.map((t) => t.code));
+  return [
+    ...base.map((t) => ({
+      ...t,
+      links: [
+        ...t.links,
+        ...(dcV2GateAdditions[t.code] ?? [])
+          .filter((id) => selected.has(id))
+          .map((id): TemplateRelation => [id, 'FS', 0]),
+        ...(dcV2Overlap[t.code] ?? []),
+      ],
+    })),
+    ...extra,
+  ];
+}
+
 export function previewScheduleTemplate(snapshot: Snapshot, input: ScheduleTemplateInput) {
   if (!canGenerateSchedule(snapshot))
     throw Error('기존 일정 또는 이력이 있는 프로젝트에는 적용할 수 없습니다.');
   if (
     input.profile !== DC_PROFILE ||
-    input.version !== DC_PROFILE_VERSION ||
+    (input.version !== DC_PROFILE_VERSION && input.version !== 2) ||
     typeof input.includeReview !== 'boolean'
   )
     throw Error('지원하지 않는 표준 공정 또는 버전');
   const anchor = checkDay(input.anchor);
   const options = projectCalendarOptions(snapshot);
-  const calendar = compileCalendar(options.defaultCalendar);
+  let createDefaultWeekdays = false;
+  if (input.version === 2) {
+    if (
+      !['air', 'liquid', 'undecided'].includes(input.cooling) ||
+      typeof input.includeCertification !== 'boolean' ||
+      typeof input.createDefaultWeekdays !== 'boolean' ||
+      !input.durationOverrides ||
+      typeof input.durationOverrides !== 'object' ||
+      Array.isArray(input.durationOverrides)
+    )
+      throw Error('표준 공정 선택 조건 오류');
+    createDefaultWeekdays = input.createDefaultWeekdays;
+    if (createDefaultWeekdays && (snapshot.defaultCalendarId !== null || snapshot.calendars.length))
+      throw Error('기존 Calendar가 있으면 표준 공정에서 새 기본 Calendar를 생성할 수 없습니다.');
+  }
+  const defaultCalendar = createDefaultWeekdays ? WEEKDAYS : options.defaultCalendar;
+  const calendar = compileCalendar(defaultCalendar);
   const start = calendar.next(anchor);
-  const tasks = dcTasks.filter((t) => input.includeReview || t.code !== 'R10');
+  const sourceTasks = templateTasks(input);
+  const taskByCode = new Map(sourceTasks.map((t) => [t.code, t]));
+  const overrides = input.version === 2 ? input.durationOverrides : {};
+  for (const [code, days] of Object.entries(overrides)) {
+    if (!taskByCode.get(code)?.days || !Number.isSafeInteger(days) || days < 1 || days > 365)
+      throw Error('표준 기간 조정 오류: ' + code);
+  }
+  const tasks = sourceTasks.map((t) => ({
+    ...t,
+    days: Object.hasOwn(overrides, t.code) ? overrides[t.code]! : t.days,
+  }));
+  const wbs =
+    input.version === 1
+      ? dcWbs
+      : [...dcWbs, ...dcV2Wbs.filter((w) => tasks.some((t) => t.wbs === w.code))];
   const activityIds = new Set(tasks.map((t) => t.code));
-  const wbsIds = new Set(dcWbs.map((w) => w.code));
-  if (activityIds.size !== tasks.length || wbsIds.size !== dcWbs.length)
+  const wbsIds = new Set(wbs.map((w) => w.code));
+  if (activityIds.size !== tasks.length || wbsIds.size !== wbs.length)
     throw Error('표준 공정 코드 중복');
   const activities: Activity[] = tasks.map((t, i) => {
     if (!wbsIds.has(t.wbs) || !groups.some((g) => g === t.discipline))
@@ -58,25 +154,26 @@ export function previewScheduleTemplate(snapshot: Snapshot, input: ScheduleTempl
       applicable: 1,
       printable: 1,
       status: '미착수',
-      note: 'DC-NEW v1 표준 기간 추정 · PM 검토 필요',
+      note: 'DC-NEW v' + input.version + ' 표준 기간 추정 · PM 검토 필요',
     };
   });
-  const dependencies: (Dependency & { kind: 'FS' })[] = tasks.flatMap((t) => {
-    const predecessors = t.code === 'P20' && input.includeReview ? ['R10'] : t.predecessors;
-    return predecessors.map((predecessor_id) => {
+  const dependencies: (Dependency & { kind: TemplateRelation[1] })[] = tasks.flatMap((t) =>
+    t.links.map(([predecessor_id, kind, lag_days]) => {
       if (!activityIds.has(predecessor_id)) throw Error('표준 공정 선행 업무 없음');
       return {
-        id: predecessor_id + ':' + t.code,
+        id: predecessor_id + ':' + t.code + ':' + kind,
         project_id: snapshot.project.id,
         predecessor_id,
         successor_id: t.code,
-        kind: 'FS',
-        lag_days: 0,
+        kind,
+        lag_days,
       };
-    });
-  });
+    }),
+  );
+  if (new Set(dependencies.map((d) => d.id)).size !== dependencies.length)
+    throw Error('표준 공정 관계 중복');
   const cpmOptions = {
-    defaultCalendar: options.defaultCalendar,
+    defaultCalendar,
     anchor,
     targetFinish: snapshot.targetFinishDay ?? undefined,
   };
@@ -90,11 +187,12 @@ export function previewScheduleTemplate(snapshot: Snapshot, input: ScheduleTempl
   if (final.violations.length || final.rows.length !== tasks.length)
     throw Error('표준 일정의 관계 또는 계산 불일치');
   return {
-    wbs: dcWbs,
+    wbs,
     tasks,
     activities: scheduled,
     dependencies,
     cpm: final,
+    createDefaultWeekdays,
     checklistCount: tasks.reduce((n, t) => n + t.checklistCount, 0),
   };
 }

@@ -233,7 +233,7 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         created_at: new Date().toISOString(),
       });
       for (const t of libraryList().filter(
-        (t) => t.source_kind === 'standard' && !t.template_key.startsWith('DCN1-'),
+        (t) => t.source_kind === 'standard' && !/^DCN[12]-/.test(t.template_key),
       ))
         insert('checklists', checklistFromDefinition(p, t));
       for (const [title, unit] of [
@@ -1137,8 +1137,24 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         version: raw.version,
         anchor: raw.anchor,
         includeReview: raw.includeReview,
+        ...(raw.version === 2
+          ? {
+              cooling: raw.cooling,
+              includeCertification: raw.includeCertification,
+              createDefaultWeekdays: raw.createDefaultWeekdays,
+              durationOverrides: raw.durationOverrides,
+            }
+          : {}),
       } as ScheduleTemplateInput;
       const plan = previewScheduleTemplate(current, input);
+      if (plan.createDefaultWeekdays) {
+        const id = randomUUID();
+        const calendar = { id, project_id: p, name: '표준 설계 주5일', week_mask: 31 };
+        insert('project_calendars', calendar);
+        insert('project_calendar_defaults', { project_id: p, calendar_id: id });
+        history(p, 'project_calendars', id, null, { calendar, exceptions: [] });
+        history(p, 'project_calendar_defaults', p, null, id);
+      }
       const wbsIds = new Map<string, string>();
       const activityIds = new Map<string, string>();
       const checklistIds = new Map(current.checklists.map((c) => [c.template_key, c.id]));
@@ -1172,7 +1188,7 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         );
         activityIds.set(a.id, id);
         for (let n = 1; n <= task.checklistCount; n++) {
-          const key = 'DCN1-' + task.code + '-' + String(n).padStart(2, '0');
+          const key = task.checklistPrefix + task.code + '-' + String(n).padStart(2, '0');
           const item = definition(key, 1);
           if (!item || item.source_kind !== 'standard') throw Error('표준 체크리스트 없음: ' + key);
           let checklist = checklistIds.get(key);

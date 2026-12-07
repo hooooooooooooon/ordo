@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { openStore } from '../app/server/store.ts';
 import { toDay, type Snapshot } from '../app/core/model.ts';
 import { previewScheduleTemplate } from '../app/core/schedule-template.ts';
+import { compileCalendar, WEEKDAYS } from '../app/core/calendar.ts';
 import { analyzeProjectCpm } from '../app/core/project-cpm.ts';
 
 test('DC template derives a parallel CPM network and atomically imports checklist links', () => {
@@ -51,6 +52,85 @@ test('DC template derives a parallel CPM network and atomically imports checklis
     assert.throws(() => store.command({ ...op, revision: p.project.revision, confirmed: true }));
     assert.deepEqual(store.snapshot(p.project.id), p);
     assert.deepEqual(store.snapshot(other.project.id), other);
+  } finally {
+    store.db.close();
+  }
+});
+
+test('detailed v2 chooses modules, working calendar, overrides and preserves existing checklist values', () => {
+  const store = openStore(':memory:');
+  try {
+    let p = store.command({ op: 'create', name: 'Detailed DC' }) as Snapshot;
+    function command(fields: object) {
+      p = store.command({ project: p.project.id, revision: p.project.revision, ...fields }) as Snapshot;
+    }
+    command({ op: 'library_import', template_key: 'DCN2-M22-01', version: 1 });
+    const existing = p.checklists.find((c) => c.template_key === 'DCN2-M22-01')!;
+    command({
+      op: 'save',
+      table: 'checklists',
+      patches: [{ id: existing.id, value: 'user value', owner: 'PM', status: '완료' }],
+    });
+    const input = {
+      profile: 'DC-NEW',
+      version: 2,
+      anchor: toDay('2026-12-05'),
+      includeReview: true,
+      cooling: 'liquid',
+      includeCertification: true,
+      createDefaultWeekdays: true,
+      durationOverrides: { K10: 11 },
+    } as const;
+    const preview = previewScheduleTemplate(p, input);
+    const air = previewScheduleTemplate(p, {
+      ...input,
+      cooling: 'air',
+      includeCertification: false,
+      includeReview: false,
+      durationOverrides: {},
+    });
+    assert.equal(preview.cpm.start, toDay('2026-12-07'));
+    assert.ok(preview.tasks.some((t) => t.code === 'M22'));
+    assert.ok(preview.tasks.some((t) => t.code === 'M33'));
+    assert.ok(preview.tasks.some((t) => t.code === 'Z41'));
+    assert.ok(!preview.tasks.some((t) => t.code === 'M21'));
+    assert.ok(air.tasks.some((t) => t.code === 'M21'));
+    assert.ok(!air.tasks.some((t) => ['M22', 'M33', 'Z41', 'R10'].includes(t.code)));
+    assert.ok(preview.dependencies.some((d) => d.kind === 'SS'));
+    assert.ok(preview.dependencies.some((d) => d.kind === 'FF'));
+    assert.ok(preview.cpm.rows.some((row) => row.critical));
+    assert.ok(preview.cpm.rows.some((row) => !row.critical));
+    assert.equal(preview.cpm.violations.length, 0);
+    assert.throws(() =>
+      previewScheduleTemplate(p, { ...input, durationOverrides: { M21: 4 } }),
+    );
+    assert.throws(() =>
+      previewScheduleTemplate(p, { ...input, durationOverrides: { K00: 4 } }),
+    );
+    const before = p;
+    store.db.exec(
+      "CREATE TRIGGER fail_template_test BEFORE INSERT ON dependencies BEGIN SELECT RAISE(ABORT,'test rollback'); END",
+    );
+    assert.throws(() => command({ op: 'schedule_template_apply', ...input, confirmed: true }));
+    assert.deepEqual(store.snapshot(p.project.id), before);
+    store.db.exec('DROP TRIGGER fail_template_test');
+    command({ op: 'schedule_template_apply', ...input, confirmed: true });
+    assert.equal(p.project.revision, before.project.revision + 1);
+    assert.equal(p.calendars.length, 1);
+    assert.equal(p.defaultCalendarId, p.calendars[0]!.id);
+    assert.equal(p.calendars[0]!.week_mask, 31);
+    assert.equal(p.activities.length, preview.activities.length);
+    assert.equal(p.links.length, preview.checklistCount);
+    assert.equal(p.checklists.length, 66 + preview.checklistCount);
+    assert.equal(p.checklists.find((c) => c.id === existing.id)?.value, 'user value');
+    assert.equal(p.checklists.find((c) => c.id === existing.id)?.status, '완료');
+    assert.ok(p.activities.every((a) => a.status === '미착수'));
+    assert.equal(p.activityProgress.length, 0);
+    const k10 = p.activities.find((a) => p.activityControls.find((c) => c.activity_id === a.id)?.activity_code === 'K10')!;
+    assert.equal(compileCalendar(WEEKDAYS).count(k10.start_day, k10.end_day), 11);
+    const cpm = analyzeProjectCpm(p);
+    assert.equal(cpm.finish, preview.cpm.finish);
+    assert.equal(cpm.violations.length, 0);
   } finally {
     store.db.close();
   }

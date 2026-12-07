@@ -64,6 +64,8 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
   let reversed: Snapshot | undefined;
   let forecastOriginal: Snapshot | undefined;
   let forecastApplied: Snapshot | undefined;
+  let templateOriginal: Snapshot | undefined;
+  let templateApplied: Snapshot | undefined;
   async function post(
     base: string,
     body: object,
@@ -175,6 +177,7 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
       await forecastCommand('baseline_create', { name: '원본 기준 일정' });
       await forecastCommand('forecast_save', { name: 'Frozen forecast' });
       forecastOriginal = f;
+      templateOriginal = (await post(base, { op: 'create', name: 'Template parity' }))!;
     });
     await runServer('scripts/offline.ts', db, async (base) => {
       assert.ok(applied);
@@ -202,6 +205,40 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
       assert.equal(reversed.activityControls.find((c) => c.activity_id === 'a')?.wbs_sort_order, 0);
       assert.deepEqual(reversed.activities, restored.activities);
       assert.deepEqual(reversed.plannedReversals, restored.plannedReversals);
+
+      assert.ok(templateOriginal);
+      const template = await read(base, templateOriginal.project.id);
+      assert.deepEqual(template, templateOriginal);
+      const templateCommand = {
+        op: 'schedule_template_apply',
+        project: template.project.id,
+        revision: template.project.revision,
+        profile: 'DC-NEW',
+        version: 2,
+        anchor: 20794,
+        includeReview: true,
+        cooling: 'liquid',
+        includeCertification: true,
+        createDefaultWeekdays: true,
+        durationOverrides: { K10: 11 },
+        confirmed: true,
+      };
+      const templateResults = await Promise.all(
+        [templateCommand, templateCommand].map((body) =>
+          fetch(base + '/api', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', origin: base },
+            body: JSON.stringify(body),
+          }),
+        ),
+      );
+      assert.deepEqual(templateResults.map((result) => result.status).sort(), [200, 409]);
+      templateApplied = (await templateResults.find((result) => result.ok)!.json()) as Snapshot;
+      assert.equal(templateApplied.project.revision, template.project.revision + 1);
+      assert.ok(templateApplied.activities.length > 60);
+      assert.ok(templateApplied.links.length > 220);
+      assert.equal(templateApplied.calendars[0]?.week_mask, 31);
+      assert.deepEqual(await read(base, template.project.id), templateApplied);
 
       assert.ok(forecastOriginal);
       const f = await read(base, forecastOriginal.project.id);
@@ -252,6 +289,8 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
       assert.equal(p.plannedReversals?.length, 2);
       assert.equal(p.activities.find((a) => a.id === 'a')?.start_day, 4);
 
+      assert.ok(templateApplied);
+      assert.deepEqual(await read(base, templateApplied.project.id), templateApplied);
       assert.ok(forecastOriginal && forecastApplied);
       const f = await read(base, forecastApplied.project.id);
       assert.deepEqual(f, forecastApplied);
