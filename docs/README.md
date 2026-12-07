@@ -8,6 +8,8 @@
 - [UX/UI workspaces](design/workspaces.md)
 - [Roadmap and acceptance gates](roadmap.md)
 - [ADR 0001: UI architecture](adr/0001-ui-architecture.md)
+- [Source-driven design knowledge](knowledge/README.md)
+- [D19 verification and D20 handoff](verification/2026-12-07-d19-continuous.md)
 - [D18 verification and D19 handoff](verification/2026-12-07-d18-continuous.md)
 - [D17 verification and D18 handoff](verification/2026-12-05-d17-continuous.md)
 - [D16 verification and D17 handoff](verification/2026-12-05-d16-continuous.md)
