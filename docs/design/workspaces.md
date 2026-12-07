@@ -68,3 +68,7 @@ Excel 출력은 Master Schedule과 Schedule Register 두 시트로 분리한다.
 ## D17 구현 경계
 
 그래픽 간트에서 기간 3/6개월 및 페이지 행 수 12/24행을 선택한다. 기본값은 6개월/24행이며 출력 상태는 프로젝트 저장값이 아니다. Data Date, 저장 Forecast 정책 및 비교 구간 연속 표시를 추가한다. 개별 기능 검증 상태는 D17 검증 기록 참조. 긴 업무명 전체 인쇄와 표시 항목 선택, 전용 PDF/Excel 도형, 실제 PC 인쇄는 남아 있다. Master Schedule의 작은 Bar 실제 터치 이동 및 양단 Resize, 다른 WBS/외부 drop 차단, preview 재사용과 포커스 제외를 유지한다.
+
+## D18 — implemented project setup flows
+
+New/empty schedule: Master Schedule or WBS → 표준 공정 생성 → basic v1/detail v2, anchor, optional review, and v2 cooling/certification/calendar/duration options → count/CPM preview → explicit Apply. After generating, Master Schedule shows WBS hierarchy, relationship lines and CPM critical tasks. This is a first opt-in setup, not existing schedule replacement. Existing project: 공종별 체크리스트 or Library → DC 체크리스트 프로필 적용 → choose conditions → existing/missing counts by discipline → add missing rows. Library also supports explicit filtered multi-selection and one-transaction application. No existing schedule, values, links, status, or legal applicability change. Standalone checklist profile and later empty-schedule generation reuse matching checklist IDs. BoD/deliverable integration, expanded detailed profiles and conflict-aware existing-schedule merge remain D19+ work.

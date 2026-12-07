@@ -1,6 +1,6 @@
 # ORDO 개발 로드맵
 
-기준: 2026-12-05, D17-CONTINUOUS. [D17 검증 및 D18 착수지시서](verification/2026-12-05-d17-continuous.md). [D15 검증 기록](verification/2026-12-04-d15-continuous.md), [D16 검증 및 D17 착수지시서](verification/2026-12-05-d16-continuous.md). 제품 전체 판정은 NOT GREEN.
+기준: 2026-12-07, D18-CONTINUOUS. [D18 검증 및 D19 착수지시서](verification/2026-12-07-d18-continuous.md). [D17 검증 및 D18 착수지시서](verification/2026-12-05-d17-continuous.md). [D15 검증 기록](verification/2026-12-04-d15-continuous.md), [D16 검증 및 D17 착수지시서](verification/2026-12-05-d16-continuous.md). 제품 전체 판정은 NOT GREEN.
 
 ## 구현된 기반
 
@@ -53,3 +53,7 @@ DC-NEW v2 adds selectable cooling (air/liquid/undecided), optional certification
 Existing projects can now explicitly import selected standard or user Library definitions in one revision-checked batch, with project/profile/condition filtering, no automatic applicability decisions and no changes to existing schedules or values. Empty Master Schedule exposes standard schedule generation directly and shows WBS grouping, CPM critical activities and relationship lines after applying. Keep manual creation available.
 
 - D18: 기존 프로젝트도 DC 체크리스트 프로필 조건을 선택해 미적용 항목만 일괄 추가. 일정·링크·기존 정의·수행값 변경 없음. 동일 조건으로 표준 공정을 이후 생성하면 기존 체크리스트 ID를 재사용한다.
+
+## D19 priority — domain knowledge and integrated project setup
+
+Prioritize meaningful design-phase/work-package knowledge, conditional schedule profiles and explicit checklist/BoD/deliverable/permit links. Expand by discipline and project type with versioned definitions, content QA, actual applicability review and source traceability. Preserve D18's v1/v2 behavior and do not silently change existing project values or saved schedule. Define conflict-aware existing-schedule mapping/merge before implementation; no guessed relationships or overwrites. Continue all D17 unfinished controls/audit/output/UI/local acceptance scope. Numeric target counts are planning goals, not completion criteria. See D19 handoff for implementation and verification.
