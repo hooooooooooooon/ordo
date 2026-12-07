@@ -62,7 +62,11 @@ test('detailed v2 chooses modules, working calendar, overrides and preserves exi
   try {
     let p = store.command({ op: 'create', name: 'Detailed DC' }) as Snapshot;
     function command(fields: object) {
-      p = store.command({ project: p.project.id, revision: p.project.revision, ...fields }) as Snapshot;
+      p = store.command({
+        project: p.project.id,
+        revision: p.project.revision,
+        ...fields,
+      }) as Snapshot;
     }
     command({ op: 'library_import', template_key: 'DCN2-M22-01', version: 1 });
     const existing = p.checklists.find((c) => c.template_key === 'DCN2-M22-01')!;
@@ -101,12 +105,8 @@ test('detailed v2 chooses modules, working calendar, overrides and preserves exi
     assert.ok(preview.cpm.rows.some((row) => row.critical));
     assert.ok(preview.cpm.rows.some((row) => !row.critical));
     assert.equal(preview.cpm.violations.length, 0);
-    assert.throws(() =>
-      previewScheduleTemplate(p, { ...input, durationOverrides: { M21: 4 } }),
-    );
-    assert.throws(() =>
-      previewScheduleTemplate(p, { ...input, durationOverrides: { K00: 4 } }),
-    );
+    assert.throws(() => previewScheduleTemplate(p, { ...input, durationOverrides: { M21: 4 } }));
+    assert.throws(() => previewScheduleTemplate(p, { ...input, durationOverrides: { K00: 4 } }));
     const before = p;
     store.db.exec(
       "CREATE TRIGGER fail_template_test BEFORE INSERT ON dependencies BEGIN SELECT RAISE(ABORT,'test rollback'); END",
@@ -126,7 +126,9 @@ test('detailed v2 chooses modules, working calendar, overrides and preserves exi
     assert.equal(p.checklists.find((c) => c.id === existing.id)?.status, '완료');
     assert.ok(p.activities.every((a) => a.status === '미착수'));
     assert.equal(p.activityProgress.length, 0);
-    const k10 = p.activities.find((a) => p.activityControls.find((c) => c.activity_id === a.id)?.activity_code === 'K10')!;
+    const k10 = p.activities.find(
+      (a) => p.activityControls.find((c) => c.activity_id === a.id)?.activity_code === 'K10',
+    )!;
     assert.equal(compileCalendar(WEEKDAYS).count(k10.start_day, k10.end_day), 11);
     const cpm = analyzeProjectCpm(p);
     assert.equal(cpm.finish, preview.cpm.finish);

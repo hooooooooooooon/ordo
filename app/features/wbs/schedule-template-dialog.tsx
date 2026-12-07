@@ -52,7 +52,7 @@ export function ScheduleTemplateDialog({ snapshot, busy, actions, onClose }: Pro
   const calendar =
     version === 2 && weekdays
       ? '표준 설계 주5일 (새로 생성)'
-      : snapshot.calendars.find((c) => c.id === snapshot.defaultCalendarId)?.name ?? '전일 근무';
+      : (snapshot.calendars.find((c) => c.id === snapshot.defaultCalendarId)?.name ?? '전일 근무');
   const names = new Map(preview?.activities.map((a) => [a.id, a.name]));
   function changeDuration(code: string, value: string) {
     if (value === '') {
@@ -175,21 +175,25 @@ export function ScheduleTemplateDialog({ snapshot, busy, actions, onClose }: Pro
               <Button disabled={busy} onClick={() => setOverrides({})}>
                 기본 기간 복원
               </Button>
-              {preview.tasks.filter((t) => t.days > 0).map((task) => (
-                <label key={task.code} className="row">
-                  <span>{task.code} · {task.name}</span>
-                  <Input
-                    aria-label={task.code + ' 기간'}
-                    type="number"
-                    min={1}
-                    max={365}
-                    step={1}
-                    value={task.days}
-                    disabled={busy}
-                    onChange={(e) => changeDuration(task.code, e.target.value)}
-                  />
-                </label>
-              ))}
+              {preview.tasks
+                .filter((t) => t.days > 0)
+                .map((task) => (
+                  <label key={task.code} className="row">
+                    <span>
+                      {task.code} · {task.name}
+                    </span>
+                    <Input
+                      aria-label={task.code + ' 기간'}
+                      type="number"
+                      min={1}
+                      max={365}
+                      step={1}
+                      value={task.days}
+                      disabled={busy}
+                      onChange={(e) => changeDuration(task.code, e.target.value)}
+                    />
+                  </label>
+                ))}
             </details>
           )}
           <details>

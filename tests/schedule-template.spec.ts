@@ -59,7 +59,10 @@ test('detailed profile selects cooling, certification and working durations befo
   const initial: Snapshot = await response.json();
   await page.goto('/');
   await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(initial.project.id);
-  await page.getByRole('navigation', { name: '작업공간' }).getByRole('button', { name: 'WBS', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: '작업공간' })
+    .getByRole('button', { name: 'WBS', exact: true })
+    .click();
   await page.getByRole('button', { name: '표준 공정 생성' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('착수 기준일').fill('2026-12-05');
