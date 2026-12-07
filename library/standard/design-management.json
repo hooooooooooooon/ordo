@@ -1,0 +1,34 @@
+[
+  {
+    "template_key": "D01-1-1",
+    "version": 1,
+    "group_name": "설계 총괄",
+    "section": "사업·설계 기준",
+    "title": "사업 목표 및 범위",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-1-2",
+    "version": 1,
+    "group_name": "설계 총괄",
+    "section": "사업·설계 기준",
+    "title": "설계 단계 및 발주 범위",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-1-3",
+    "version": 1,
+    "group_name": "설계 총괄",
+    "section": "협의",
+    "title": "발주처 요구사항 및 승인 체계",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-1-4",
+    "version": 1,
+    "group_name": "설계 총괄",
+    "section": "협의",
+    "title": "공종 인터페이스 및 회의체",
+    "metadata": {}
+  }
+]

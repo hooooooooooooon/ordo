@@ -1,0 +1,3 @@
+# Verification — D04-04, 2026-12-04
+Isolated execution on Node v22.16.0: schedule-layout and dependency-routes native tests 2/2 PASS, 152.016 ms. All six input/test files independently copied and Git SHA-256 blob hashes matched remote exactly (head 6e6f6f9). This is not the Node 24 application gate.
+GitHub Actions run 47275332608 (6e6f6f9): four jobs failed before source execution, actions/checkout@v4 attempted missing PR merge SHA 1586fa506b434c5b9c74a8c26f1957769a4d9e9f8559a81ad13cbcca8eb8707a. No npm install/audit/typecheck/browser result. Changed workflow to push exact source branches, explicitly initialize SHA-256 git and verify fetched HEAD before test. New runner results pending. No main merge, no deployment, no dependency fabrication. NOT GREEN.

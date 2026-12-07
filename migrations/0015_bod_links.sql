@@ -1,0 +1,30 @@
+CREATE UNIQUE INDEX decisions_project_identity ON decisions(project_id,id);
+CREATE UNIQUE INDEX deliverables_project_identity ON deliverables(project_id,id);
+CREATE TABLE bod_links(
+  id TEXT PRIMARY KEY NOT NULL,
+  project_id TEXT NOT NULL,
+  bod_id TEXT NOT NULL,
+  activity_id TEXT,
+  checklist_id TEXT,
+  decision_id TEXT,
+  deliverable_id TEXT,
+  bod_definition_key TEXT,
+  bod_definition_version INTEGER,
+  checklist_template_key TEXT,
+  checklist_version INTEGER,
+  CHECK((activity_id IS NOT NULL)+(checklist_id IS NOT NULL)+(decision_id IS NOT NULL)+(deliverable_id IS NOT NULL)=1),
+  CHECK((bod_definition_key IS NULL)=(bod_definition_version IS NULL)),
+  CHECK((checklist_template_key IS NULL)=(checklist_version IS NULL)),
+  CHECK(checklist_id IS NOT NULL OR checklist_template_key IS NULL),
+  FOREIGN KEY(project_id,bod_id) REFERENCES bod(project_id,id) ON DELETE CASCADE,
+  FOREIGN KEY(project_id,activity_id) REFERENCES activities(project_id,id) ON DELETE CASCADE,
+  FOREIGN KEY(project_id,checklist_id) REFERENCES checklists(project_id,id) ON DELETE CASCADE,
+  FOREIGN KEY(project_id,decision_id) REFERENCES decisions(project_id,id) ON DELETE CASCADE,
+  FOREIGN KEY(project_id,deliverable_id) REFERENCES deliverables(project_id,id) ON DELETE CASCADE,
+  FOREIGN KEY(bod_definition_key,bod_definition_version) REFERENCES bod_definition_versions(definition_key,version),
+  FOREIGN KEY(checklist_template_key,checklist_version) REFERENCES library_versions(template_key,version),
+  UNIQUE(project_id,bod_id,activity_id),
+  UNIQUE(project_id,bod_id,checklist_id),
+  UNIQUE(project_id,bod_id,decision_id),
+  UNIQUE(project_id,bod_id,deliverable_id)
+);

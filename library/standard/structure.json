@@ -1,0 +1,34 @@
+[
+  {
+    "template_key": "D01-4-1",
+    "version": 1,
+    "group_name": "구조",
+    "section": "기준",
+    "title": "구조 시스템 및 설계 하중",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-4-2",
+    "version": 1,
+    "group_name": "구조",
+    "section": "기준",
+    "title": "랙·UPS·발전기 집중하중",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-4-3",
+    "version": 1,
+    "group_name": "구조",
+    "section": "검토",
+    "title": "내진·진동 및 장비 지지",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-4-4",
+    "version": 1,
+    "group_name": "구조",
+    "section": "도서",
+    "title": "기초 및 구조 도서",
+    "metadata": {}
+  }
+]

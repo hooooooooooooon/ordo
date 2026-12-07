@@ -1,0 +1,18 @@
+[
+  {
+    "template_key": "D01-6-1",
+    "version": 1,
+    "group_name": "조경",
+    "section": "계획",
+    "title": "법정 조경 및 공개공지",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-6-2",
+    "version": 1,
+    "group_name": "조경",
+    "section": "계획",
+    "title": "식재·외부 공간·유지관리",
+    "metadata": {}
+  }
+]

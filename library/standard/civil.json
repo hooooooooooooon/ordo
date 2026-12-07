@@ -1,0 +1,26 @@
+[
+  {
+    "template_key": "D01-5-1",
+    "version": 1,
+    "group_name": "토목",
+    "section": "조사",
+    "title": "지반조사 및 지하수",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-5-2",
+    "version": 1,
+    "group_name": "토목",
+    "section": "계획",
+    "title": "굴착·흙막이·배수",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-5-3",
+    "version": 1,
+    "group_name": "토목",
+    "section": "계획",
+    "title": "부지 레벨 및 우오수 연결",
+    "metadata": {}
+  }
+]

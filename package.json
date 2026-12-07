@@ -1,0 +1,60 @@
+{
+  "name": "ordo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "react-router dev --host 127.0.0.1",
+    "build": "react-router build",
+    "start": "node scripts/start.mjs",
+    "typecheck": "react-router typegen && tsc --noEmit",
+    "test": "node --test tests/*.node.test.ts",
+    "test:e2e": "playwright test",
+    "db:migrate": "node --experimental-strip-types scripts/migrate.ts",
+    "build:offline": "vite build --config vite.offline.config.ts",
+    "offline": "node scripts/offline.ts",
+    "test:offline": "npm run test",
+    "db:backup": "node --experimental-strip-types scripts/backup.ts backup",
+    "db:restore": "node --experimental-strip-types scripts/backup.ts restore",
+    "test:library": "node --test tests/library.node.test.ts",
+    "preoffline": "npm run build:offline",
+    "lint": "eslint \"app/**/*.{ts,tsx}\" \"scripts/**/*.ts\" \"tests/**/*.ts\" \"*.ts\"",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@radix-ui/react-dialog": "1.3.1",
+    "@radix-ui/react-slot": "1.5.0",
+    "@react-router/node": "^7.9.0",
+    "@react-router/serve": "^7.9.0",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "drizzle-orm": "0.45.4",
+    "isbot": "^5",
+    "lucide-react": "1.87.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-router": "^7.9.0",
+    "tailwind-merge": "3.7.3",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@playwright/test": "^1.55.0",
+    "@react-router/dev": "^7.9.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "eslint": "9.39.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "prettier": "3.10.2",
+    "tailwindcss": "4.3.5",
+    "typescript": "^5.9.0",
+    "typescript-eslint": "8.74.0",
+    "vite": "^7.1.0"
+  }
+}

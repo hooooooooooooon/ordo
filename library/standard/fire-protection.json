@@ -1,0 +1,26 @@
+[
+  {
+    "template_key": "D01-10-1",
+    "version": 1,
+    "group_name": "소방",
+    "section": "기준",
+    "title": "소방시설 적용 및 성능위주 여부",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-10-2",
+    "version": 1,
+    "group_name": "소방",
+    "section": "계통",
+    "title": "감지·소화·제연",
+    "metadata": {}
+  },
+  {
+    "template_key": "D01-10-3",
+    "version": 1,
+    "group_name": "소방",
+    "section": "계통",
+    "title": "방재 및 비상 인터록",
+    "metadata": {}
+  }
+]

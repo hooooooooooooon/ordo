@@ -1,0 +1,2486 @@
+[
+  {
+    "template_key": "DCN2-K15-01",
+    "version": 1,
+    "group_name": "설계 총괄",
+    "section": "설계관리 기준 및 책임체계 수립",
+    "title": "프로젝트 업무분장과 RACI 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "01.03",
+      "tags": [
+        "K15",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-K15-02",
+    "version": 1,
+    "group_name": "설계 총괄",
+    "section": "설계관리 기준 및 책임체계 수립",
+    "title": "공종별 입력자료 및 인터페이스 책임 지정",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "01.03",
+      "tags": [
+        "K15",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-K15-03",
+    "version": 1,
+    "group_name": "설계 총괄",
+    "section": "설계관리 기준 및 책임체계 수립",
+    "title": "설계 변경·검토·승인 절차 정의",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "01.03",
+      "tags": [
+        "K15",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-K15-04",
+    "version": 1,
+    "group_name": "설계 총괄",
+    "section": "설계관리 기준 및 책임체계 수립",
+    "title": "공종별 일정 및 성과품 검토 주기 설정",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "01.03",
+      "tags": [
+        "K15",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-S11-01",
+    "version": 1,
+    "group_name": "건축",
+    "section": "세부 법규 및 인허가 적용성 검토",
+    "title": "건축물 용도 및 부속용도 분류 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "01.02",
+      "tags": [
+        "S11",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-S11-02",
+    "version": 1,
+    "group_name": "건축",
+    "section": "세부 법규 및 인허가 적용성 검토",
+    "title": "지구단위계획·경관·건축심의 등 적용성 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "01.02",
+      "tags": [
+        "S11",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-S11-03",
+    "version": 1,
+    "group_name": "건축",
+    "section": "세부 법규 및 인허가 적용성 검토",
+    "title": "대지 내 공개공지·조경·주차 산정 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "01.02",
+      "tags": [
+        "S11",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-S11-04",
+    "version": 1,
+    "group_name": "건축",
+    "section": "세부 법규 및 인허가 적용성 검토",
+    "title": "법규 쟁점 및 확인이 필요한 기관 질의 목록화",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "01.02",
+      "tags": [
+        "S11",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-S13-01",
+    "version": 1,
+    "group_name": "토목",
+    "section": "현황측량 및 인접 시설 조건 정리",
+    "title": "현황측량 및 지적경계 일치 여부 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "01.02",
+      "tags": [
+        "S13",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-S13-02",
+    "version": 1,
+    "group_name": "토목",
+    "section": "현황측량 및 인접 시설 조건 정리",
+    "title": "주변 구조물·지하철·지하 매설물 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "01.02",
+      "tags": [
+        "S13",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-S13-03",
+    "version": 1,
+    "group_name": "토목",
+    "section": "현황측량 및 인접 시설 조건 정리",
+    "title": "공사 중 가설 및 인접 지반 영향 조사",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "01.02",
+      "tags": [
+        "S13",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-S13-04",
+    "version": 1,
+    "group_name": "토목",
+    "section": "현황측량 및 인접 시설 조건 정리",
+    "title": "조사자료의 작성일 및 좌표계 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "01.02",
+      "tags": [
+        "S13",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-E11-01",
+    "version": 1,
+    "group_name": "전기",
+    "section": "전력 인입 조건 및 공급 일정 확인",
+    "title": "한전 협의용 부하 및 수전 계획자료 준비",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "01.02",
+      "tags": [
+        "E11",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-E11-02",
+    "version": 1,
+    "group_name": "전기",
+    "section": "전력 인입 조건 및 공급 일정 확인",
+    "title": "전압·계약전력·수전 방식 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "01.02",
+      "tags": [
+        "E11",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-E11-03",
+    "version": 1,
+    "group_name": "전기",
+    "section": "전력 인입 조건 및 공급 일정 확인",
+    "title": "인입공사 분담 및 접속 시점 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "01.02",
+      "tags": [
+        "E11",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-E11-04",
+    "version": 1,
+    "group_name": "전기",
+    "section": "전력 인입 조건 및 공급 일정 확인",
+    "title": "공급 가능 여부·조건은 공식 회신과 구분",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "01.02",
+      "tags": [
+        "E11",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-B11-01",
+    "version": 1,
+    "group_name": "DC 기본계획",
+    "section": "단계별 IT 부하 및 용량 모델",
+    "title": "초기·증설 단계별 수전 및 IT 부하 정의",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.01",
+      "tags": [
+        "B11",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-B11-02",
+    "version": 1,
+    "group_name": "DC 기본계획",
+    "section": "단계별 IT 부하 및 용량 모델",
+    "title": "GPU·네트워크·스토리지 랙 구성 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.01",
+      "tags": [
+        "B11",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-B11-03",
+    "version": 1,
+    "group_name": "DC 기본계획",
+    "section": "단계별 IT 부하 및 용량 모델",
+    "title": "장비 최대·정상·동시사용 부하 구분",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.01",
+      "tags": [
+        "B11",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-B11-04",
+    "version": 1,
+    "group_name": "DC 기본계획",
+    "section": "단계별 IT 부하 및 용량 모델",
+    "title": "부분부하 및 장래 증설 가정 기록",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.01",
+      "tags": [
+        "B11",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-B12-01",
+    "version": 1,
+    "group_name": "DC 기본계획",
+    "section": "가용성·정비·운영 요구 분석",
+    "title": "장애 및 동시 정비 시나리오 정의",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.01",
+      "tags": [
+        "B12",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-B12-02",
+    "version": 1,
+    "group_name": "DC 기본계획",
+    "section": "가용성·정비·운영 요구 분석",
+    "title": "전원·냉각·통신 독립성 및 공통 고장점 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.01",
+      "tags": [
+        "B12",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-B12-03",
+    "version": 1,
+    "group_name": "DC 기본계획",
+    "section": "가용성·정비·운영 요구 분석",
+    "title": "시설 운영 및 비상 대응 인력 요구 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.01",
+      "tags": [
+        "B12",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-B12-04",
+    "version": 1,
+    "group_name": "DC 기본계획",
+    "section": "가용성·정비·운영 요구 분석",
+    "title": "필요한 검증·시험 범위 정의",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.01",
+      "tags": [
+        "B12",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-A21-01",
+    "version": 1,
+    "group_name": "건축",
+    "section": "방화·피난 및 방재 조닝 검토",
+    "title": "층별 방화구획 및 수직 관통부 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.02",
+      "tags": [
+        "A21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-A21-02",
+    "version": 1,
+    "group_name": "건축",
+    "section": "방화·피난 및 방재 조닝 검토",
+    "title": "직통계단·피난거리·피난 출구 계획 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.02",
+      "tags": [
+        "A21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-A21-03",
+    "version": 1,
+    "group_name": "건축",
+    "section": "방화·피난 및 방재 조닝 검토",
+    "title": "위험 공간과 일반 공간의 구획 정합성 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.02",
+      "tags": [
+        "A21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-A21-04",
+    "version": 1,
+    "group_name": "건축",
+    "section": "방화·피난 및 방재 조닝 검토",
+    "title": "방재실·소방대 진입 및 접근성 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.02",
+      "tags": [
+        "A21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-A22-01",
+    "version": 1,
+    "group_name": "건축",
+    "section": "장비 반입·교체·정비 동선 검증",
+    "title": "최대 장비 외형·중량 및 운반 조건 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.02",
+      "tags": [
+        "A22",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-A22-02",
+    "version": 1,
+    "group_name": "건축",
+    "section": "장비 반입·교체·정비 동선 검증",
+    "title": "하역장·반입구·승강기·복도 치수 검증",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.02",
+      "tags": [
+        "A22",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-A22-03",
+    "version": 1,
+    "group_name": "건축",
+    "section": "장비 반입·교체·정비 동선 검증",
+    "title": "장비 인출 및 교체 경로와 작업 공간 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.02",
+      "tags": [
+        "A22",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-A22-04",
+    "version": 1,
+    "group_name": "건축",
+    "section": "장비 반입·교체·정비 동선 검증",
+    "title": "운영 동선과 유지보수 동선 간 간섭 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.02",
+      "tags": [
+        "A22",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-C21-01",
+    "version": 1,
+    "group_name": "구조",
+    "section": "고밀도 장비 하중 및 구조 협의",
+    "title": "랙 배치 및 집중하중과 구조 스팬 정합성",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.02",
+      "tags": [
+        "C21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-C21-02",
+    "version": 1,
+    "group_name": "구조",
+    "section": "고밀도 장비 하중 및 구조 협의",
+    "title": "옥상 방열장비·탱크 및 발전기 하중 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.02",
+      "tags": [
+        "C21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-C21-03",
+    "version": 1,
+    "group_name": "구조",
+    "section": "고밀도 장비 하중 및 구조 협의",
+    "title": "장비 진동·방진·기초 하중 전달 조건 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.02",
+      "tags": [
+        "C21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-C21-04",
+    "version": 1,
+    "group_name": "구조",
+    "section": "고밀도 장비 하중 및 구조 협의",
+    "title": "주요 개구부 및 샤프트 하중 전달 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.02",
+      "tags": [
+        "C21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-S21-01",
+    "version": 1,
+    "group_name": "토목",
+    "section": "굴착·지하수·기초 조건 협의",
+    "title": "지하수위·배수 및 부력 검토 조건 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.02",
+      "tags": [
+        "S21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-S21-02",
+    "version": 1,
+    "group_name": "토목",
+    "section": "굴착·지하수·기초 조건 협의",
+    "title": "굴착깊이와 흙막이 설치 여건 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.02",
+      "tags": [
+        "S21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-S21-03",
+    "version": 1,
+    "group_name": "토목",
+    "section": "굴착·지하수·기초 조건 협의",
+    "title": "인접 구조물 보호 및 계측 범위 정리",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.02",
+      "tags": [
+        "S21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-S21-04",
+    "version": 1,
+    "group_name": "토목",
+    "section": "굴착·지하수·기초 조건 협의",
+    "title": "기초 방식·지반 개량 필요성 협의",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.02",
+      "tags": [
+        "S21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-F21-01",
+    "version": 1,
+    "group_name": "소방",
+    "section": "특수실 소방·위험원 설계기준 검토",
+    "title": "배터리실·UPS실·발전기실 위험원 구분",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.04",
+      "tags": [
+        "F21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-F21-02",
+    "version": 1,
+    "group_name": "소방",
+    "section": "특수실 소방·위험원 설계기준 검토",
+    "title": "전산실 소화 및 감지 설계 개념 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.04",
+      "tags": [
+        "F21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-F21-03",
+    "version": 1,
+    "group_name": "소방",
+    "section": "특수실 소방·위험원 설계기준 검토",
+    "title": "연료 저장·공급 관련 화재 대응 조건 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.04",
+      "tags": [
+        "F21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-F21-04",
+    "version": 1,
+    "group_name": "소방",
+    "section": "특수실 소방·위험원 설계기준 검토",
+    "title": "소방 협의 및 특별 요구사항 목록 작성",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.04",
+      "tags": [
+        "F21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M21-01",
+    "version": 1,
+    "group_name": "기계",
+    "section": "공랭 방열 및 외기조건 계획",
+    "title": "외기 설계조건과 고온 시 장비 성능 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.04",
+      "tags": [
+        "M21",
+        "air"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M21-02",
+    "version": 1,
+    "group_name": "기계",
+    "section": "공랭 방열 및 외기조건 계획",
+    "title": "공랭식 장비 간 재순환·흡입온도 영향 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.04",
+      "tags": [
+        "M21",
+        "air"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M21-03",
+    "version": 1,
+    "group_name": "기계",
+    "section": "공랭 방열 및 외기조건 계획",
+    "title": "옥상 방열장비 배치·유지보수 거리 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.04",
+      "tags": [
+        "M21",
+        "air"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M21-04",
+    "version": 1,
+    "group_name": "기계",
+    "section": "공랭 방열 및 외기조건 계획",
+    "title": "팬·냉동기 운전점 및 소음 대책 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.04",
+      "tags": [
+        "M21",
+        "air"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M22-01",
+    "version": 1,
+    "group_name": "기계",
+    "section": "액체냉각·CDU 인터페이스 계획",
+    "title": "IT 공급·환수 온도 및 수질 요구 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.04",
+      "tags": [
+        "M22",
+        "liquid"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M22-02",
+    "version": 1,
+    "group_name": "기계",
+    "section": "액체냉각·CDU 인터페이스 계획",
+    "title": "CDU 용량·이중화·장비 접속 경계 정의",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.04",
+      "tags": [
+        "M22",
+        "liquid"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M22-03",
+    "version": 1,
+    "group_name": "기계",
+    "section": "액체냉각·CDU 인터페이스 계획",
+    "title": "랙별 유량·압력·누수 감지 조건 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.04",
+      "tags": [
+        "M22",
+        "liquid"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M22-04",
+    "version": 1,
+    "group_name": "기계",
+    "section": "액체냉각·CDU 인터페이스 계획",
+    "title": "잔여 공랭 부하 및 고장 시 냉각 대응 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.04",
+      "tags": [
+        "M22",
+        "liquid"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M22-05",
+    "version": 1,
+    "group_name": "기계",
+    "section": "액체냉각·CDU 인터페이스 계획",
+    "title": "냉각수 배관·드레인·정비 인터페이스 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.04",
+      "tags": [
+        "M22",
+        "liquid"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M23-01",
+    "version": 1,
+    "group_name": "기계",
+    "section": "냉각 방식 대안 비교 및 결정",
+    "title": "공랭·수랭·액체냉각 대안의 용량 비교",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.04",
+      "tags": [
+        "M23",
+        "undecided"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M23-02",
+    "version": 1,
+    "group_name": "기계",
+    "section": "냉각 방식 대안 비교 및 결정",
+    "title": "전력·수자원·공간·소음 영향 비교",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.04",
+      "tags": [
+        "M23",
+        "undecided"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M23-03",
+    "version": 1,
+    "group_name": "기계",
+    "section": "냉각 방식 대안 비교 및 결정",
+    "title": "투자비·운영비 및 장비 조달 리스크 비교",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.04",
+      "tags": [
+        "M23",
+        "undecided"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M23-04",
+    "version": 1,
+    "group_name": "기계",
+    "section": "냉각 방식 대안 비교 및 결정",
+    "title": "선택안 및 미확정 조건의 승인 절차 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.04",
+      "tags": [
+        "M23",
+        "undecided"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-T21-01",
+    "version": 1,
+    "group_name": "통신",
+    "section": "통신·네트워크 경로 상세 기준",
+    "title": "통신사업자 경로의 물리적 분리 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.03",
+      "tags": [
+        "T21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-T21-02",
+    "version": 1,
+    "group_name": "통신",
+    "section": "통신·네트워크 경로 상세 기준",
+    "title": "외부 인입관·MMR·Hall 간 연결 구조 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.03",
+      "tags": [
+        "T21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-T21-03",
+    "version": 1,
+    "group_name": "통신",
+    "section": "통신·네트워크 경로 상세 기준",
+    "title": "네트워크·스토리지·운영망 설계 경계 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.03",
+      "tags": [
+        "T21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-T21-04",
+    "version": 1,
+    "group_name": "통신",
+    "section": "통신·네트워크 경로 상세 기준",
+    "title": "광케이블 굴곡·거리 및 예비 경로 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.03",
+      "tags": [
+        "T21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-Q21-01",
+    "version": 1,
+    "group_name": "공사비 및 발주",
+    "section": "기본계획 비용·장비 조달 리스크 검토",
+    "title": "시스템별 주요 장비 및 개략 수량 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.01",
+      "tags": [
+        "Q21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-Q21-02",
+    "version": 1,
+    "group_name": "공사비 및 발주",
+    "section": "기본계획 비용·장비 조달 리스크 검토",
+    "title": "개략 공사비 범위와 비용 가정 정리",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.01",
+      "tags": [
+        "Q21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-Q21-03",
+    "version": 1,
+    "group_name": "공사비 및 발주",
+    "section": "기본계획 비용·장비 조달 리스크 검토",
+    "title": "장납기 장비 및 발주 의사결정 시점 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.01",
+      "tags": [
+        "Q21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-Q21-04",
+    "version": 1,
+    "group_name": "공사비 및 발주",
+    "section": "기본계획 비용·장비 조달 리스크 검토",
+    "title": "기술 대안별 CAPEX·OPEX 비교 조건 정리",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "02.01",
+      "tags": [
+        "Q21",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-X31-01",
+    "version": 1,
+    "group_name": "BIM 및 종합조정",
+    "section": "통합 모델·좌표·공종 협업 기준 설정",
+    "title": "공통 좌표·레벨·그리드 기준 확정",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.02",
+      "tags": [
+        "X31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-X31-02",
+    "version": 1,
+    "group_name": "BIM 및 종합조정",
+    "section": "통합 모델·좌표·공종 협업 기준 설정",
+    "title": "모델 분할 및 파일 교환 방식 정의",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.02",
+      "tags": [
+        "X31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-X31-03",
+    "version": 1,
+    "group_name": "BIM 및 종합조정",
+    "section": "통합 모델·좌표·공종 협업 기준 설정",
+    "title": "공종별 모델 상세수준·속성 책임 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.02",
+      "tags": [
+        "X31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-X31-04",
+    "version": 1,
+    "group_name": "BIM 및 종합조정",
+    "section": "통합 모델·좌표·공종 협업 기준 설정",
+    "title": "간섭 검토 기준 및 수정사항 추적 방법 설정",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.02",
+      "tags": [
+        "X31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M31-01",
+    "version": 1,
+    "group_name": "전문 컨설팅",
+    "section": "배기열·소음·진동 영향 검토",
+    "title": "방열 장비별 열 배출량과 운전 조건 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "M31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M31-02",
+    "version": 1,
+    "group_name": "전문 컨설팅",
+    "section": "배기열·소음·진동 영향 검토",
+    "title": "외기 흡입·배기 재순환 및 인접 영향 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "M31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M31-03",
+    "version": 1,
+    "group_name": "전문 컨설팅",
+    "section": "배기열·소음·진동 영향 검토",
+    "title": "상시·비상·시험 운전 소음 조건 구분",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "M31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M31-04",
+    "version": 1,
+    "group_name": "전문 컨설팅",
+    "section": "배기열·소음·진동 영향 검토",
+    "title": "민감 수음점 및 진동 전달 경로 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "M31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M31-05",
+    "version": 1,
+    "group_name": "전문 컨설팅",
+    "section": "배기열·소음·진동 영향 검토",
+    "title": "모델 입력과 불확실성 및 저감안 정리",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "M31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-E31-01",
+    "version": 1,
+    "group_name": "전기",
+    "section": "전력 부하·단락·보호협조 검토",
+    "title": "정상·비상 부하 및 예비 용량 산정",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "E31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-E31-02",
+    "version": 1,
+    "group_name": "전기",
+    "section": "전력 부하·단락·보호협조 검토",
+    "title": "변압기·차단기 단락정격 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "E31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-E31-03",
+    "version": 1,
+    "group_name": "전기",
+    "section": "전력 부하·단락·보호협조 검토",
+    "title": "보호협조 및 차단 선택성 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "E31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-E31-04",
+    "version": 1,
+    "group_name": "전기",
+    "section": "전력 부하·단락·보호협조 검토",
+    "title": "전력 손실·역률·고조파 설계조건 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "E31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-E32-01",
+    "version": 1,
+    "group_name": "전기",
+    "section": "발전기·연료·비상운전 검토",
+    "title": "발전기 용량과 단계별 부하투입 조건 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "E32",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-E32-02",
+    "version": 1,
+    "group_name": "전기",
+    "section": "발전기·연료·비상운전 검토",
+    "title": "연료 저장·공급 및 재급유 조건 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "E32",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-E32-03",
+    "version": 1,
+    "group_name": "전기",
+    "section": "발전기·연료·비상운전 검토",
+    "title": "시험운전 부하 및 배기·소음 조건 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "E32",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-E32-04",
+    "version": 1,
+    "group_name": "전기",
+    "section": "발전기·연료·비상운전 검토",
+    "title": "비상전원과 필수 부하 인터페이스 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "E32",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M32-01",
+    "version": 1,
+    "group_name": "기계",
+    "section": "냉각 과도응답·장애 시나리오 검토",
+    "title": "전력 상실 및 냉각 전환 시 열부하 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "M32",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M32-02",
+    "version": 1,
+    "group_name": "기계",
+    "section": "냉각 과도응답·장애 시나리오 검토",
+    "title": "냉각수 저장·열관성·복구 시간 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "M32",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M32-03",
+    "version": 1,
+    "group_name": "기계",
+    "section": "냉각 과도응답·장애 시나리오 검토",
+    "title": "장비 장애 및 정비 시 잔여 냉각용량 산정",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "M32",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M32-04",
+    "version": 1,
+    "group_name": "기계",
+    "section": "냉각 과도응답·장애 시나리오 검토",
+    "title": "비상운전과 전원·제어 시퀀스 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "M32",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M33-01",
+    "version": 1,
+    "group_name": "기계",
+    "section": "액체냉각 수력·수질 상세 검토",
+    "title": "CDU·분배 배관 차압 및 유량 균형 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "M33",
+        "liquid"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M33-02",
+    "version": 1,
+    "group_name": "기계",
+    "section": "액체냉각 수력·수질 상세 검토",
+    "title": "랙과 CDU 유체 호환성 및 수질 관리 조건 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "M33",
+        "liquid"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M33-03",
+    "version": 1,
+    "group_name": "기계",
+    "section": "액체냉각 수력·수질 상세 검토",
+    "title": "배관 재질·접합·내압·누수 대응 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "M33",
+        "liquid"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M33-04",
+    "version": 1,
+    "group_name": "기계",
+    "section": "액체냉각 수력·수질 상세 검토",
+    "title": "누수·펌프 정지·CDU 고장 시 운전 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "M33",
+        "liquid"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-T31-01",
+    "version": 1,
+    "group_name": "통신",
+    "section": "보안·관제 및 시스템 인터페이스 검토",
+    "title": "물리보안 구역과 출입권한 경계 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "T31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-T31-02",
+    "version": 1,
+    "group_name": "통신",
+    "section": "보안·관제 및 시스템 인터페이스 검토",
+    "title": "DCIM·BMS·전력 감시 등 정보 연계 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "T31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-T31-03",
+    "version": 1,
+    "group_name": "통신",
+    "section": "보안·관제 및 시스템 인터페이스 검토",
+    "title": "관제망 및 외부 접속 보안 조건 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "T31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-T31-04",
+    "version": 1,
+    "group_name": "통신",
+    "section": "보안·관제 및 시스템 인터페이스 검토",
+    "title": "장애 경보·이벤트·감시 포인트 목록 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "T31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-F31-01",
+    "version": 1,
+    "group_name": "소방",
+    "section": "소방·방재 시스템 연동 검토",
+    "title": "감지·소화·제연·방재 연동 시나리오 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "F31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-F31-02",
+    "version": 1,
+    "group_name": "소방",
+    "section": "소방·방재 시스템 연동 검토",
+    "title": "공조·전원·출입통제와 소방 인터페이스 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "F31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-F31-03",
+    "version": 1,
+    "group_name": "소방",
+    "section": "소방·방재 시스템 연동 검토",
+    "title": "소방 설비의 정비·시험 접근성 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "F31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-F31-04",
+    "version": 1,
+    "group_name": "소방",
+    "section": "소방·방재 시스템 연동 검토",
+    "title": "비상방송·통보·피난 동선 정합성 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "F31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-G31-01",
+    "version": 1,
+    "group_name": "친환경",
+    "section": "에너지·용수 및 환경 성능 검토",
+    "title": "설계 부하별 에너지 및 PUE 산정 가정 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "G31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-G31-02",
+    "version": 1,
+    "group_name": "친환경",
+    "section": "에너지·용수 및 환경 성능 검토",
+    "title": "용수 사용 및 냉각수 보충·배수 조건 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "G31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-G31-03",
+    "version": 1,
+    "group_name": "친환경",
+    "section": "에너지·용수 및 환경 성능 검토",
+    "title": "설계 대안별 환경 영향과 저감 방안 비교",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "G31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-G31-04",
+    "version": 1,
+    "group_name": "친환경",
+    "section": "에너지·용수 및 환경 성능 검토",
+    "title": "관련 평가·신고·인증 필요 여부 별도 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "03.03",
+      "tags": [
+        "G31",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-Z31-01",
+    "version": 1,
+    "group_name": "인증",
+    "section": "선택 인증 목표 및 평가계획 수립",
+    "title": "선택 인증 종류·평가 범위·버전 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "04.03",
+      "tags": [
+        "Z31",
+        "cert"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-Z31-02",
+    "version": 1,
+    "group_name": "인증",
+    "section": "선택 인증 목표 및 평가계획 수립",
+    "title": "평가항목별 설계 자료 및 책임자 정의",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "04.03",
+      "tags": [
+        "Z31",
+        "cert"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-Z31-03",
+    "version": 1,
+    "group_name": "인증",
+    "section": "선택 인증 목표 및 평가계획 수립",
+    "title": "인증 목표와 점수 확보 전략 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "04.03",
+      "tags": [
+        "Z31",
+        "cert"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-Z31-04",
+    "version": 1,
+    "group_name": "인증",
+    "section": "선택 인증 목표 및 평가계획 수립",
+    "title": "인증 심사기관 일정 및 외부 비용 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "04.03",
+      "tags": [
+        "Z31",
+        "cert"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-P11-01",
+    "version": 1,
+    "group_name": "인허가",
+    "section": "주요 쟁점 사전협의 및 절차 계획",
+    "title": "관할 기관별 사전협의 항목 및 담당자 지정",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "04.01",
+      "tags": [
+        "P11",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-P11-02",
+    "version": 1,
+    "group_name": "인허가",
+    "section": "주요 쟁점 사전협의 및 절차 계획",
+    "title": "별도 영향평가·심의·신고 적용성 기록",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "04.01",
+      "tags": [
+        "P11",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-P11-03",
+    "version": 1,
+    "group_name": "인허가",
+    "section": "주요 쟁점 사전협의 및 절차 계획",
+    "title": "기관 회신의 유효조건 및 추가 자료 요구 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "04.01",
+      "tags": [
+        "P11",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-P11-04",
+    "version": 1,
+    "group_name": "인허가",
+    "section": "주요 쟁점 사전협의 및 절차 계획",
+    "title": "대관 일정 가정과 발주처 승인 필요사항 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "04.01",
+      "tags": [
+        "P11",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-Z41-01",
+    "version": 1,
+    "group_name": "인증",
+    "section": "선택 인증 신청자료·설계 반영 검토",
+    "title": "인증 평가 증빙 및 도면·계산 자료 검수",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "04.03",
+      "tags": [
+        "Z41",
+        "cert"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-Z41-02",
+    "version": 1,
+    "group_name": "인증",
+    "section": "선택 인증 신청자료·설계 반영 검토",
+    "title": "평가 항목별 설계 반영 여부 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "04.03",
+      "tags": [
+        "Z41",
+        "cert"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-Z41-03",
+    "version": 1,
+    "group_name": "인증",
+    "section": "선택 인증 신청자료·설계 반영 검토",
+    "title": "심사·보완 요구의 공종별 책임 지정",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "04.03",
+      "tags": [
+        "Z41",
+        "cert"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-Z41-04",
+    "version": 1,
+    "group_name": "인증",
+    "section": "선택 인증 신청자료·설계 반영 검토",
+    "title": "인증 결과 미확정 사항과 설계 영향 기록",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "04.03",
+      "tags": [
+        "Z41",
+        "cert"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-E41-01",
+    "version": 1,
+    "group_name": "전기",
+    "section": "보호계전·비상전원 상세 검증",
+    "title": "최종 단락·보호협조 계산 및 기기 정격 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.01",
+      "tags": [
+        "E41",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-E41-02",
+    "version": 1,
+    "group_name": "전기",
+    "section": "보호계전·비상전원 상세 검증",
+    "title": "비상전원 전환·부하순차 투입 시퀀스 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.01",
+      "tags": [
+        "E41",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-E41-03",
+    "version": 1,
+    "group_name": "전기",
+    "section": "보호계전·비상전원 상세 검증",
+    "title": "UPS·배터리·발전기 감시 및 연동 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.01",
+      "tags": [
+        "E41",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-E41-04",
+    "version": 1,
+    "group_name": "전기",
+    "section": "보호계전·비상전원 상세 검증",
+    "title": "접지·피뢰·서지 및 시험 조건 정리",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.01",
+      "tags": [
+        "E41",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M41-01",
+    "version": 1,
+    "group_name": "기계",
+    "section": "냉각·공조 제어 시퀀스 상세 검증",
+    "title": "부분부하·정상·비상 제어 시퀀스 검증",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.01",
+      "tags": [
+        "M41",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M41-02",
+    "version": 1,
+    "group_name": "기계",
+    "section": "냉각·공조 제어 시퀀스 상세 검증",
+    "title": "센서·밸브·펌프·팬 제어점 및 경보 목록 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.01",
+      "tags": [
+        "M41",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M41-03",
+    "version": 1,
+    "group_name": "기계",
+    "section": "냉각·공조 제어 시퀀스 상세 검증",
+    "title": "고장·정비 시 절체 및 복구 로직 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.01",
+      "tags": [
+        "M41",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-M41-04",
+    "version": 1,
+    "group_name": "기계",
+    "section": "냉각·공조 제어 시퀀스 상세 검증",
+    "title": "장비 제어와 BMS/DCIM 연동 조건 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.01",
+      "tags": [
+        "M41",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-X41-01",
+    "version": 1,
+    "group_name": "전문 컨설팅",
+    "section": "시운전·통합시험 요구사항 설계",
+    "title": "공종별 시험·검사 및 통합시험 설계 요구 정의",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.03",
+      "tags": [
+        "X41",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-X41-02",
+    "version": 1,
+    "group_name": "전문 컨설팅",
+    "section": "시운전·통합시험 요구사항 설계",
+    "title": "장애·정비·비상전원·냉각 절체 검증 조건 수립",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.03",
+      "tags": [
+        "X41",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-X41-03",
+    "version": 1,
+    "group_name": "전문 컨설팅",
+    "section": "시운전·통합시험 요구사항 설계",
+    "title": "계측 포인트 및 수용 기준·기록 형식 정리",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.03",
+      "tags": [
+        "X41",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-X41-04",
+    "version": 1,
+    "group_name": "전문 컨설팅",
+    "section": "시운전·통합시험 요구사항 설계",
+    "title": "시험 책임과 발주·시공 단계 인계범위 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.03",
+      "tags": [
+        "X41",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-Q41-01",
+    "version": 1,
+    "group_name": "공사비 및 발주",
+    "section": "장납기 장비 사양 및 발주 인터페이스",
+    "title": "발주 사양서 및 설계 기준의 일치 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.01",
+      "tags": [
+        "Q41",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-Q41-02",
+    "version": 1,
+    "group_name": "공사비 및 발주",
+    "section": "장납기 장비 사양 및 발주 인터페이스",
+    "title": "장비 제작·공급·반입·시험 일정 조건 검토",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.01",
+      "tags": [
+        "Q41",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-Q41-03",
+    "version": 1,
+    "group_name": "공사비 및 발주",
+    "section": "장납기 장비 사양 및 발주 인터페이스",
+    "title": "업체 제출도서 및 승인 절차 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.01",
+      "tags": [
+        "Q41",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-Q41-04",
+    "version": 1,
+    "group_name": "공사비 및 발주",
+    "section": "장납기 장비 사양 및 발주 인터페이스",
+    "title": "계약 범위 간 설치·전원·냉각·제어 책임 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.01",
+      "tags": [
+        "Q41",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-H41-01",
+    "version": 1,
+    "group_name": "성과품 납품",
+    "section": "도면·계산서·시방서 품질검토",
+    "title": "도면 번호·리비전·축척 및 상호 참조 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.04",
+      "tags": [
+        "H41",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-H41-02",
+    "version": 1,
+    "group_name": "성과품 납품",
+    "section": "도면·계산서·시방서 품질검토",
+    "title": "계산서·도면·장비표·내역서 수량 정합성 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.04",
+      "tags": [
+        "H41",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-H41-03",
+    "version": 1,
+    "group_name": "성과품 납품",
+    "section": "도면·계산서·시방서 품질검토",
+    "title": "공종별 설계 검토 및 승인 이력 확인",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.04",
+      "tags": [
+        "H41",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-H41-04",
+    "version": 1,
+    "group_name": "성과품 납품",
+    "section": "도면·계산서·시방서 품질검토",
+    "title": "미결 사항·설계 가정·유효조건 명시",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.04",
+      "tags": [
+        "H41",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-H42-01",
+    "version": 1,
+    "group_name": "성과품 납품",
+    "section": "운영·시험·유지관리 요구 인계자료",
+    "title": "운영·정비·비상 대응 설계 요구 정리",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.03",
+      "tags": [
+        "H42",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-H42-02",
+    "version": 1,
+    "group_name": "성과품 납품",
+    "section": "운영·시험·유지관리 요구 인계자료",
+    "title": "시험 절차 및 검수 기준의 시공 단계 인계",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.03",
+      "tags": [
+        "H42",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-H42-03",
+    "version": 1,
+    "group_name": "성과품 납품",
+    "section": "운영·시험·유지관리 요구 인계자료",
+    "title": "장비 정보·인터페이스·보증 요구 인계",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.03",
+      "tags": [
+        "H42",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  },
+  {
+    "template_key": "DCN2-H42-04",
+    "version": 1,
+    "group_name": "성과품 납품",
+    "section": "운영·시험·유지관리 요구 인계자료",
+    "title": "후속 승인·시공 검토의 미결 사항 정리",
+    "metadata": {
+      "kind": "checklist",
+      "stage": "05.03",
+      "tags": [
+        "H42",
+        "all"
+      ],
+      "profiles": [
+        "DC-NEW"
+      ]
+    }
+  }
+]
