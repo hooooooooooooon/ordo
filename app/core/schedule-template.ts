@@ -20,7 +20,8 @@ export function canGenerateSchedule(snapshot: Snapshot) {
     !snapshot.baselines.length &&
     !(snapshot.forecastRevisions?.length ?? 0) &&
     !(snapshot.plannedApplications?.length ?? 0) &&
-    !(snapshot.forecastApplications?.length ?? 0)
+    !(snapshot.forecastApplications?.length ?? 0) &&
+    !snapshot.history.some((h) => h.entity === 'schedule_template')
   );
 }
 
@@ -60,7 +61,7 @@ export function previewScheduleTemplate(snapshot: Snapshot, input: ScheduleTempl
       note: 'DC-NEW v1 표준 기간 추정 · PM 검토 필요',
     };
   });
-  const dependencies: Dependency[] = tasks.flatMap((t) => {
+  const dependencies: (Dependency & { kind: 'FS' })[] = tasks.flatMap((t) => {
     const predecessors = t.code === 'P20' && input.includeReview ? ['R10'] : t.predecessors;
     return predecessors.map((predecessor_id) => {
       if (!activityIds.has(predecessor_id)) throw Error('표준 공정 선행 업무 없음');

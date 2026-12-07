@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { fromDay, toDay, today, type Snapshot } from '../../core/model.ts';
 import { DC_PROFILE, DC_PROFILE_VERSION } from '../../core/dc-schedule-standard.ts';
-import { previewScheduleTemplate } from '../../core/schedule-template.ts';
+import { previewScheduleTemplate, type ScheduleTemplateInput } from '../../core/schedule-template.ts';
 import type { WorkspaceActions } from '../../client/workspace-contract.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Dialog } from '../../components/ui/dialog.tsx';
@@ -21,7 +21,7 @@ export function ScheduleTemplateDialog({ snapshot, busy, actions, onClose }: Pro
   const [revision] = useState(snapshot.project.revision);
   let preview: ReturnType<typeof previewScheduleTemplate> | null = null;
   let previewError = '';
-  let input;
+  let input: ScheduleTemplateInput | undefined;
   try {
     input = {
       profile: DC_PROFILE,
