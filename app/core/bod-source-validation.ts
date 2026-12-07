@@ -70,7 +70,8 @@ export function validateBodSource(
 ) {
   const registerResult = registerSchema.safeParse(rawRegister);
   const itemsResult = z.array(itemSchema).safeParse(rawItems);
-  if (!registerResult.success || !itemsResult.success) throw Error('Invalid local BoD source schema');
+  if (!registerResult.success || !itemsResult.success)
+    throw Error('Invalid local BoD source schema');
   const register = registerResult.data;
   const items = itemsResult.data;
   if (register.source_id !== 'BOD-' + register.sha256.slice(0, 12))
@@ -104,8 +105,7 @@ export function validateBodSource(
   for (const item of items) {
     const sheet = sheets.get(item.sheet);
     if (!sheet || !sheet.rows.has(item.row)) throw Error('Unknown source row');
-    const id =
-      register.source_id + '-S' + sheet.number + '-R' + String(item.row).padStart(3, '0');
+    const id = register.source_id + '-S' + sheet.number + '-R' + String(item.row).padStart(3, '0');
     if (seen.has(id) || id !== item.source_item_id) throw Error('Invalid or duplicate source item');
     seen.add(id);
     for (const column of columns) {
