@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { fromDay, toDay, today, type Snapshot } from '../../core/model.ts';
 import { DC_PROFILE, DC_PROFILE_VERSION } from '../../core/dc-schedule-standard.ts';
-import { previewScheduleTemplate, type ScheduleTemplateInput } from '../../core/schedule-template.ts';
+import {
+  previewScheduleTemplate,
+  type ScheduleTemplateInput,
+} from '../../core/schedule-template.ts';
 import type { WorkspaceActions } from '../../client/workspace-contract.ts';
 import { Button } from '../../components/ui/button.tsx';
 import { Dialog } from '../../components/ui/dialog.tsx';

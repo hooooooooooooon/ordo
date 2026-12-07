@@ -74,7 +74,8 @@ export function AppShell() {
       controller.current?.setDefaultCalendar(id) ?? Promise.resolve(false),
     setActivityCalendar: (activity, id) =>
       controller.current?.setActivityCalendar(activity, id) ?? Promise.resolve(false),
-    generateSchedule: (input) => controller.current?.generateSchedule(input) ?? Promise.resolve(false),
+    generateSchedule: (input) =>
+      controller.current?.generateSchedule(input) ?? Promise.resolve(false),
     saveWbs: (patch) => controller.current?.saveWbs(patch) ?? Promise.resolve(false),
     reorderWbs: (id, direction) =>
       controller.current?.reorderWbs(id, direction) ?? Promise.resolve(false),
