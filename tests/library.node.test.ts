@@ -218,3 +218,48 @@ test('explicit library batch imports selected versions without modifying schedul
     s.db.close();
   }
 });
+
+test('BoD review definitions are opt-in and import without changing BoD decisions or schedule', () => {
+  const s = openStore(':memory:');
+  try {
+    const defs = loadStandardLibrary().filter((d) => d.template_key.startsWith('DCB1-'));
+    assert.equal(defs.length, 37);
+    assert.ok(
+      defs.every(
+        (d) =>
+          d.version === 1 &&
+          JSON.parse(d.metadata_json).profiles.includes('DC-BOD') &&
+          JSON.parse(d.metadata_json).guidance,
+      ),
+    );
+    const before = s.command({ op: 'create', name: 'BoD opt-in', demo: true }) as Snapshot;
+    assert.equal(before.checklists.length, 66);
+    const items = defs.map(({ template_key, version }) => ({ template_key, version }));
+    const op = {
+      op: 'library_import_many',
+      project: before.project.id,
+      revision: before.project.revision,
+      confirmed: true,
+      items,
+    };
+    assert.throws(() => s.command({ ...op, revision: before.project.revision - 1 }));
+    assert.deepEqual(s.snapshot(before.project.id), before);
+    const after = s.command(op) as Snapshot;
+    assert.equal(after.checklists.length, before.checklists.length + defs.length);
+    assert.equal(after.project.revision, before.project.revision + 1);
+    assert.deepEqual(after.activities, before.activities);
+    assert.deepEqual(after.dependencies, before.dependencies);
+    assert.deepEqual(after.wbs, before.wbs);
+    assert.deepEqual(after.links, before.links);
+    assert.deepEqual(after.bod, before.bod);
+    assert.ok(
+      after.checklists
+        .filter((c) => c.template_key.startsWith('DCB1-'))
+        .every((c) => c.value === '' && c.source_version === 1),
+    );
+    assert.throws(() => s.command({ ...op, revision: after.project.revision }));
+    assert.deepEqual(s.snapshot(before.project.id), after);
+  } finally {
+    s.db.close();
+  }
+});
