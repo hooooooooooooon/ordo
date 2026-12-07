@@ -41,3 +41,13 @@ The validator checks local schema, expected row coverage, source identity, dupli
 4. The received source does not contain a complete WBS, schedule or explicit dependency network. Do not assign source provenance to inferred durations or FS/SS/FF/SF relationships. Proposed rules must carry assumption provenance and require PM review.
 5. Maintain the existing DC-NEW v1/v2 schedule and CPM engine. Preserve current schedule merge guard; develop explicit conflict preview and versioned stable ID mapping before permitting additive schedule application.
 6. Complete integrated BoD/Checklist/Activity/Deliverable/Decision/Permit workflows with revision protection, transaction, rollback, reopen, actual browser and runtime parity. Verify each independent increment; maintain the full prior product roadmap.
+
+## D20 execution boundary
+
+The independent BoD definition authority is implemented in `app/core/bod-definitions.ts` and the SQLite `bod_definition_versions` / `bod_bindings` ledgers (0013/0014). Eleven generic standard definitions are available at v1; they do not replace or add to the 356 checklist definitions. Standard definitions are immutable. Local user and organization definitions have explicit scope and new-version creation; organization is a local classification, not multi-user ACL enforcement.
+
+Project BoD records retain their actual values and IDs. Exact-version selections can explicitly create new instances or bind selected legacy records after a project/revision/selection-bound preview. Type and unit checks protect bound edits. Text alternatives are guidance; only the choice input type enforces an enumerated alternative. The schema does not establish engineering correctness or legal approval. No automatic instance upgrade or source-value import exists.
+
+0015 adds independent BoD links to Checklist, Activity, Decision and Deliverable records. Same-project identity, exact version witnesses, explicit relation removal, transaction and audit are required. Reference version changes can be identified for review. Existing plan, actual progress and approval states remain independent. Independent Permit records, complete impact review, approval receipts and safe version upgrades are future work.
+
+The D20 session did not receive the private source package. The D19 124-row / 103-candidate evidence is inherited, not independently revalidated here. All private source intake and source-specific semantic trace remains pending. Generic BoD definitions are not asserted to correspond to original source rows. See [D20 evidence](../verification/2026-12-07-d20-continuous.md).

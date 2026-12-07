@@ -72,3 +72,9 @@ Excel 출력은 Master Schedule과 Schedule Register 두 시트로 분리한다.
 ## D18 — implemented project setup flows
 
 New/empty schedule: Master Schedule or WBS → 표준 공정 생성 → basic v1/detail v2, anchor, optional review, and v2 cooling/certification/calendar/duration options → count/CPM preview → explicit Apply. After generating, Master Schedule shows WBS hierarchy, relationship lines and CPM critical tasks. This is a first opt-in setup, not existing schedule replacement. Existing project: 공종별 체크리스트 or Library → DC 체크리스트 프로필 적용 → choose conditions → existing/missing counts by discipline → add missing rows. Library also supports explicit filtered multi-selection and one-transaction application. No existing schedule, values, links, status, or legal applicability change. Standalone checklist profile and later empty-schedule generation reuse matching checklist IDs. BoD/deliverable integration, expanded detailed profiles and conflict-aware existing-schedule merge remain D19+ work.
+
+## D20 — BoD and existing schedule review
+
+BoD workspace: BoD 정의 선택 opens exact-version standard/local definition selection, legacy target selection, preview and explicit apply. The row displays its bound definition and version. Local definition creation/revision is separate from actual project values. BoD 연결 관리 selects actual same-project Checklist, Activity, Decision and Deliverable rows; existing links show relation version evidence and can be explicitly removed. No link implies progress or approval.
+
+WBS keeps standard creation disabled on existing schedules and offers 기존 일정 표준 비교 separately. The dialog shows reference CPM plus exact-code structural match/missing/review counts and detail. Apply is disabled; no stored schedule or controls change. This is not a full merge preview or authorization to merge.

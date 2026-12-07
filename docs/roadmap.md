@@ -1,6 +1,6 @@
 # ORDO 개발 로드맵
 
-기준: 2026-12-07, D18-CONTINUOUS. [D18 검증 및 D19 착수지시서](verification/2026-12-07-d18-continuous.md). [D17 검증 및 D18 착수지시서](verification/2026-12-05-d17-continuous.md). [D15 검증 기록](verification/2026-12-04-d15-continuous.md), [D16 검증 및 D17 착수지시서](verification/2026-12-05-d16-continuous.md). 제품 전체 판정은 NOT GREEN.
+기준: 2026-12-07, D20-CONTINUOUS. [D20 검증 및 D21 착수지시서](verification/2026-12-07-d20-continuous.md). [D18 검증 및 D19 착수지시서](verification/2026-12-07-d18-continuous.md). [D17 검증 및 D18 착수지시서](verification/2026-12-05-d17-continuous.md). [D15 검증 기록](verification/2026-12-04-d15-continuous.md), [D16 검증 및 D17 착수지시서](verification/2026-12-05-d16-continuous.md). 제품 전체 판정은 NOT GREEN.
 
 ## 구현된 기반
 
@@ -61,3 +61,9 @@ Prioritize meaningful design-phase/work-package knowledge, conditional schedule 
 ## D19 increment — source-driven knowledge
 
 37 opt-in DC-BOD review definitions bring the standard Library to 356 definitions. The D01 66-item default and DC-NEW v1/v2 network and version contracts remain unchanged. Explicit Library filter and selected version application preserve project BoD values and schedules. A read-only local source preflight validates source row coverage, merged anchors and candidate Library versions; no user DB import. Source-specific values and mappings remain in the separate private package. See [knowledge contract](knowledge/README.md) and [D19 verification and D20 handoff](verification/2026-12-07-d19-continuous.md). Priority next: independent versioned BoD definition/instance authority, safe confirmed source application, integrated checklist/BoD/deliverable/Activity/decision/permit, expanded profile and actual CPM network, existing schedule merge safety. All earlier project controls, UI, output and verification scope remains active. Product NOT GREEN.
+
+## D20 increment — BoD authority and schedule reference review
+
+Independent BoD catalog: 11 generic v1 definitions, immutable exact-version ledger, explicit revision-bound preview/apply and legacy binding, typed value and unit validation, separate local user/organization version creation. Standard checklist Library remains 356 definitions. BoD links connect actual same-project Checklist, Activity, Decision and Deliverable IDs with version witnesses and explicit unlink-before-delete, and are remapped on duplication. Links do not change schedule, progress or approval. Organization scope is a local classification, not a shared tenant or authorization boundary.
+
+WBS existing-schedule reference review compares exact WBS and Activity codes, structure and relationship kind/Lag against a separately calculated template reference CPM. It never applies or rewrites existing plans. The existing creation guard remains. Source package import, version upgrades of bound instances, independent Permit, backlink/impact workflows, broader conditional knowledge and networks, full merge plan/conflicts and protected apply remain pending. See D20 evidence. All D01–D19 unfinished controls, UI and output acceptance remains required.

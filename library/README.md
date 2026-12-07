@@ -20,4 +20,8 @@ Existing projects can add only missing checklist definitions via the same versio
 
 ### DC-BOD v1 — optional design review
 
-37 DCB1 definitions add generic decision-review guidance for BoD topics. They are separate from the DC-NEW network and default D01 seed. Library filter DC-BOD and the existing exact-version selection/batch apply are the only supported project application paths. Review guidance is not a final BoD selection or a legal determination. No source-specific values, rationale or source identifiers are stored in standard definitions. See [source-driven knowledge](../docs/knowledge/README.md) for local preflight and coverage contract. Independent versioned BoD definitions and project provenance remain follow-up work.
+37 DCB1 definitions add generic decision-review guidance for BoD topics. They are separate from the DC-NEW network and default D01 seed. Library filter DC-BOD and the existing exact-version selection/batch apply are the only supported project application paths. Review guidance is not a final BoD selection or a legal determination. No source-specific values, rationale or source identifiers are stored in standard definitions. See [source-driven knowledge](../docs/knowledge/README.md) for local preflight and coverage contract. Independent BoD definitions now have a separate authority; source-specific provenance remains follow-up work.
+
+### Independent BoD definitions (D20)
+
+`app/core/bod-definitions.ts` contains 11 generic v1 standard definitions, separate from checklist JSON. SQLite stores exact immutable versions, local user/organization definitions and project bindings. BoD selection is explicit in the BoD workspace; legacy values are preserved. No automatic import of source values or upgrade of project bindings. Do not duplicate BoD definitions in checklist JSON. See the knowledge contract for scope, version and private source restrictions.

@@ -110,3 +110,9 @@ The CPM workspace consumes frozen Planned Application evidence through the core 
 ## D18 — standard project setup and shared profile rules
 
 The core schedule-template module owns pure task selection, preview, checklist keys and CPM; UI must not independently derive links or dates. Store revalidates inputs and current Revision, recomputes and atomically applies with audit history. Shared command envelope and compiled SSR/offline runtime serve the same operations. Schedule creation and additive profile application remain separate actions. The shared ChecklistProfileDialog is available from Library and discipline Checklist; initial project identity/Revision is captured and stale apply is blocked. Library filtered selection is explicit, current-filter scoped, and additive; selected exact versions are persisted. Master Schedule entry and WBS entry reuse schedule generation dialog, and first template receipt enables WBS grouping, dependency lines and CPM critical display. The controller remains the only UI mutation owner. No new dependencies/migrations in D18.
+
+## D20 implementation boundary
+
+BoD definition preview and application share the core definition policy and the server's exact project/revision/selection receipt. The controller owns mutations; UI consumes snapshots and explicit preview results. Bound value edits are server validated. Definition scope and version, project values, and link identity are independent. Local organization scope is not an authorization boundary.
+
+The WBS reference comparison reuses the existing schedule-template task selection and working-day CPM. It derives a read-only structural comparison by exact codes and existing relationship identities; the normal creation command and server guard are unchanged. It does not generate a merged candidate network or calculate actual/forecast changes. Do not add an alternate calculation authority in UI.
