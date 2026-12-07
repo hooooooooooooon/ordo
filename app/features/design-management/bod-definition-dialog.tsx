@@ -110,7 +110,8 @@ export function BodDefinitionDialog({ snapshot, busy, onClose, onApply }: Props)
                 aria-label={item.title + ' 연결 대상'}
                 disabled={disabled}
                 value={
-                  selected.find((entry) => entry.definition_key === item.definition_key)?.bod_id ?? ''
+                  selected.find((entry) => entry.definition_key === item.definition_key)?.bod_id ??
+                  ''
                 }
                 options={[
                   { value: '', label: '신규 항목 생성' },
@@ -144,13 +145,15 @@ export function BodDefinitionDialog({ snapshot, busy, onClose, onApply }: Props)
             {preview.rows.map(({ definition, status, target, issues }) => (
               <div key={definition.definition_key}>
                 <strong>{definition.title}</strong> ·{' '}
-                {{
-                  add: '신규',
-                  bind: '기존 항목 연결',
-                  existing: '기존 적용',
-                  title_conflict: '제목 충돌',
-                  binding_conflict: '연결 충돌',
-                }[status]}
+                {
+                  {
+                    add: '신규',
+                    bind: '기존 항목 연결',
+                    existing: '기존 적용',
+                    title_conflict: '제목 충돌',
+                    binding_conflict: '연결 충돌',
+                  }[status]
+                }
                 {target && (
                   <div className="muted">
                     프로젝트: {target.title} · {target.value || '미입력'} {target.unit}
