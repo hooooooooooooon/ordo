@@ -41,7 +41,8 @@ function profileInfo(item: LibraryDefinition) {
       ? 'review'
       : (metadata.tags?.[1] ?? 'all')
     : '';
-  return { dc, module };
+  const bod = metadata.profiles?.includes('DC-BOD') ?? false;
+  return { dc, bod, module };
 }
 const moduleLabels: Record<string, string> = {
   all: '공통',
@@ -71,7 +72,12 @@ export function LibraryWorkspace({ items, loaded, snapshot, busy, actions }: Pro
     (i) =>
       (!group || i.group_name === group) &&
       (!source || i.source_kind === source) &&
-      (!profile || (profile === 'DC-NEW' ? profileInfo(i).dc : !profileInfo(i).dc)) &&
+      (!profile ||
+        (profile === 'DC-NEW'
+          ? profileInfo(i).dc
+          : profile === 'DC-BOD'
+            ? profileInfo(i).bod
+            : !profileInfo(i).dc && !profileInfo(i).bod)) &&
       (!module || profileInfo(i).module === module) &&
       (!q ||
         [i.title, i.section, i.template_key, i.group_name, i.metadata_json]
@@ -121,6 +127,7 @@ export function LibraryWorkspace({ items, loaded, snapshot, busy, actions }: Pro
           options={[
             { value: '', label: '전체 프로필' },
             { value: 'DC-NEW', label: 'DC 신축' },
+            { value: 'DC-BOD', label: 'DC BoD 검토' },
             { value: 'common', label: '일반 항목' },
           ]}
           onChange={(e) => {
@@ -220,6 +227,7 @@ export function LibraryWorkspace({ items, loaded, snapshot, busy, actions }: Pro
               <td>
                 {item.title}
                 <div className="muted">{item.template_key}</div>
+                {info.bod && <div className="muted">DC BoD 검토 · 선택 적용</div>}
                 {info.dc && (
                   <div className="muted">DC 신축 · {moduleLabels[info.module] ?? info.module}</div>
                 )}
