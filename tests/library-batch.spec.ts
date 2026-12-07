@@ -12,7 +12,10 @@ test('select a DC library condition and batch import into an existing project', 
   const initial: Snapshot = await response.json();
   await page.goto('/');
   await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(initial.project.id);
-  await page.getByRole('navigation', { name: '작업공간' }).getByRole('button', { name: 'Library', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: '작업공간' })
+    .getByRole('button', { name: 'Library', exact: true })
+    .click();
   await page.getByRole('combobox', { name: '프로필 필터' }).selectOption('DC-NEW');
   await page.getByRole('combobox', { name: '조건 필터' }).selectOption('liquid');
   await page.getByRole('searchbox', { name: '라이브러리 검색' }).fill('DCN2-M22-');

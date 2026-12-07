@@ -46,17 +46,22 @@ export function ScheduleWorkspace({
 }) {
   const saved = cache.current.get(snapshot.project.id);
   const templateReceiptId = snapshot.history.find((h) => h.entity === 'schedule_template')?.id;
-  const freshTemplate = templateReceiptId !== undefined && saved?.templateReceiptId !== templateReceiptId;
+  const freshTemplate =
+    templateReceiptId !== undefined && saved?.templateReceiptId !== templateReceiptId;
   const [templateOpen, setTemplateOpen] = useState(false);
   const canGenerate = canGenerateSchedule(snapshot);
   const [view, setView] = useState<ScheduleView>(
-      freshTemplate ? { ...defaults, groupBy: 'wbs', showCritical: true, showDependencies: true } : saved?.view ?? defaults,
+      freshTemplate
+        ? { ...defaults, groupBy: 'wbs', showCritical: true, showDependencies: true }
+        : (saved?.view ?? defaults),
     ),
-    [collapsed, setCollapsed] = useState<ReadonlySet<string>>(freshTemplate ? new Set() : saved?.collapsed ?? new Set()),
+    [collapsed, setCollapsed] = useState<ReadonlySet<string>>(
+      freshTemplate ? new Set() : (saved?.collapsed ?? new Set()),
+    ),
     [resetKey, setResetKey] = useState(0);
   const [detailWidth, setDetailWidth] = useState(saved?.detailWidth ?? 288);
   const [detailCollapsed, setDetailCollapsed] = useState(false);
-  const scroll = useRef(freshTemplate ? { x: 0, y: 0 } : saved?.scroll ?? { x: 0, y: 0 });
+  const scroll = useRef(freshTemplate ? { x: 0, y: 0 } : (saved?.scroll ?? { x: 0, y: 0 }));
   useEffect(
     () => () => {
       cache.current.set(snapshot.project.id, {

@@ -1102,7 +1102,12 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       const item = object(raw);
       const key = nonempty(item.template_key);
       const version = item.version;
-      if (seen.has(key) || typeof version !== 'number' || !Number.isSafeInteger(version) || version < 1)
+      if (
+        seen.has(key) ||
+        typeof version !== 'number' ||
+        !Number.isSafeInteger(version) ||
+        version < 1
+      )
         throw Error('중복 또는 유효하지 않은 라이브러리 버전');
       seen.add(key);
       return { key, version };

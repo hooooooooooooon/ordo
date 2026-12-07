@@ -19,9 +19,15 @@ type Props = {
   busy: boolean;
   actions: WorkspaceActions;
 };
-const columns = ['선택', '공종 / 분류', '항목 / ID', '출처', '검토 가이드', '프로젝트 적용', '편집'].map(
-  (label) => ({ key: label, label }),
-);
+const columns = [
+  '선택',
+  '공종 / 분류',
+  '항목 / ID',
+  '출처',
+  '검토 가이드',
+  '프로젝트 적용',
+  '편집',
+].map((label) => ({ key: label, label }));
 function selectionKey(item: LibraryDefinition) {
   return item.template_key + ':' + item.version;
 }
@@ -29,7 +35,11 @@ function selectionKey(item: LibraryDefinition) {
 function profileInfo(item: LibraryDefinition) {
   const metadata = JSON.parse(item.metadata_json) as { profiles?: string[]; tags?: string[] };
   const dc = metadata.profiles?.includes('DC-NEW') ?? false;
-  const module = dc ? (metadata.tags?.[0] === 'R10' ? 'review' : metadata.tags?.[1] ?? 'all') : '';
+  const module = dc
+    ? metadata.tags?.[0] === 'R10'
+      ? 'review'
+      : (metadata.tags?.[1] ?? 'all')
+    : '';
   return { dc, module };
 }
 const moduleLabels: Record<string, string> = {
@@ -154,7 +164,10 @@ export function LibraryWorkspace({ items, loaded, snapshot, busy, actions }: Pro
       </Toolbar>
       {snapshot && (
         <Toolbar label="일괄 적용 도구">
-          <Button disabled={busy || !available.length} onClick={() => setSelected(new Set(available.map(selectionKey)))}>
+          <Button
+            disabled={busy || !available.length}
+            onClick={() => setSelected(new Set(available.map(selectionKey)))}
+          >
             현재 필터 미적용 전체 선택 ({available.length})
           </Button>
           <Button disabled={busy || !selectedItems.length} onClick={() => setSelected(new Set())}>
@@ -167,7 +180,9 @@ export function LibraryWorkspace({ items, loaded, snapshot, busy, actions }: Pro
           >
             선택 항목 적용 ({selectedItems.length})
           </Button>
-          <span className="muted">조건에 맞는 항목만 선택하세요. 기존 항목과 일정은 유지됩니다.</span>
+          <span className="muted">
+            조건에 맞는 항목만 선택하세요. 기존 항목과 일정은 유지됩니다.
+          </span>
         </Toolbar>
       )}
       <DataTable columns={columns} label="지식 라이브러리" empty={!rows.length}>
@@ -200,7 +215,9 @@ export function LibraryWorkspace({ items, loaded, snapshot, busy, actions }: Pro
               <td>
                 {item.title}
                 <div className="muted">{item.template_key}</div>
-                {info.dc && <div className="muted">DC 신축 · {moduleLabels[info.module] ?? info.module}</div>}
+                {info.dc && (
+                  <div className="muted">DC 신축 · {moduleLabels[info.module] ?? info.module}</div>
+                )}
               </td>
               <td>
                 {item.source_kind === 'standard' ? '표준' : '사용자'} v{item.version}
@@ -245,7 +262,10 @@ export function LibraryWorkspace({ items, loaded, snapshot, busy, actions }: Pro
       {batch && snapshot && (
         <ConfirmDialog
           title="선택 라이브러리 일괄 적용"
-          description={batch.items.length + '개 항목을 현재 프로젝트에 추가합니다. 기존 정의·결정값·일정·연결은 변경하지 않습니다.'}
+          description={
+            batch.items.length +
+            '개 항목을 현재 프로젝트에 추가합니다. 기존 정의·결정값·일정·연결은 변경하지 않습니다.'
+          }
           confirmLabel="일괄 적용"
           destructive={false}
           onClose={() => setBatch(null)}

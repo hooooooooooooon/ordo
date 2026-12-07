@@ -39,7 +39,11 @@ export function ProjectOverview({ title, snapshot, busy, actions }: Props) {
         </div>
         <div className="row project-actions">
           {canGenerateSchedule(snapshot) && (
-            <Button variant="primary" disabled={busy} onClick={() => actions.navigate('Master Schedule')}>
+            <Button
+              variant="primary"
+              disabled={busy}
+              onClick={() => actions.navigate('Master Schedule')}
+            >
               표준 공정 생성으로 이동
             </Button>
           )}
@@ -57,8 +61,8 @@ export function ProjectOverview({ title, snapshot, busy, actions }: Props) {
           </Button>
         </div>
         <p className="muted">
-          공통 체크리스트는 생성 시 복사되고, DC 프로필 항목은 표준 공정 생성 또는 Library에서 선택 적용합니다. JSON은 열람·내보내기용이며 복원 기능은
-          후속 단계입니다.
+          공통 체크리스트는 생성 시 복사되고, DC 프로필 항목은 표준 공정 생성 또는 Library에서 선택
+          적용합니다. JSON은 열람·내보내기용이며 복원 기능은 후속 단계입니다.
         </p>
       </div>
       {dialog === 'rename' && (
