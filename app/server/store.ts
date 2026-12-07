@@ -239,7 +239,7 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         created_at: new Date().toISOString(),
       });
       for (const t of libraryList().filter(
-        (t) => t.source_kind === 'standard' && !/^DCN[12]-/.test(t.template_key),
+        (t) => t.source_kind === 'standard' && !/^(DCN[12]|DCB1)-/.test(t.template_key),
       ))
         insert('checklists', checklistFromDefinition(p, t));
       for (const [title, unit] of [
