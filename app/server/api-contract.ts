@@ -13,6 +13,7 @@ const input = z
       'library_save',
       'library_import',
       'library_upgrade',
+      'schedule_template_apply',
       'wbs_save',
       'wbs_reorder',
       'wbs_activity_reorder',

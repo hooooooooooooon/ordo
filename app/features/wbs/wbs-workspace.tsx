@@ -13,6 +13,8 @@ import { Input } from '../../components/ui/input.tsx';
 import { Select } from '../../components/ui/select.tsx';
 import { WorkspaceHeading } from '../../components/layout/workspace-heading.tsx';
 import { DataTable } from '../../components/shared/data-table.tsx';
+import { ScheduleTemplateDialog } from './schedule-template-dialog.tsx';
+import { canGenerateSchedule } from '../../core/schedule-template.ts';
 import { ConfirmDialog } from '../../components/shared/confirm-dialog.tsx';
 
 import type { ActivitySeed } from '../schedule/activity-create-dialog.tsx';
@@ -132,6 +134,7 @@ export function WbsWorkspace({ snapshot, busy, actions, onCreate }: Props) {
   const controls = new Map(snapshot.activityControls.map((c) => [c.activity_id, c]));
   const ordered = groupWbsActivities(snapshot.activities, snapshot.activityControls);
   const activityGroups = [...rows.map(({ node }) => node.id), null];
+  const [templateOpen, setTemplateOpen] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [remove, setRemove] = useState<WbsNode | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -173,10 +176,16 @@ export function WbsWorkspace({ snapshot, busy, actions, onCreate }: Props) {
   return (
     <section className="react-workspace">
       <WorkspaceHeading title="WBS" description="프로젝트 작업분류 · 공종과 독립">
+        <Button disabled={busy || !canGenerateSchedule(snapshot)} onClick={() => setTemplateOpen(true)}>
+          표준 공정 생성
+        </Button>
         <Button variant="primary" disabled={busy} onClick={() => setDraft({ ...blank })}>
           + WBS
         </Button>
       </WorkspaceHeading>
+      {templateOpen && (
+        <ScheduleTemplateDialog snapshot={snapshot} busy={busy} actions={actions} onClose={() => setTemplateOpen(false)} />
+      )}
       {draft && (
         <form
           className="body form-grid"

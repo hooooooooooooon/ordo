@@ -21,6 +21,7 @@ import { prepareForecastReversal } from '../core/forecast-reversal.ts';
 import { summarizeWbs, wbsSiblingOrder } from '../core/wbs.ts';
 import { validateDates } from '../core/timeline.ts';
 import { loadStandardLibrary, definitionFields } from './template.ts';
+import { previewScheduleTemplate, type ScheduleTemplateInput } from '../core/schedule-template.ts';
 import { createRepository } from './repository.ts';
 import type { activities as activitySchema, dependencies as dependencySchema } from './schema.ts';
 const tables = [
@@ -231,7 +232,9 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         revision: 0,
         created_at: new Date().toISOString(),
       });
-      for (const t of libraryList().filter((t) => t.source_kind === 'standard'))
+      for (const t of libraryList().filter(
+        (t) => t.source_kind === 'standard' && !t.template_key.startsWith('DCN1-'),
+      ))
         insert('checklists', checklistFromDefinition(p, t));
       for (const [title, unit] of [
         ['수전 용량', 'MW'],
@@ -1124,6 +1127,80 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       );
     });
   }
+  function generateSchedule(p: string, rev: number, raw: Record<string, unknown>) {
+    if (raw.confirmed !== true || !Number.isSafeInteger(raw.revision))
+      throw Error('표준 공정 적용 확인 또는 Revision 필요');
+    return mutate(p, rev, () => {
+      const current = snapshot(p);
+      const input = {
+        profile: raw.profile,
+        version: raw.version,
+        anchor: raw.anchor,
+        includeReview: raw.includeReview,
+      } as ScheduleTemplateInput;
+      const plan = previewScheduleTemplate(current, input);
+      const wbsIds = new Map<string, string>();
+      const activityIds = new Map<string, string>();
+      const checklistIds = new Map(current.checklists.map((c) => [c.template_key, c.id]));
+      const linked: string[] = [];
+      for (const [sort_order, w] of plan.wbs.entries()) {
+        const id = randomUUID();
+        const parent_id = w.parent === null ? null : wbsIds.get(w.parent);
+        if (parent_id === undefined) throw Error('표준 WBS 부모 없음');
+        const row = { id, project_id: p, code: w.code, name: w.name, parent_id, sort_order };
+        insert('wbs_nodes', row);
+        history(p, 'wbs_nodes', id, null, row);
+        wbsIds.set(w.code, id);
+      }
+      for (const [i, a] of plan.activities.entries()) {
+        const task = plan.tasks[i]!;
+        const id = randomUUID();
+        const wbs = wbsIds.get(task.wbs)!;
+        const row = { ...a, id };
+        repo.insertActivity(row);
+        history(p, 'activities', id, null, row);
+        const before = get('SELECT * FROM activity_controls WHERE activity_id=?', id);
+        db.prepare(
+          'UPDATE activity_controls SET activity_code=?,wbs_id=?,wbs_sort_order=? WHERE project_id=? AND activity_id=?',
+        ).run(task.code, wbs, nextWbsOrder(p, wbs), p, id);
+        history(p, 'activity_controls', id, before, get('SELECT * FROM activity_controls WHERE activity_id=?', id));
+        activityIds.set(a.id, id);
+        for (let n = 1; n <= task.checklistCount; n++) {
+          const key = 'DCN1-' + task.code + '-' + String(n).padStart(2, '0');
+          const item = definition(key, 1);
+          if (!item || item.source_kind !== 'standard') throw Error('표준 체크리스트 없음: ' + key);
+          let checklist = checklistIds.get(key);
+          if (!checklist) {
+            const instance = checklistFromDefinition(p, item);
+            insert('checklists', instance);
+            checklist = instance.id;
+            checklistIds.set(key, checklist);
+            history(p, 'checklists', checklist, null, get('SELECT * FROM checklists WHERE id=?', checklist));
+          }
+          insert('activity_checklists', { project_id: p, activity_id: id, checklist_id: checklist });
+          linked.push(checklist);
+        }
+      }
+      for (const d of plan.dependencies) {
+        const id = randomUUID();
+        const row = {
+          ...d,
+          id,
+          predecessor_id: activityIds.get(d.predecessor_id)!,
+          successor_id: activityIds.get(d.successor_id)!,
+        };
+        repo.insertDependency(row);
+        history(p, 'dependencies', id, null, row);
+      }
+      history(p, 'schedule_template', randomUUID(), null, {
+        input,
+        source_revision: rev,
+        wbs: [...wbsIds],
+        activities: [...activityIds],
+        checklists: linked,
+      });
+    });
+  }
   function command(raw: unknown): unknown {
     const o = object(raw);
     const p = String(o.project ?? ''),
@@ -1182,6 +1259,8 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         return reorderWbs(p, rev, o.wbs_id, o.direction);
       case 'wbs_activity_reorder':
         return reorderWbsActivity(p, rev, o.activity_id, o.direction, o.target_activity_id);
+      case 'schedule_template_apply':
+        return generateSchedule(p, rev, o);
       case 'wbs_save':
         return saveWbs(p, rev, o.patch);
       case 'activity_control_save':

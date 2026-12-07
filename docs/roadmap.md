@@ -43,3 +43,7 @@ D14에서 저장 Revision 기반 계획 일정표 보고 모델, 출력 대상 �
 ## Handoff
 
 현재 원격 HEAD, 실제 변경, 실행 증거, 미완료 범위, 다음 구체적 작업과 수용 기준을 매 세션 기록한다. 세션 한도 직전 완료 소스를 커밋하고 non-force push한 후 다음 착수지시서를 제공한다. 추가 착수 승인을 요구하지 않는다.
+
+## D18 priority — standard schedule generation
+
+DC new-build profile v1 is the first explicit, versioned schedule template. Preview uses the existing CPM engine and selected project calendar. Confirmed import is limited to a schedule with no existing WBS, Activities or historical schedule records; it creates WBS, activities, FS relationships and linked profile checklists in one revision-checked transaction. Durations are planning assumptions, not statutory periods. Profile definitions are opt-in rather than silently added to every project. Scope: optional building review; no automatic legal applicability, no forced baseline, no overwrite. Next: extend knowledge, variants, editable durations and relationship types, conflict-aware application, BoD/deliverable linkage, and full product workflows. Preserve D17 pending verification.

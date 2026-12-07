@@ -10,6 +10,7 @@ import type {
   CalendarPatch,
 } from '../core/model.ts';
 
+import type { ScheduleTemplateInput } from '../core/schedule-template.ts';
 import type { ConstraintInput } from '../core/constraints.ts';
 import type { ProgressPatch } from '../core/project-controls.ts';
 
@@ -56,6 +57,7 @@ export type WorkspaceActions = {
   saveCalendar(patch: CalendarPatch): Promise<boolean>;
   setDefaultCalendar(id: string | null): Promise<boolean>;
   setActivityCalendar(activity: string, id: string | null): Promise<boolean>;
+  generateSchedule(input: ScheduleTemplateInput): Promise<boolean>;
   saveWbs(patch: WbsPatch): Promise<boolean>;
   reorderWbs(id: string, direction: -1 | 1): Promise<boolean>;
   reorderWbsActivity(id: string, direction: -1 | 1): Promise<boolean>;
