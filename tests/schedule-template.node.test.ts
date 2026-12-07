@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openStore } from '../app/server/store.ts';
 import { toDay, type Snapshot } from '../app/core/model.ts';
-import { previewScheduleTemplate } from '../app/core/schedule-template.ts';
+import { previewChecklistProfile, previewScheduleTemplate } from '../app/core/schedule-template.ts';
 import { compileCalendar, WEEKDAYS } from '../app/core/calendar.ts';
 import { analyzeProjectCpm } from '../app/core/project-cpm.ts';
 
@@ -133,6 +133,46 @@ test('detailed v2 chooses modules, working calendar, overrides and preserves exi
     const cpm = analyzeProjectCpm(p);
     assert.equal(cpm.finish, preview.cpm.finish);
     assert.equal(cpm.violations.length, 0);
+  } finally {
+    store.db.close();
+  }
+});
+
+test('checklist profile applies missing definitions only to existing and blank projects', () => {
+  const store = openStore(':memory:');
+  try {
+    let p = store.command({ op: 'create', name: 'Existing DC', demo: true }) as Snapshot;
+    const original = p;
+    const air = { profile: 'DC-NEW', version: 2, cooling: 'air', includeReview: false, includeCertification: false } as const;
+    const liquid = { ...air, cooling: 'liquid', includeReview: true, includeCertification: true } as const;
+    const apply = (snapshot: Snapshot, input: typeof air | typeof liquid) =>
+      store.command({ op: 'library_profile_apply', project: snapshot.project.id, revision: snapshot.project.revision, confirmed: true, ...input }) as Snapshot;
+    const plan = previewChecklistProfile(p, air);
+    assert.equal(plan.missing.length, 229);
+    assert.throws(() => store.command({ op: 'library_profile_apply', project: p.project.id, revision: p.project.revision, confirmed: true, ...air, cooling: 'invalid' }));
+    p = apply(p, air);
+    assert.equal(p.checklists.length, original.checklists.length + 229);
+    assert.deepEqual(p.activities, original.activities);
+    assert.deepEqual(p.dependencies, original.dependencies);
+    assert.deepEqual(p.wbs, original.wbs);
+    assert.deepEqual(p.links, original.links);
+    assert.throws(() => apply(p, air));
+    assert.deepEqual(store.snapshot(p.project.id), p);
+    const before = p;
+    const next = previewChecklistProfile(p, liquid);
+    p = apply(p, liquid);
+    assert.equal(p.checklists.length, before.checklists.length + next.missing.length);
+    for (const item of before.checklists)
+      assert.deepEqual(p.checklists.find((c) => c.id === item.id), item);
+    assert.deepEqual(p.activities, original.activities);
+    assert.deepEqual(p.links, original.links);
+    let blank = store.command({ op: 'create', name: 'Blank DC' }) as Snapshot;
+    blank = apply(blank, liquid);
+    const generated = store.command({ op: 'schedule_template_apply', project: blank.project.id, revision: blank.project.revision, confirmed: true, ...liquid, anchor: toDay('2026-12-07'), createDefaultWeekdays: true, durationOverrides: {} }) as Snapshot;
+    assert.deepEqual(generated.checklists, blank.checklists);
+    assert.equal(generated.links.length, 245);
+    assert.equal(generated.activities.length, 73);
+    assert.equal(generated.checklists.length, 311);
   } finally {
     store.db.close();
   }

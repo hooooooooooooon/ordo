@@ -12,23 +12,21 @@ import { groups, type Activity, type Dependency, type Snapshot } from './model.t
 import { projectCalendarOptions } from './project-cpm.ts';
 import { analyzeWorkingCpm } from './working-cpm.ts';
 
-type BaseInput = {
-  profile: typeof DC_PROFILE;
-  anchor: number;
-  includeReview: boolean;
+type BaseProfile = { profile: typeof DC_PROFILE; includeReview: boolean };
+type V1Profile = BaseProfile & { version: typeof DC_PROFILE_VERSION };
+type V2Profile = BaseProfile & {
+  version: 2;
+  cooling: CoolingProfile;
+  includeCertification: boolean;
 };
-
-export type ScheduleTemplateInput = BaseInput &
-  (
-    | { version: typeof DC_PROFILE_VERSION }
-    | {
-        version: 2;
-        cooling: CoolingProfile;
-        includeCertification: boolean;
-        createDefaultWeekdays: boolean;
-        durationOverrides: Record<string, number>;
-      }
-  );
+export type ChecklistProfileInput = V1Profile | V2Profile;
+export type ScheduleTemplateInput =
+  | (V1Profile & { anchor: number })
+  | (V2Profile & {
+      anchor: number;
+      createDefaultWeekdays: boolean;
+      durationOverrides: Record<string, number>;
+    });
 
 type TemplateTask = {
   code: string;
@@ -55,7 +53,23 @@ export function canGenerateSchedule(snapshot: Snapshot) {
   );
 }
 
-function templateTasks(input: ScheduleTemplateInput): TemplateTask[] {
+function validateProfile(input: ChecklistProfileInput) {
+  if (
+    input.profile !== DC_PROFILE ||
+    (input.version !== DC_PROFILE_VERSION && input.version !== 2) ||
+    typeof input.includeReview !== 'boolean'
+  )
+    throw Error('지원하지 않는 표준 공정 또는 버전');
+  if (
+    input.version === 2 &&
+    (!['air', 'liquid', 'undecided'].includes(input.cooling) ||
+      typeof input.includeCertification !== 'boolean')
+  )
+    throw Error('표준 공정 선택 조건 오류');
+}
+
+function templateTasks(input: ChecklistProfileInput): TemplateTask[] {
+  validateProfile(input);
   const base: TemplateTask[] = dcTasks
     .filter((t) => input.includeReview || t.code !== 'R10')
     .map((t) => {
@@ -91,22 +105,44 @@ function templateTasks(input: ScheduleTemplateInput): TemplateTask[] {
   ];
 }
 
+export function checklistKeysForTask(task: Pick<TemplateTask, 'checklistPrefix' | 'code' | 'checklistCount'>) {
+  return Array.from(
+    { length: task.checklistCount },
+    (_, i) => task.checklistPrefix + task.code + '-' + String(i + 1).padStart(2, '0'),
+  );
+}
+
+export function previewChecklistProfile(
+  snapshot: Pick<Snapshot, 'checklists'>,
+  input: ChecklistProfileInput,
+) {
+  const selected = templateTasks(input).flatMap((task) =>
+    checklistKeysForTask(task).map((key) => ({
+      key,
+      version: 1,
+      discipline: task.discipline,
+      task: task.code,
+    })),
+  );
+  if (new Set(selected.map((item) => item.key)).size !== selected.length)
+    throw Error('표준 체크리스트 코드 중복');
+  const existingKeys = new Set(snapshot.checklists.map((item) => item.template_key));
+  return {
+    selected,
+    missing: selected.filter((item) => !existingKeys.has(item.key)),
+    existing: selected.filter((item) => existingKeys.has(item.key)),
+  };
+}
+
 export function previewScheduleTemplate(snapshot: Snapshot, input: ScheduleTemplateInput) {
   if (!canGenerateSchedule(snapshot))
     throw Error('기존 일정 또는 이력이 있는 프로젝트에는 적용할 수 없습니다.');
-  if (
-    input.profile !== DC_PROFILE ||
-    (input.version !== DC_PROFILE_VERSION && input.version !== 2) ||
-    typeof input.includeReview !== 'boolean'
-  )
-    throw Error('지원하지 않는 표준 공정 또는 버전');
+  validateProfile(input);
   const anchor = checkDay(input.anchor);
   const options = projectCalendarOptions(snapshot);
   let createDefaultWeekdays = false;
   if (input.version === 2) {
     if (
-      !['air', 'liquid', 'undecided'].includes(input.cooling) ||
-      typeof input.includeCertification !== 'boolean' ||
       typeof input.createDefaultWeekdays !== 'boolean' ||
       !input.durationOverrides ||
       typeof input.durationOverrides !== 'object' ||

@@ -51,3 +51,5 @@ DC new-build profile v1 is the first explicit, versioned schedule template. Prev
 DC-NEW v2 adds selectable cooling (air/liquid/undecided), optional certification, additional detailed technical and coordination tasks, FS/SS/FF relations, explicitly created weekday calendar when no calendar exists, and PM working-duration overrides before applying. v1 remains selectable with its original task/checklist definitions. New v2 definitions extend, not replace, DCN1 definitions. No cooling or certification choice is a legal or final engineering decision.
 
 Existing projects can now explicitly import selected standard or user Library definitions in one revision-checked batch, with project/profile/condition filtering, no automatic applicability decisions and no changes to existing schedules or values. Empty Master Schedule exposes standard schedule generation directly and shows WBS grouping, CPM critical activities and relationship lines after applying. Keep manual creation available.
+
+- D18: 기존 프로젝트도 DC 체크리스트 프로필 조건을 선택해 미적용 항목만 일괄 추가. 일정·링크·기존 정의·수행값 변경 없음. 동일 조건으로 표준 공정을 이후 생성하면 기존 체크리스트 ID를 재사용한다.

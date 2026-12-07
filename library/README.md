@@ -13,3 +13,7 @@ DC-NEW profile v1 adds opt-in DCN1-* definitions. Existing 66 D01 definitions re
 DCN2-* definitions extend the same DC-NEW profile; profile v2 reuses DCN1 items and adds explicit cooling/optional certification modules. Selected definition keys are linked, unselected module items are not inserted. Existing project instances are preserved, including values/status/owner. A profile is a planning aid, not a compliance determination.
 
 Selected Library batch application is explicit and atomic: exact keys/versions, duplicate/existing/invalid selections rejected, no changes to existing values, schedules or links. The profile and module filters are for user selection only; not a substitute for actual design or permit applicability review.
+
+### DC profile checklist-only application
+
+Existing projects can add only missing checklist definitions via the same versioned task-selection policy as schedule generation. Cooling, review and certification selections do not delete or disable previously imported rows; existing values, links and schedules remain unchanged. Legal applicability requires PM confirmation. An empty schedule can subsequently reuse those checklist IDs in the generated task network.

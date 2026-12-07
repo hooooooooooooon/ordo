@@ -222,10 +222,24 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
       assert.ok(templateOriginal);
       const template = await read(base, templateOriginal.project.id);
       assert.deepEqual(template, templateOriginal);
+      const withProfile = (await post(base, {
+        op: 'library_profile_apply',
+        project: template.project.id,
+        revision: template.project.revision,
+        profile: 'DC-NEW',
+        version: 2,
+        includeReview: true,
+        cooling: 'liquid',
+        includeCertification: true,
+        confirmed: true,
+      }))!;
+      assert.equal(withProfile.checklists.length, 311);
+      assert.equal(withProfile.activities.length, 0);
+      assert.equal(withProfile.links.length, 0);
       const templateCommand = {
         op: 'schedule_template_apply',
         project: template.project.id,
-        revision: template.project.revision,
+        revision: withProfile.project.revision,
         profile: 'DC-NEW',
         version: 2,
         anchor: 20794,
@@ -247,7 +261,8 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
       );
       assert.deepEqual(templateResults.map((result) => result.status).sort(), [200, 409]);
       templateApplied = (await templateResults.find((result) => result.ok)!.json()) as Snapshot;
-      assert.equal(templateApplied.project.revision, template.project.revision + 1);
+      assert.equal(templateApplied.project.revision, withProfile.project.revision + 1);
+      assert.deepEqual(templateApplied.checklists, withProfile.checklists);
       assert.ok(templateApplied.activities.length > 60);
       assert.ok(templateApplied.links.length > 220);
       assert.equal(templateApplied.calendars[0]?.week_mask, 31);

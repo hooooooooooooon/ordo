@@ -35,3 +35,26 @@ test('select a DC library condition and batch import into an existing project', 
   expect(saved.dependencies).toEqual(initial.dependencies);
   expect(saved.links).toEqual(initial.links);
 });
+
+test('apply checklist profile without modifying an existing schedule', async ({ page, request }) => {
+  const response = await request.post('/api', { data: { op: 'create', name: 'Profile browser', demo: true } });
+  expect(response.ok()).toBeTruthy();
+  const initial: Snapshot = await response.json();
+  await page.goto('/');
+  await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(initial.project.id);
+  await page.getByRole('navigation', { name: '작업공간' }).getByRole('button', { name: '공종별 체크리스트', exact: true }).click();
+  await page.getByRole('button', { name: 'DC 체크리스트 프로필 적용' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('냉각 방식').selectOption('liquid');
+  await dialog.getByLabel('건축심의 업무 포함').check();
+  await dialog.getByLabel('선택 인증 업무 포함').check();
+  await dialog.getByRole('button', { name: '신규 245개 적용' }).click();
+  await expect(dialog).toHaveCount(0);
+  const res = await request.get('/api?project=' + encodeURIComponent(initial.project.id));
+  const saved: Snapshot = await res.json();
+  expect(saved.checklists).toHaveLength(initial.checklists.length + 245);
+  expect(saved.activities).toEqual(initial.activities);
+  expect(saved.dependencies).toEqual(initial.dependencies);
+  expect(saved.links).toEqual(initial.links);
+  expect(saved.project.revision).toBe(initial.project.revision + 1);
+});

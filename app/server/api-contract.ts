@@ -13,6 +13,7 @@ const input = z
       'library_save',
       'library_import',
       'library_import_many',
+      'library_profile_apply',
       'library_upgrade',
       'schedule_template_apply',
       'wbs_save',

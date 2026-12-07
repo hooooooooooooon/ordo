@@ -10,6 +10,7 @@ import { Button } from '../../components/ui/button.tsx';
 import { Dialog } from '../../components/ui/dialog.tsx';
 import { ConfirmDialog } from '../../components/shared/confirm-dialog.tsx';
 import { DefinitionDialog } from './definition-dialog.tsx';
+import { ChecklistProfileDialog } from './checklist-profile-dialog.tsx';
 import { sourceLabel, guidanceOf } from './source-label.ts';
 
 type Props = {
@@ -53,6 +54,7 @@ const moduleLabels: Record<string, string> = {
 
 type Edit = { kind: 'new' | 'copy' | 'version'; item?: LibraryDefinition };
 export function LibraryWorkspace({ items, loaded, snapshot, busy, actions }: Props) {
+  const [profileOpen, setProfileOpen] = useState(false);
   const [group, setGroup] = useState('');
   const [source, setSource] = useState('');
   const [search, setSearch] = useState('');
@@ -164,6 +166,9 @@ export function LibraryWorkspace({ items, loaded, snapshot, busy, actions }: Pro
       </Toolbar>
       {snapshot && (
         <Toolbar label="일괄 적용 도구">
+          <Button disabled={busy} onClick={() => setProfileOpen(true)}>
+            DC 체크리스트 프로필 적용
+          </Button>
           <Button
             disabled={busy || !available.length}
             onClick={() => setSelected(new Set(available.map(selectionKey)))}
@@ -259,6 +264,15 @@ export function LibraryWorkspace({ items, loaded, snapshot, busy, actions }: Pro
           );
         })}
       </DataTable>
+      {profileOpen && snapshot && (
+        <ChecklistProfileDialog
+          key={snapshot.project.id}
+          snapshot={snapshot}
+          busy={busy}
+          onClose={() => setProfileOpen(false)}
+          onApply={actions.applyChecklistProfile}
+        />
+      )}
       {batch && snapshot && (
         <ConfirmDialog
           title="선택 라이브러리 일괄 적용"

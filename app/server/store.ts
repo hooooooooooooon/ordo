@@ -21,7 +21,13 @@ import { prepareForecastReversal } from '../core/forecast-reversal.ts';
 import { summarizeWbs, wbsSiblingOrder } from '../core/wbs.ts';
 import { validateDates } from '../core/timeline.ts';
 import { loadStandardLibrary, definitionFields } from './template.ts';
-import { previewScheduleTemplate, type ScheduleTemplateInput } from '../core/schedule-template.ts';
+import {
+  checklistKeysForTask,
+  previewChecklistProfile,
+  previewScheduleTemplate,
+  type ChecklistProfileInput,
+  type ScheduleTemplateInput,
+} from '../core/schedule-template.ts';
 import { createRepository } from './repository.ts';
 import type { activities as activitySchema, dependencies as dependencySchema } from './schema.ts';
 const tables = [
@@ -1124,6 +1130,33 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       });
     });
   }
+  function applyChecklistProfile(p: string, rev: number, raw: Record<string, unknown>) {
+    if (raw.confirmed !== true || !Number.isSafeInteger(raw.revision))
+      throw Error('체크리스트 프로필 적용 확인 또는 Revision 필요');
+    return mutate(p, rev, () => {
+      const input = {
+        profile: raw.profile,
+        version: raw.version,
+        includeReview: raw.includeReview,
+        ...(raw.version === 2
+          ? { cooling: raw.cooling, includeCertification: raw.includeCertification }
+          : {}),
+      } as ChecklistProfileInput;
+      const plan = previewChecklistProfile(snapshot(p), input);
+      if (!plan.missing.length) throw Error('추가할 프로필 항목 없음');
+      const applied = plan.missing.map(({ key, version }) => {
+        if (definition(key, version)?.source_kind !== 'standard')
+          throw Error('표준 체크리스트 없음: ' + key);
+        return { key, version, id: insertDefinitionInstance(p, key, version) };
+      });
+      history(p, 'library_profile', randomUUID(), null, {
+        input,
+        source_revision: rev,
+        applied,
+        preserved: plan.existing.map((item) => item.key),
+      });
+    });
+  }
   function upgradeDefinition(p: string, rev: number, o: Record<string, unknown>) {
     return mutate(p, rev, () => {
       const row = get(
@@ -1225,8 +1258,7 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
           get('SELECT * FROM activity_controls WHERE activity_id=?', id),
         );
         activityIds.set(a.id, id);
-        for (let n = 1; n <= task.checklistCount; n++) {
-          const key = task.checklistPrefix + task.code + '-' + String(n).padStart(2, '0');
+        for (const key of checklistKeysForTask(task)) {
           const item = definition(key, 1);
           if (!item || item.source_kind !== 'standard') throw Error('표준 체크리스트 없음: ' + key);
           let checklist = checklistIds.get(key);
@@ -1284,6 +1316,8 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         return importDefinition(p, rev, o);
       case 'library_import_many':
         return importDefinitions(p, rev, o);
+      case 'library_profile_apply':
+        return applyChecklistProfile(p, rev, o);
       case 'library_upgrade':
         return upgradeDefinition(p, rev, o);
       case 'create':

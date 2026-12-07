@@ -7,6 +7,7 @@ import { DataTable } from '../../components/shared/data-table.tsx';
 import { Input } from '../../components/ui/input.tsx';
 import { Select } from '../../components/ui/select.tsx';
 import { Button } from '../../components/ui/button.tsx';
+import { ChecklistProfileDialog } from '../library/checklist-profile-dialog.tsx';
 import { DefinitionDialog } from '../library/definition-dialog.tsx';
 import { ChecklistRow } from './checklist-row.tsx';
 
@@ -28,6 +29,7 @@ const columns = [
 export function ChecklistWorkspace({ snapshot, permit, busy, actions }: Props) {
   const [group, setGroup] = useState('');
   const [search, setSearch] = useState('');
+  const [profileOpen, setProfileOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const counts = useMemo(() => {
     const m = new Map<string, number>();
@@ -66,6 +68,11 @@ export function ChecklistWorkspace({ snapshot, permit, busy, actions }: Props) {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
+        {!permit && (
+          <Button disabled={busy} onClick={() => setProfileOpen(true)}>
+            DC 체크리스트 프로필 적용
+          </Button>
+        )}
         <Button variant="primary" disabled={busy} onClick={() => setAdding(true)}>
           + 프로젝트 항목
         </Button>
@@ -86,6 +93,15 @@ export function ChecklistWorkspace({ snapshot, permit, busy, actions }: Props) {
           />
         ))}
       </DataTable>
+      {profileOpen && !permit && (
+        <ChecklistProfileDialog
+          key={snapshot.project.id}
+          snapshot={snapshot}
+          busy={busy}
+          onClose={() => setProfileOpen(false)}
+          onApply={actions.applyChecklistProfile}
+        />
+      )}
       {adding && (
         <DefinitionDialog
           title="프로젝트 체크리스트 추가"

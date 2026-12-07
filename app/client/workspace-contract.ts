@@ -10,7 +10,7 @@ import type {
   CalendarPatch,
 } from '../core/model.ts';
 
-import type { ScheduleTemplateInput } from '../core/schedule-template.ts';
+import type { ChecklistProfileInput, ScheduleTemplateInput } from '../core/schedule-template.ts';
 import type { ConstraintInput } from '../core/constraints.ts';
 import type { ProgressPatch } from '../core/project-controls.ts';
 
@@ -76,6 +76,7 @@ export type WorkspaceActions = {
   ): Promise<boolean>;
   importDefinition(item: LibraryDefinition): Promise<boolean>;
   importDefinitions(items: readonly LibraryDefinition[]): Promise<boolean>;
+  applyChecklistProfile(input: ChecklistProfileInput): Promise<boolean>;
   upgradeDefinition(checklist: string, expectedVersion: number, version: number): Promise<boolean>;
 };
 

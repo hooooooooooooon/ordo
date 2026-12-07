@@ -394,6 +394,8 @@ export function createWorkspaceController(
     saveDefinition,
     importDefinition: (item) =>
       command({ op: 'library_import', template_key: item.template_key, version: item.version }),
+    applyChecklistProfile: (input) =>
+      command({ op: 'library_profile_apply', ...input, confirmed: true }),
     importDefinitions: (items) =>
       command({
         op: 'library_import_many',

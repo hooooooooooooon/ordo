@@ -99,6 +99,8 @@ export function AppShell() {
       controller.current?.saveDefinition(fields) ?? Promise.resolve(false),
     importDefinition: (item) =>
       controller.current?.importDefinition(item) ?? Promise.resolve(false),
+    applyChecklistProfile: (input) =>
+      controller.current?.applyChecklistProfile(input) ?? Promise.resolve(false),
     importDefinitions: (items) =>
       controller.current?.importDefinitions(items) ?? Promise.resolve(false),
     upgradeDefinition: (id, expected, version) =>
