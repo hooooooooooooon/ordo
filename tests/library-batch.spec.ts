@@ -36,13 +36,21 @@ test('select a DC library condition and batch import into an existing project', 
   expect(saved.links).toEqual(initial.links);
 });
 
-test('apply checklist profile without modifying an existing schedule', async ({ page, request }) => {
-  const response = await request.post('/api', { data: { op: 'create', name: 'Profile browser', demo: true } });
+test('apply checklist profile without modifying an existing schedule', async ({
+  page,
+  request,
+}) => {
+  const response = await request.post('/api', {
+    data: { op: 'create', name: 'Profile browser', demo: true },
+  });
   expect(response.ok()).toBeTruthy();
   const initial: Snapshot = await response.json();
   await page.goto('/');
   await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(initial.project.id);
-  await page.getByRole('navigation', { name: '작업공간' }).getByRole('button', { name: '공종별 체크리스트', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: '작업공간' })
+    .getByRole('button', { name: '공종별 체크리스트', exact: true })
+    .click();
   await page.getByRole('button', { name: 'DC 체크리스트 프로필 적용' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('냉각 방식').selectOption('liquid');

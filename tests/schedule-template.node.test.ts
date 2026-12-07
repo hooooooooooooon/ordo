@@ -143,13 +143,39 @@ test('checklist profile applies missing definitions only to existing and blank p
   try {
     let p = store.command({ op: 'create', name: 'Existing DC', demo: true }) as Snapshot;
     const original = p;
-    const air = { profile: 'DC-NEW', version: 2, cooling: 'air', includeReview: false, includeCertification: false } as const;
-    const liquid = { ...air, cooling: 'liquid', includeReview: true, includeCertification: true } as const;
+    const air = {
+      profile: 'DC-NEW',
+      version: 2,
+      cooling: 'air',
+      includeReview: false,
+      includeCertification: false,
+    } as const;
+    const liquid = {
+      ...air,
+      cooling: 'liquid',
+      includeReview: true,
+      includeCertification: true,
+    } as const;
     const apply = (snapshot: Snapshot, input: typeof air | typeof liquid) =>
-      store.command({ op: 'library_profile_apply', project: snapshot.project.id, revision: snapshot.project.revision, confirmed: true, ...input }) as Snapshot;
+      store.command({
+        op: 'library_profile_apply',
+        project: snapshot.project.id,
+        revision: snapshot.project.revision,
+        confirmed: true,
+        ...input,
+      }) as Snapshot;
     const plan = previewChecklistProfile(p, air);
     assert.equal(plan.missing.length, 229);
-    assert.throws(() => store.command({ op: 'library_profile_apply', project: p.project.id, revision: p.project.revision, confirmed: true, ...air, cooling: 'invalid' }));
+    assert.throws(() =>
+      store.command({
+        op: 'library_profile_apply',
+        project: p.project.id,
+        revision: p.project.revision,
+        confirmed: true,
+        ...air,
+        cooling: 'invalid',
+      }),
+    );
     p = apply(p, air);
     assert.equal(p.checklists.length, original.checklists.length + 229);
     assert.deepEqual(p.activities, original.activities);
@@ -163,12 +189,24 @@ test('checklist profile applies missing definitions only to existing and blank p
     p = apply(p, liquid);
     assert.equal(p.checklists.length, before.checklists.length + next.missing.length);
     for (const item of before.checklists)
-      assert.deepEqual(p.checklists.find((c) => c.id === item.id), item);
+      assert.deepEqual(
+        p.checklists.find((c) => c.id === item.id),
+        item,
+      );
     assert.deepEqual(p.activities, original.activities);
     assert.deepEqual(p.links, original.links);
     let blank = store.command({ op: 'create', name: 'Blank DC' }) as Snapshot;
     blank = apply(blank, liquid);
-    const generated = store.command({ op: 'schedule_template_apply', project: blank.project.id, revision: blank.project.revision, confirmed: true, ...liquid, anchor: toDay('2026-12-07'), createDefaultWeekdays: true, durationOverrides: {} }) as Snapshot;
+    const generated = store.command({
+      op: 'schedule_template_apply',
+      project: blank.project.id,
+      revision: blank.project.revision,
+      confirmed: true,
+      ...liquid,
+      anchor: toDay('2026-12-07'),
+      createDefaultWeekdays: true,
+      durationOverrides: {},
+    }) as Snapshot;
     assert.deepEqual(generated.checklists, blank.checklists);
     assert.equal(generated.links.length, 245);
     assert.equal(generated.activities.length, 73);

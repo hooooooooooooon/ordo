@@ -105,7 +105,9 @@ function templateTasks(input: ChecklistProfileInput): TemplateTask[] {
   ];
 }
 
-export function checklistKeysForTask(task: Pick<TemplateTask, 'checklistPrefix' | 'code' | 'checklistCount'>) {
+export function checklistKeysForTask(
+  task: Pick<TemplateTask, 'checklistPrefix' | 'code' | 'checklistCount'>,
+) {
   return Array.from(
     { length: task.checklistCount },
     (_, i) => task.checklistPrefix + task.code + '-' + String(i + 1).padStart(2, '0'),
