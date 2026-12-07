@@ -37,3 +37,26 @@ test('React records dialog persists new BoD and project rename; cancel preserves
     .click();
   expect((await request.get('/api?project=' + encodeURIComponent(p.project.id))).ok()).toBeTruthy();
 });
+
+test('standard BoD preview and confirmed apply persist exact version', async ({ page, request }) => {
+  const response = await request.post('/api', { data: { op: 'create', name: 'BoD version test' } });
+  const project: Snapshot = await response.json();
+  await page.goto('/');
+  await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(project.project.id);
+  await page.getByRole('navigation').getByRole('button', { name: 'BoD', exact: true }).click();
+  await page.getByRole('button', { name: '표준 BoD 선택' }).click();
+  const dialog = page.getByRole('dialog', { name: '표준 BoD 선택' });
+  await dialog.getByRole('checkbox', { name: /전산실 설계 바닥하중/ }).check();
+  await expect(dialog.getByRole('button', { name: '선택 BoD 적용' })).toBeDisabled();
+  await dialog.getByRole('button', { name: '미리보기' }).click();
+  await expect(dialog.getByText('신규', { exact: false })).toBeVisible();
+  await dialog.getByRole('button', { name: '선택 BoD 적용' }).click();
+  await expect(dialog).toHaveCount(0);
+  const table = page.getByRole('table', { name: 'BoD 목록' });
+  await expect(table.getByText('BOD-DC-003 · v1')).toBeVisible();
+  const saved: Snapshot = await (
+    await request.get('/api?project=' + encodeURIComponent(project.project.id))
+  ).json();
+  expect(saved.bodBindings?.[0]?.definition_key).toBe('BOD-DC-003');
+  expect(saved.bod.find((item) => item.id === saved.bodBindings?.[0]?.bod_id)?.value).toBe('');
+});

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openStore } from '../app/server/store.ts';
 import type { Snapshot } from '../app/core/model.ts';
-import { standardBodDefinitions } from '../app/core/bod-definitions.ts';
+import { standardBodDefinitions, type BodDefinitionPreview } from '../app/core/bod-definitions.ts';
 
 test('BoD exact-version preview and apply preserve independent records and reopen', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ordo-bod-'));
@@ -18,7 +18,7 @@ test('BoD exact-version preview and apply preserve independent records and reope
       definition_key,
       version,
     }));
-    const input = {
+    const request = {
       project: a.project.id,
       revision: a.project.revision,
       preview_project: a.project.id,
@@ -27,11 +27,14 @@ test('BoD exact-version preview and apply preserve independent records and reope
       items,
     };
     assert.deepEqual(s.command({ op: 'bod_definition_list' }), standardBodDefinitions);
-    s.command({ ...input, op: 'bod_definition_preview' });
+    const preview = s.command({
+      ...request,
+      op: 'bod_definition_preview',
+    }) as BodDefinitionPreview;
+    const input = { ...request, preview_token: preview.token };
+    assert.ok(preview.rows.every((row) => row.status === 'add'));
     assert.deepEqual(s.snapshot(a.project.id), a);
-    assert.throws(() =>
-      s.command({ ...input, op: 'bod_definition_apply', project: b.project.id }),
-    );
+    assert.throws(() => s.command({ ...input, op: 'bod_definition_apply', project: b.project.id }));
     assert.throws(() =>
       s.command({
         ...input,
@@ -40,6 +43,9 @@ test('BoD exact-version preview and apply preserve independent records and reope
       }),
     );
     assert.throws(() => s.command({ ...input, op: 'bod_definition_apply', confirmed: false }));
+    assert.throws(() =>
+      s.command({ ...input, op: 'bod_definition_apply', items: items.slice(1) }),
+    );
     assert.deepEqual(s.snapshot(a.project.id), a);
     const applied = s.command({ ...input, op: 'bod_definition_apply' }) as Snapshot;
     assert.equal(applied.project.revision, a.project.revision + 1);

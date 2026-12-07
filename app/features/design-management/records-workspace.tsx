@@ -5,6 +5,8 @@ import { WorkspaceHeading } from '../../components/layout/workspace-heading.tsx'
 import { DataTable } from '../../components/shared/data-table.tsx';
 import { NameDialog } from '../../components/shared/name-dialog.tsx';
 import { Button } from '../../components/ui/button.tsx';
+import type { BodDefinitionPreview, BodSelection } from '../../core/bod-definitions.ts';
+import { BodDefinitionDialog } from './bod-definition-dialog.tsx';
 import { RecordRow } from './record-row.tsx';
 
 type Props = {
@@ -13,9 +15,11 @@ type Props = {
   snapshot: Snapshot;
   busy: boolean;
   onSave(table: RecordTable, patch: RecordPatch): Promise<boolean>;
+  onApplyBod(preview: BodDefinitionPreview, items: BodSelection[]): Promise<boolean>;
 };
-export function RecordsWorkspace({ table, title, snapshot, busy, onSave }: Props) {
+export function RecordsWorkspace({ table, title, snapshot, busy, onSave, onApplyBod }: Props) {
   const [adding, setAdding] = useState(false);
+  const [selecting, setSelecting] = useState(false);
   const rows = snapshot[table];
   const columns = [
     '항목',
@@ -30,6 +34,11 @@ export function RecordsWorkspace({ table, title, snapshot, busy, onSave }: Props
   return (
     <section className="react-workspace">
       <WorkspaceHeading title={title} description="독립 관리 개체">
+        {table === 'bod' && (
+          <Button disabled={busy} onClick={() => setSelecting(true)}>
+            표준 BoD 선택
+          </Button>
+        )}
         <Button variant="primary" disabled={busy} onClick={() => setAdding(true)}>
           + 항목
         </Button>
@@ -40,6 +49,7 @@ export function RecordsWorkspace({ table, title, snapshot, busy, onSave }: Props
             key={JSON.stringify(item)}
             table={table}
             item={item}
+            binding={snapshot.bodBindings?.find((binding) => binding.bod_id === item.id)}
             busy={busy}
             onSave={(patch) => onSave(table, patch)}
           />
@@ -55,6 +65,14 @@ export function RecordsWorkspace({ table, title, snapshot, busy, onSave }: Props
             </div>
           ))}
         </div>
+      )}
+      {selecting && (
+        <BodDefinitionDialog
+          snapshot={snapshot}
+          busy={busy}
+          onClose={() => setSelecting(false)}
+          onApply={onApplyBod}
+        />
       )}
       {adding && (
         <NameDialog

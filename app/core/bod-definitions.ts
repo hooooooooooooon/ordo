@@ -140,3 +140,10 @@ export function previewBodDefinitions(
     return { definition, status, existing: binding ?? null, legacyMatches };
   });
 }
+
+export type BodDefinitionPreview = {
+  project: string;
+  revision: number;
+  token: string;
+  rows: ReturnType<typeof previewBodDefinitions>;
+};

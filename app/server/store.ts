@@ -1,5 +1,5 @@
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import {
@@ -15,6 +15,7 @@ import {
   parseBodSelections,
   previewBodDefinitions,
   type BodDefinition,
+  type BodDefinitionPreview,
 } from '../core/bod-definitions.ts';
 import { checkDay, compileCalendar } from '../core/calendar.ts';
 import { captureBaseline, validateProgress, type ProgressPatch } from '../core/project-controls.ts';
@@ -1348,16 +1349,14 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
     const current = snapshot(p);
     if (!Number.isSafeInteger(rev) || current.project.revision !== rev)
       throw new Conflict('BoD preview revision conflict');
-    return {
-      project: p,
-      revision: rev,
-      rows: previewBodDefinitions(
-        parseBodSelections(raw),
-        bodDefinitions(),
-        current.bod,
-        current.bodBindings ?? [],
-      ),
-    };
+    const rows = previewBodDefinitions(
+      parseBodSelections(raw),
+      bodDefinitions(),
+      current.bod,
+      current.bodBindings ?? [],
+    );
+    const token = createHash('sha256').update(JSON.stringify([p, rev, rows])).digest('hex');
+    return { project: p, revision: rev, rows, token } satisfies BodDefinitionPreview;
   }
   function applyBodDefinitions(p: string, rev: number, o: Record<string, unknown>) {
     if (
@@ -1369,6 +1368,7 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       throw Error('BoD apply requires confirmed project and revision');
     return mutate(p, rev, () => {
       const preview = bodPreview(p, rev, o.items);
+      if (o.preview_token !== preview.token) throw new Conflict('BoD preview selection conflict');
       if (preview.rows.some((row) => row.status !== 'add'))
         throw new Conflict('BoD definition already applied or title conflict');
       for (const { definition } of preview.rows) {

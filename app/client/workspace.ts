@@ -338,6 +338,18 @@ export function createWorkspaceController(
     saveActivityControl: (patch) => command({ op: 'activity_control_save', patch }),
     saveDependency: (patch) => save('dependencies', [patch]),
     saveRecord: (table, patch) => save(table, [patch]),
+    applyBodDefinitions: (preview, items) => {
+      if (data?.project.id !== preview.project || data.project.revision !== preview.revision)
+        return Promise.resolve(false);
+      return command({
+        op: 'bod_definition_apply',
+        preview_project: preview.project,
+        preview_revision: preview.revision,
+        preview_token: preview.token,
+        items,
+        confirmed: true,
+      });
+    },
     renameProject: (name) => command({ op: 'rename', name }),
     duplicateProject: async (name) => {
       if (busy || !data || disposed) return false;

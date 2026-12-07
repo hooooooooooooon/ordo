@@ -11,6 +11,7 @@ import type {
 } from '../core/model.ts';
 
 import type { ChecklistProfileInput, ScheduleTemplateInput } from '../core/schedule-template.ts';
+import type { BodDefinitionPreview, BodSelection } from '../core/bod-definitions.ts';
 import type { ConstraintInput } from '../core/constraints.ts';
 import type { ProgressPatch } from '../core/project-controls.ts';
 
@@ -65,6 +66,7 @@ export type WorkspaceActions = {
   saveActivityControl(patch: ActivityControlPatch): Promise<boolean>;
   saveDependency(patch: DependencyPatch): Promise<boolean>;
   saveRecord(table: RecordTable, patch: RecordPatch): Promise<boolean>;
+  applyBodDefinitions(preview: BodDefinitionPreview, items: BodSelection[]): Promise<boolean>;
   renameProject(name: string): Promise<boolean>;
   duplicateProject(name: string): Promise<boolean>;
   deleteProject(): Promise<boolean>;

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { fromDay, toDay, type Bod, type Decision, type Deliverable } from '../../core/model.ts';
+import { fromDay, toDay, type Bod, type BodBinding, type Decision, type Deliverable } from '../../core/model.ts';
 import type { RecordTable, RecordPatch } from '../../client/workspace-contract.ts';
 import { Input } from '../../components/ui/input.tsx';
 import { Button } from '../../components/ui/button.tsx';
@@ -9,10 +9,11 @@ export type RecordItem = Bod | Decision | Deliverable;
 type Props = {
   table: RecordTable;
   item: RecordItem;
+  binding?: BodBinding;
   busy: boolean;
   onSave(patch: RecordPatch): Promise<boolean>;
 };
-export function RecordRow({ table, item, busy, onSave }: Props) {
+export function RecordRow({ table, item, binding, busy, onSave }: Props) {
   const [title, setTitle] = useState(item.title);
   const [value, setValue] = useState('value' in item ? item.value : '');
   const [unit, setUnit] = useState('unit' in item ? item.unit : '');
@@ -62,6 +63,11 @@ export function RecordRow({ table, item, busy, onSave }: Props) {
           disabled={disabled}
           onChange={(e) => setTitle(e.target.value)}
         />
+        {binding && (
+          <div className="muted">
+            {binding.definition_key} · v{binding.version}
+          </div>
+        )}
       </td>
       {(isBod || isDecision) && (
         <td>
