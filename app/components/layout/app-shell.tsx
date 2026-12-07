@@ -88,6 +88,8 @@ export function AppShell() {
     saveDependency: (patch) => controller.current?.saveDependency(patch) ?? Promise.resolve(false),
     saveRecord: (table, patch) =>
       controller.current?.saveRecord(table, patch) ?? Promise.resolve(false),
+    changeBodLink: (input) =>
+      controller.current?.changeBodLink(input) ?? Promise.resolve(false),
     saveBodDefinition: (input) =>
       controller.current?.saveBodDefinition(input) ?? Promise.resolve(false),
     applyBodDefinitions: (preview, items) =>
@@ -232,6 +234,7 @@ export function AppShell() {
               onSave={actions.saveRecord}
               onApplyBod={actions.applyBodDefinitions}
               onSaveBodDefinition={actions.saveBodDefinition}
+              onChangeBodLink={actions.changeBodLink}
             />
           )}
           {checklist && state.snapshot && (

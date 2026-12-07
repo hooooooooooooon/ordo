@@ -140,3 +140,32 @@ test('local BoD definition creation and version selection are independent of pro
   expect(saved.bodBindings?.[0]?.definition_key).toMatch(/^BOD-ORGANIZATION-/);
   expect(saved.bod.length).toBe(project.bod.length + 1);
 });
+
+test('BoD links to an Activity without changing its schedule or progress', async ({
+  page,
+  request,
+}) => {
+  const response = await request.post('/api', {
+    data: { op: 'create', name: 'BoD link UI', demo: true },
+  });
+  const project: Snapshot = await response.json();
+  const bod = project.bod.find((row) => row.title === 'IT Load')!;
+  const activity = project.activities[0]!;
+  await page.goto('/');
+  await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(project.project.id);
+  await page.getByRole('navigation').getByRole('button', { name: 'BoD', exact: true }).click();
+  await page.getByRole('button', { name: 'IT Load 연결 관리' }).click();
+  const dialog = page.getByRole('dialog', { name: 'BoD 연결 관리' });
+  await dialog.getByRole('combobox', { name: '연결 대상' }).selectOption(activity.id);
+  await dialog.getByRole('button', { name: '선택 연결' }).click();
+  await expect(dialog.getByText('연결 및 영향 검토 (1)')).toBeVisible();
+  const saved: Snapshot = await (
+    await request.get('/api?project=' + encodeURIComponent(project.project.id))
+  ).json();
+  expect(saved.bodLinks?.[0]?.bod_id).toBe(bod.id);
+  expect(saved.bodLinks?.[0]?.activity_id).toBe(activity.id);
+  expect(saved.activities).toEqual(project.activities);
+  expect(saved.activityProgress).toEqual(project.activityProgress);
+  await dialog.getByRole('button', { name: '연결 해제' }).click();
+  await expect(dialog.getByText('연결 및 영향 검토 (0)')).toBeVisible();
+});

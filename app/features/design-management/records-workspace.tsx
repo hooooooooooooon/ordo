@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Snapshot } from '../../core/model.ts';
+import type { BodLinkInput, Snapshot } from '../../core/model.ts';
 import type { RecordTable, RecordPatch } from '../../client/workspace-contract.ts';
 import { WorkspaceHeading } from '../../components/layout/workspace-heading.tsx';
 import { DataTable } from '../../components/shared/data-table.tsx';
@@ -12,6 +12,7 @@ import type {
 } from '../../core/bod-definitions.ts';
 import { BodLocalDefinitionDialog } from './bod-local-definition-dialog.tsx';
 import { BodDefinitionDialog } from './bod-definition-dialog.tsx';
+import { BodLinkDialog } from './bod-link-dialog.tsx';
 import { RecordRow } from './record-row.tsx';
 
 type Props = {
@@ -22,6 +23,7 @@ type Props = {
   onSave(table: RecordTable, patch: RecordPatch): Promise<boolean>;
   onApplyBod(preview: BodDefinitionPreview, items: BodSelection[]): Promise<boolean>;
   onSaveBodDefinition(input: LocalBodDefinitionInput): Promise<boolean>;
+  onChangeBodLink(input: BodLinkInput): Promise<boolean>;
 };
 export function RecordsWorkspace({
   table,
@@ -31,10 +33,12 @@ export function RecordsWorkspace({
   onSave,
   onApplyBod,
   onSaveBodDefinition,
+  onChangeBodLink,
 }: Props) {
   const [adding, setAdding] = useState(false);
   const [selecting, setSelecting] = useState(false);
   const [editingDefinitions, setEditingDefinitions] = useState(false);
+  const [linkingId, setLinkingId] = useState<string | null>(null);
   const rows = snapshot[table];
   const columns = [
     '항목',
@@ -71,6 +75,8 @@ export function RecordsWorkspace({
             item={item}
             binding={snapshot.bodBindings?.find((binding) => binding.bod_id === item.id)}
             busy={busy}
+            linkCount={snapshot.bodLinks?.filter((link) => link.bod_id === item.id).length ?? 0}
+            onManageLinks={table === 'bod' ? () => setLinkingId(item.id) : undefined}
             onSave={(patch) => onSave(table, patch)}
           />
         ))}
@@ -85,6 +91,15 @@ export function RecordsWorkspace({
             </div>
           ))}
         </div>
+      )}
+      {linkingId && (
+        <BodLinkDialog
+          snapshot={snapshot}
+          bodId={linkingId}
+          busy={busy}
+          onClose={() => setLinkingId(null)}
+          onChange={onChangeBodLink}
+        />
       )}
       {editingDefinitions && (
         <BodLocalDefinitionDialog

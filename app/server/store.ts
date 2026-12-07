@@ -9,6 +9,7 @@ import {
   type Snapshot,
   type Project,
   type LibraryDefinition,
+  type BodLink,
 } from '../core/model.ts';
 import {
   standardBodDefinitions,
@@ -78,6 +79,12 @@ const keys: Record<Table, string[]> = {
   deliverables: ['title', 'owner', 'status', 'evidence', 'target_day'],
   dependencies: ['predecessor_id', 'successor_id', 'kind', 'lag_days'],
 };
+const bodLinkTargets = {
+  activity: { table: 'activities', column: 'activity_id' },
+  checklist: { table: 'checklists', column: 'checklist_id' },
+  decision: { table: 'decisions', column: 'decision_id' },
+  deliverable: { table: 'deliverables', column: 'deliverable_id' },
+} as const;
 export class Conflict extends Error {}
 export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/design-pm.sqlite')) {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
@@ -310,6 +317,10 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         'SELECT * FROM bod_bindings WHERE project_id=? ORDER BY definition_key',
         p,
       ) as unknown as NonNullable<Snapshot['bodBindings']>,
+      bodLinks: all(
+        'SELECT * FROM bod_links WHERE project_id=? ORDER BY id',
+        p,
+      ) as unknown as BodLink[],
       decisions: repo.decisions(p),
       deliverables: repo.deliverables(p),
       dependencies: repo.dependencies(p),
@@ -402,6 +413,12 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
           if (Object.hasOwn(input, k)) fields[k] = validateField(k, input[k]);
         if (input.deleted === true) {
           if (!old) throw Error('삭제 대상 없음');
+          const linkField =
+            table === 'bod'
+              ? 'bod_id'
+              : Object.values(bodLinkTargets).find((target) => target.table === table)?.column;
+          if (linkField && get(`SELECT 1 FROM bod_links WHERE project_id=? AND ${linkField}=?`, p, id))
+            throw Error('연결된 BoD 관계를 먼저 명시적으로 해제하세요.');
           if (table === 'activities') {
             if (get('SELECT 1 FROM activity_progress WHERE project_id=? AND activity_id=?', p, id))
               throw Error('실제 진행 기록을 먼저 명시적으로 삭제하세요.');
@@ -1154,6 +1171,17 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
           project_id: id,
           bod_id: map.get(binding.bod_id)!,
         });
+      for (const link of s.bodLinks ?? [])
+        insert('bod_links', {
+          ...link,
+          id: randomUUID(),
+          project_id: id,
+          bod_id: map.get(link.bod_id)!,
+          activity_id: link.activity_id === null ? null : map.get(link.activity_id)!,
+          checklist_id: link.checklist_id === null ? null : map.get(link.checklist_id)!,
+          decision_id: link.decision_id === null ? null : map.get(link.decision_id)!,
+          deliverable_id: link.deliverable_id === null ? null : map.get(link.deliverable_id)!,
+        });
       // The default trigger populated the copy's unassigned ranks. Move them
       // above every source rank before restoring the original group membership.
       const offset = s.activityControls.reduce(
@@ -1469,11 +1497,65 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       }
     });
   }
+  function changeBodLink(p: string, rev: number, raw: Record<string, unknown>) {
+    if (
+      raw.confirmed !== true ||
+      raw.revision !== rev ||
+      !Number.isSafeInteger(rev) ||
+      typeof raw.on !== 'boolean' ||
+      typeof raw.target_kind !== 'string' ||
+      !Object.hasOwn(bodLinkTargets, raw.target_kind)
+    )
+      throw Error('BoD 연결 확인 또는 대상 오류');
+    const target = bodLinkTargets[raw.target_kind as keyof typeof bodLinkTargets];
+    const bodId = nonempty(raw.bod_id);
+    const targetId = nonempty(raw.target_id);
+    return mutate(p, rev, () => {
+      if (!get('SELECT 1 FROM bod WHERE project_id=? AND id=?', p, bodId))
+        throw Error('BoD 연결 원본 없음');
+      const row = get(`SELECT * FROM ${target.table} WHERE project_id=? AND id=?`, p, targetId);
+      if (!row) throw Error('BoD 연결 대상 없음');
+      const old = get(
+        `SELECT * FROM bod_links WHERE project_id=? AND bod_id=? AND ${target.column}=?`,
+        p,
+        bodId,
+        targetId,
+      );
+      if (raw.on) {
+        if (old) throw new Conflict('이미 연결된 BoD 관계');
+        const binding = get(
+          'SELECT * FROM bod_bindings WHERE project_id=? AND bod_id=?',
+          p,
+          bodId,
+        );
+        const id = randomUUID();
+        const link: Row = {
+          id,
+          project_id: p,
+          bod_id: bodId,
+          [target.column]: targetId,
+          bod_definition_key: binding?.definition_key ?? null,
+          bod_definition_version: binding?.version ?? null,
+          checklist_template_key:
+            target.table === 'checklists' && row.source_version !== null ? row.template_key! : null,
+          checklist_version: target.table === 'checklists' ? row.source_version! : null,
+        };
+        insert('bod_links', link);
+        history(p, 'bod_links', id, null, get('SELECT * FROM bod_links WHERE id=?', id));
+      } else {
+        if (!old) throw new Conflict('해제할 BoD 관계 없음');
+        db.prepare('DELETE FROM bod_links WHERE project_id=? AND id=?').run(p, old.id!);
+        history(p, 'bod_links', String(old.id), old, null);
+      }
+    });
+  }
   function command(raw: unknown): unknown {
     const o = object(raw);
     const p = String(o.project ?? ''),
       rev = Number(o.revision);
     switch (o.op) {
+      case 'bod_link':
+        return changeBodLink(p, rev, o);
       case 'bod_definition_list':
         return bodDefinitions();
       case 'bod_definition_save':

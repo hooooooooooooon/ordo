@@ -161,25 +161,99 @@ export const bodBindings = sqliteTable(
     }),
   ],
 );
-export const decisions = sqliteTable('decisions', {
-  id: id(),
-  project_id: pid(),
-  title: text().notNull(),
-  value: str('value'),
-  owner: str('owner'),
-  evidence: str('evidence'),
-  status: str('status', '검토중'),
-  created_at: text().notNull(),
-});
-export const deliverables = sqliteTable('deliverables', {
-  id: id(),
-  project_id: pid(),
-  title: text().notNull(),
-  owner: str('owner'),
-  evidence: str('evidence'),
-  status: str('status', '미착수'),
-  target_day: integer(),
-});
+export const decisions = sqliteTable(
+  'decisions',
+  {
+    id: id(),
+    project_id: pid(),
+    title: text().notNull(),
+    value: str('value'),
+    owner: str('owner'),
+    evidence: str('evidence'),
+    status: str('status', '검토중'),
+    created_at: text().notNull(),
+  },
+  (t) => [uniqueIndex('decisions_project_identity').on(t.project_id, t.id)],
+);
+export const deliverables = sqliteTable(
+  'deliverables',
+  {
+    id: id(),
+    project_id: pid(),
+    title: text().notNull(),
+    owner: str('owner'),
+    evidence: str('evidence'),
+    status: str('status', '미착수'),
+    target_day: integer(),
+  },
+  (t) => [uniqueIndex('deliverables_project_identity').on(t.project_id, t.id)],
+);
+export const bodLinks = sqliteTable(
+  'bod_links',
+  {
+    id: id(),
+    project_id: text().notNull(),
+    bod_id: text().notNull(),
+    activity_id: text(),
+    checklist_id: text(),
+    decision_id: text(),
+    deliverable_id: text(),
+    bod_definition_key: text(),
+    bod_definition_version: integer(),
+    checklist_template_key: text(),
+    checklist_version: integer(),
+  },
+  (t) => [
+    check(
+      'bod_link_one_target',
+      sql`(${t.activity_id} IS NOT NULL)+(${t.checklist_id} IS NOT NULL)+(${t.decision_id} IS NOT NULL)+(${t.deliverable_id} IS NOT NULL)=1`,
+    ),
+    check(
+      'bod_link_definition_pair',
+      sql`(${t.bod_definition_key} IS NULL)=(${t.bod_definition_version} IS NULL)`,
+    ),
+    check(
+      'bod_link_checklist_pair',
+      sql`(${t.checklist_template_key} IS NULL)=(${t.checklist_version} IS NULL)`,
+    ),
+    check(
+      'bod_link_checklist_target',
+      sql`${t.checklist_id} IS NOT NULL OR ${t.checklist_template_key} IS NULL`,
+    ),
+    foreignKey({
+      columns: [t.project_id, t.bod_id],
+      foreignColumns: [bod.project_id, bod.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.project_id, t.activity_id],
+      foreignColumns: [activities.project_id, activities.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.project_id, t.checklist_id],
+      foreignColumns: [checklists.project_id, checklists.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.project_id, t.decision_id],
+      foreignColumns: [decisions.project_id, decisions.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.project_id, t.deliverable_id],
+      foreignColumns: [deliverables.project_id, deliverables.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.bod_definition_key, t.bod_definition_version],
+      foreignColumns: [bodDefinitionVersions.definition_key, bodDefinitionVersions.version],
+    }),
+    foreignKey({
+      columns: [t.checklist_template_key, t.checklist_version],
+      foreignColumns: [libraryVersions.template_key, libraryVersions.version],
+    }),
+    unique().on(t.project_id, t.bod_id, t.activity_id),
+    unique().on(t.project_id, t.bod_id, t.checklist_id),
+    unique().on(t.project_id, t.bod_id, t.decision_id),
+    unique().on(t.project_id, t.bod_id, t.deliverable_id),
+  ],
+);
 export const dependencies = sqliteTable(
   'dependencies',
   {

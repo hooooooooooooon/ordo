@@ -338,6 +338,11 @@ export function createWorkspaceController(
     saveActivityControl: (patch) => command({ op: 'activity_control_save', patch }),
     saveDependency: (patch) => save('dependencies', [patch]),
     saveRecord: (table, patch) => save(table, [patch]),
+    changeBodLink: (input) => {
+      if (data?.project.id !== input.project || data.project.revision !== input.revision)
+        return Promise.resolve(false);
+      return command({ op: 'bod_link', ...input, confirmed: true });
+    },
     saveBodDefinition: async (input) => {
       if (busy || disposed) return false;
       busy = true;

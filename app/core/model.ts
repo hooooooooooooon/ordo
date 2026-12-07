@@ -70,6 +70,28 @@ export type BodBinding = {
   definition_key: string;
   version: number;
 };
+export type BodLink = {
+  id: string;
+  project_id: string;
+  bod_id: string;
+  activity_id: string | null;
+  checklist_id: string | null;
+  decision_id: string | null;
+  deliverable_id: string | null;
+  bod_definition_key: string | null;
+  bod_definition_version: number | null;
+  checklist_template_key: string | null;
+  checklist_version: number | null;
+};
+export type BodLinkKind = 'activity' | 'checklist' | 'decision' | 'deliverable';
+export type BodLinkInput = {
+  project: string;
+  revision: number;
+  bod_id: string;
+  target_kind: BodLinkKind;
+  target_id: string;
+  on: boolean;
+};
 export type Decision = {
   id: string;
   project_id: string;
@@ -174,6 +196,7 @@ export type Snapshot = {
   checklists: Checklist[];
   bod: Bod[];
   bodBindings?: BodBinding[];
+  bodLinks?: BodLink[];
   decisions: Decision[];
   deliverables: Deliverable[];
   dependencies: Dependency[];

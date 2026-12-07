@@ -1,5 +1,6 @@
 import type {
   Project,
+  BodLinkInput,
   Snapshot,
   Dependency,
   LibraryDefinition,
@@ -72,6 +73,7 @@ export type WorkspaceActions = {
   saveRecord(table: RecordTable, patch: RecordPatch): Promise<boolean>;
   applyBodDefinitions(preview: BodDefinitionPreview, items: BodSelection[]): Promise<boolean>;
   saveBodDefinition(input: LocalBodDefinitionInput): Promise<boolean>;
+  changeBodLink(input: BodLinkInput): Promise<boolean>;
   renameProject(name: string): Promise<boolean>;
   duplicateProject(name: string): Promise<boolean>;
   deleteProject(): Promise<boolean>;

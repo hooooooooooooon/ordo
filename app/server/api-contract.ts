@@ -9,6 +9,7 @@ const input = z
       'delete',
       'save',
       'link',
+      'bod_link',
       'bod_definition_list',
       'bod_definition_save',
       'bod_definition_preview',

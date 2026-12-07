@@ -18,9 +18,19 @@ type Props = {
   item: RecordItem;
   binding?: BodBinding;
   busy: boolean;
+  linkCount: number;
+  onManageLinks?(): void;
   onSave(patch: RecordPatch): Promise<boolean>;
 };
-export function RecordRow({ table, item, binding, busy, onSave }: Props) {
+export function RecordRow({
+  table,
+  item,
+  binding,
+  busy,
+  linkCount,
+  onManageLinks,
+  onSave,
+}: Props) {
   const [title, setTitle] = useState(item.title);
   const [value, setValue] = useState('value' in item ? item.value : '');
   const [unit, setUnit] = useState('unit' in item ? item.unit : '');
@@ -136,6 +146,15 @@ export function RecordRow({ table, item, binding, busy, onSave }: Props) {
           <Button disabled={disabled} onClick={() => void save()}>
             저장
           </Button>
+          {onManageLinks && (
+            <Button
+              aria-label={item.title + ' 연결 관리'}
+              disabled={disabled}
+              onClick={onManageLinks}
+            >
+              연결 {linkCount}
+            </Button>
+          )}
           <Button variant="danger" disabled={disabled} onClick={() => setConfirm(true)}>
             삭제
           </Button>
