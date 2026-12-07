@@ -75,6 +75,7 @@ export type WorkspaceActions = {
     fields: DefinitionInput & { template_key?: string; expected_version?: number },
   ): Promise<boolean>;
   importDefinition(item: LibraryDefinition): Promise<boolean>;
+  importDefinitions(items: readonly LibraryDefinition[]): Promise<boolean>;
   upgradeDefinition(checklist: string, expectedVersion: number, version: number): Promise<boolean>;
 };
 

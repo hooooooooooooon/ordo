@@ -169,3 +169,52 @@ test('migration from D01 preserves old project, checklist and source version', (
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('explicit library batch imports selected versions without modifying schedules or existing values', () => {
+  const s = openStore(':memory:');
+  try {
+    let p = s.command({ op: 'create', name: 'Existing schedule', demo: true }) as Snapshot;
+    const initial = p;
+    const first = p.checklists[0]!;
+    p = s.command({
+      op: 'save',
+      project: p.project.id,
+      revision: p.project.revision,
+      table: 'checklists',
+      patches: [{ id: first.id, value: 'Existing value' }],
+    }) as Snapshot;
+    const before = p;
+    const items = [
+      { template_key: 'DCN2-M22-01', version: 1 },
+      { template_key: 'DCN2-M22-02', version: 1 },
+    ];
+    const op = {
+      op: 'library_import_many',
+      project: p.project.id,
+      revision: p.project.revision,
+      confirmed: true,
+      items,
+    };
+    assert.throws(() => s.command({ ...op, items: [items[0], items[0]] }));
+    assert.throws(() => s.command({ ...op, confirmed: false }));
+    assert.throws(() => s.command({ ...op, items: [items[0], { ...items[1], version: 99 }] }));
+    assert.throws(() => s.command({ ...op, revision: p.project.revision - 1 }));
+    assert.throws(() =>
+      s.command({ ...op, items: [items[0], { template_key: first.template_key, version: 1 }] }),
+    );
+    assert.deepEqual(s.snapshot(p.project.id), before);
+    p = s.command(op) as Snapshot;
+    assert.equal(p.project.revision, before.project.revision + 1);
+    assert.equal(p.checklists.length, initial.checklists.length + 2);
+    assert.equal(p.checklists.find((c) => c.id === first.id)?.value, 'Existing value');
+    assert.deepEqual(p.activities, initial.activities);
+    assert.deepEqual(p.wbs, initial.wbs);
+    assert.deepEqual(p.dependencies, initial.dependencies);
+    assert.deepEqual(p.links, initial.links);
+    assert.ok(p.history.some((h) => h.entity === 'library_import_batch'));
+    assert.throws(() => s.command({ ...op, revision: p.project.revision }));
+    assert.deepEqual(s.snapshot(p.project.id), p);
+  } finally {
+    s.db.close();
+  }
+});

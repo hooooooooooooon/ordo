@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect, useMemo, type RefObject } from 'react';
 import { fromDay, today, type Snapshot } from '../../core/model.ts';
+import { canGenerateSchedule } from '../../core/schedule-template.ts';
+import { ScheduleTemplateDialog } from '../wbs/schedule-template-dialog.tsx';
 import { forecastDisplay } from './forecast-display.ts';
 import { monday } from '../../core/timeline.ts';
 import type { WorkspaceState, WorkspaceActions } from '../../client/workspace-contract.ts';
@@ -27,6 +29,7 @@ export type ScheduleViewCache = {
   collapsed: ReadonlySet<string>;
   scroll: { x: number; y: number };
   detailWidth?: number;
+  templateReceiptId?: number;
 };
 export function ScheduleWorkspace({
   state,
@@ -42,12 +45,18 @@ export function ScheduleWorkspace({
   cache: RefObject<Map<string, ScheduleViewCache>>;
 }) {
   const saved = cache.current.get(snapshot.project.id);
-  const [view, setView] = useState(saved?.view ?? defaults),
-    [collapsed, setCollapsed] = useState<ReadonlySet<string>>(saved?.collapsed ?? new Set()),
+  const templateReceiptId = snapshot.history.find((h) => h.entity === 'schedule_template')?.id;
+  const freshTemplate = templateReceiptId !== undefined && saved?.templateReceiptId !== templateReceiptId;
+  const [templateOpen, setTemplateOpen] = useState(false);
+  const canGenerate = canGenerateSchedule(snapshot);
+  const [view, setView] = useState<ScheduleView>(
+      freshTemplate ? { ...defaults, groupBy: 'wbs', showCritical: true, showDependencies: true } : saved?.view ?? defaults,
+    ),
+    [collapsed, setCollapsed] = useState<ReadonlySet<string>>(freshTemplate ? new Set() : saved?.collapsed ?? new Set()),
     [resetKey, setResetKey] = useState(0);
   const [detailWidth, setDetailWidth] = useState(saved?.detailWidth ?? 288);
   const [detailCollapsed, setDetailCollapsed] = useState(false);
-  const scroll = useRef(saved?.scroll ?? { x: 0, y: 0 });
+  const scroll = useRef(freshTemplate ? { x: 0, y: 0 } : saved?.scroll ?? { x: 0, y: 0 });
   useEffect(
     () => () => {
       cache.current.set(snapshot.project.id, {
@@ -55,9 +64,10 @@ export function ScheduleWorkspace({
         collapsed,
         scroll: scroll.current,
         detailWidth,
+        templateReceiptId,
       });
     },
-    [cache, snapshot.project.id, view, collapsed, detailWidth],
+    [cache, snapshot.project.id, view, collapsed, detailWidth, templateReceiptId],
   );
   const display = useMemo(
     () => (view.showForecast ? forecastDisplay(snapshot, view.forecastRevisionId) : undefined),
@@ -83,8 +93,13 @@ export function ScheduleWorkspace({
               {detailCollapsed ? '상세 열기' : '상세 접기'}
             </Button>
           )}
+          {canGenerate && (
+            <Button variant="primary" disabled={state.busy} onClick={() => setTemplateOpen(true)}>
+              표준 공정 생성
+            </Button>
+          )}
           <Button
-            variant="primary"
+            variant={canGenerate ? undefined : 'primary'}
             disabled={state.busy}
             onClick={() => onCreate({ group: '설계 총괄' })}
           >
@@ -100,6 +115,20 @@ export function ScheduleWorkspace({
           </Button>
         </div>
       </WorkspaceHeading>
+      {templateOpen && (
+        <ScheduleTemplateDialog
+          snapshot={snapshot}
+          busy={state.busy}
+          actions={actions}
+          onClose={() => setTemplateOpen(false)}
+          onApplied={() => {
+            scroll.current = { x: 0, y: 0 };
+            setCollapsed(new Set());
+            setView({ ...defaults, groupBy: 'wbs', showCritical: true, showDependencies: true });
+            setResetKey((key) => key + 1);
+          }}
+        />
+      )}
       <ScheduleToolbar
         view={view}
         forecastRevisions={snapshot.forecastRevisions ?? []}

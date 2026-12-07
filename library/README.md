@@ -11,3 +11,5 @@ Local user definitions are stored in SQLite (USER-_), project-only items use PRO
 DC-NEW profile v1 adds opt-in DCN1-* definitions. Existing 66 D01 definitions remain unchanged. Schedule template application imports the exact linked v1 definitions only when absent, preserving existing project values and progress. Profile definitions are not implicitly seeded into every new project. DC-NEW durations are initial PM assumptions; the review option is explicit, not a regulatory decision.
 
 DCN2-* definitions extend the same DC-NEW profile; profile v2 reuses DCN1 items and adds explicit cooling/optional certification modules. Selected definition keys are linked, unselected module items are not inserted. Existing project instances are preserved, including values/status/owner. A profile is a planning aid, not a compliance determination.
+
+Selected Library batch application is explicit and atomic: exact keys/versions, duplicate/existing/invalid selections rejected, no changes to existing values, schedules or links. The profile and module filters are for user selection only; not a substitute for actual design or permit applicability review.

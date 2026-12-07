@@ -99,6 +99,7 @@ export function AppShell() {
       controller.current?.saveDefinition(fields) ?? Promise.resolve(false),
     importDefinition: (item) =>
       controller.current?.importDefinition(item) ?? Promise.resolve(false),
+    importDefinitions: (items) => controller.current?.importDefinitions(items) ?? Promise.resolve(false),
     upgradeDefinition: (id, expected, version) =>
       controller.current?.upgradeDefinition(id, expected, version) ?? Promise.resolve(false),
   };
@@ -235,6 +236,7 @@ export function AppShell() {
           )}
           {library && (
             <LibraryWorkspace
+              key={state.projectId || 'library'}
               items={state.libraryItems}
               loaded={state.libraryLoaded}
               snapshot={state.snapshot}

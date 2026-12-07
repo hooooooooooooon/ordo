@@ -394,6 +394,12 @@ export function createWorkspaceController(
     saveDefinition,
     importDefinition: (item) =>
       command({ op: 'library_import', template_key: item.template_key, version: item.version }),
+    importDefinitions: (items) =>
+      command({
+        op: 'library_import_many',
+        confirmed: true,
+        items: items.map(({ template_key, version }) => ({ template_key, version })),
+      }),
     upgradeDefinition: (checklist, expectedVersion, version) =>
       command({ op: 'library_upgrade', checklist, expected_version: expectedVersion, version }),
     dispose: () => {

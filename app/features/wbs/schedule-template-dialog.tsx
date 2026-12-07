@@ -17,9 +17,10 @@ type Props = {
   busy: boolean;
   actions: WorkspaceActions;
   onClose(): void;
+  onApplied?(): void;
 };
 
-export function ScheduleTemplateDialog({ snapshot, busy, actions, onClose }: Props) {
+export function ScheduleTemplateDialog({ snapshot, busy, actions, onClose, onApplied }: Props) {
   const [date, setDate] = useState(fromDay(today()));
   const [version, setVersion] = useState<1 | 2>(2);
   const [includeReview, setIncludeReview] = useState(false);
@@ -226,8 +227,10 @@ export function ScheduleTemplateDialog({ snapshot, busy, actions, onClose }: Pro
           disabled={busy || !preview || revision !== snapshot.project.revision}
           onClick={async () => {
             if (!input || !preview || revision !== snapshot.project.revision) return;
-            if (await actions.generateSchedule(input)) onClose();
-            else setError('적용 실패 · 프로젝트 상태 메시지를 확인하세요.');
+            if (await actions.generateSchedule(input)) {
+              onApplied?.();
+              onClose();
+            } else setError('적용 실패 · 프로젝트 상태 메시지를 확인하세요.');
           }}
         >
           표준 공정 적용

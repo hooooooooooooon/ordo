@@ -61,7 +61,7 @@ test('detailed profile selects cooling, certification and working durations befo
   await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(initial.project.id);
   await page
     .getByRole('navigation', { name: '작업공간' })
-    .getByRole('button', { name: 'WBS', exact: true })
+    .getByRole('button', { name: 'Master Schedule', exact: true })
     .click();
   await page.getByRole('button', { name: '표준 공정 생성' }).click();
   const dialog = page.getByRole('dialog');
@@ -74,6 +74,10 @@ test('detailed profile selects cooling, certification and working durations befo
   await expect(dialog.getByLabel('K10 기간')).toHaveValue('11');
   await dialog.getByRole('button', { name: '표준 공정 적용' }).click();
   await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: '간트 그룹 기준' })).toHaveValue('wbs');
+  await expect(page.getByRole('checkbox', { name: 'CPM 주공정' })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: '선후행 연결' })).toBeChecked();
+  await expect(page.locator('.gantt [stroke="var(--chart-critical)"]').first()).toBeVisible();
   const res = await request.get('/api?project=' + encodeURIComponent(initial.project.id));
   const saved: Snapshot = await res.json();
   expect(saved.activities.length).toBeGreaterThan(60);

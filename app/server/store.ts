@@ -1073,17 +1073,50 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       return snapshot(id);
     });
   }
+  function insertDefinitionInstance(p: string, key: string, version: number) {
+    const item = definition(key, version);
+    if (!item) throw Error('라이브러리 정의 없음');
+    if (get('SELECT 1 FROM checklists WHERE project_id=? AND template_key=?', p, item.template_key))
+      throw Error('이미 적용된 항목');
+    const row = checklistFromDefinition(p, item);
+    insert('checklists', row);
+    history(p, 'checklists', row.id, null, get('SELECT * FROM checklists WHERE id=?', row.id));
+    return row.id;
+  }
   function importDefinition(p: string, rev: number, o: Record<string, unknown>) {
     return mutate(p, rev, () => {
-      const item = definition(String(o.template_key), Number(o.version));
-      if (!item) throw Error('라이브러리 정의 없음');
-      if (
-        get('SELECT 1 FROM checklists WHERE project_id=? AND template_key=?', p, item.template_key)
-      )
-        throw Error('이미 적용된 항목');
-      const row = checklistFromDefinition(p, item);
-      insert('checklists', row);
-      history(p, 'checklists', row.id, null, get('SELECT * FROM checklists WHERE id=?', row.id));
+      insertDefinitionInstance(p, String(o.template_key), Number(o.version));
+    });
+  }
+  function importDefinitions(p: string, rev: number, o: Record<string, unknown>) {
+    if (
+      o.confirmed !== true ||
+      !Number.isSafeInteger(o.revision) ||
+      !Array.isArray(o.items) ||
+      !o.items.length ||
+      o.items.length > 1000
+    )
+      throw Error('선택 라이브러리 적용 형식 오류');
+    const seen = new Set<string>();
+    const definitions = o.items.map((raw) => {
+      const item = object(raw);
+      const key = nonempty(item.template_key);
+      const version = item.version;
+      if (seen.has(key) || typeof version !== 'number' || !Number.isSafeInteger(version) || version < 1)
+        throw Error('중복 또는 유효하지 않은 라이브러리 버전');
+      seen.add(key);
+      return { key, version };
+    });
+    return mutate(p, rev, () => {
+      const applied = definitions.map(({ key, version }) => ({
+        key,
+        version,
+        id: insertDefinitionInstance(p, key, version),
+      }));
+      history(p, 'library_import_batch', randomUUID(), null, {
+        source_revision: rev,
+        applied,
+      });
     });
   }
   function upgradeDefinition(p: string, rev: number, o: Record<string, unknown>) {
@@ -1244,6 +1277,8 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         return saveUserDefinition(o);
       case 'library_import':
         return importDefinition(p, rev, o);
+      case 'library_import_many':
+        return importDefinitions(p, rev, o);
       case 'library_upgrade':
         return upgradeDefinition(p, rev, o);
       case 'create':

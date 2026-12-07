@@ -205,6 +205,19 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
       assert.equal(reversed.activityControls.find((c) => c.activity_id === 'a')?.wbs_sort_order, 0);
       assert.deepEqual(reversed.activities, restored.activities);
       assert.deepEqual(reversed.plannedReversals, restored.plannedReversals);
+      const beforeImport = reversed;
+      reversed = (await post(base, {
+        op: 'library_import_many',
+        project: beforeImport.project.id,
+        revision: beforeImport.project.revision,
+        confirmed: true,
+        items: [
+          { template_key: 'DCN2-M22-01', version: 1 },
+          { template_key: 'DCN2-M22-02', version: 1 },
+        ],
+      }))!;
+      assert.equal(reversed.checklists.length, beforeImport.checklists.length + 2);
+      assert.deepEqual(reversed.activities, beforeImport.activities);
 
       assert.ok(templateOriginal);
       const template = await read(base, templateOriginal.project.id);
