@@ -5,7 +5,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openStore } from '../app/server/store.ts';
 import type { Snapshot } from '../app/core/model.ts';
-import { standardBodDefinitions, type BodDefinition, type BodDefinitionPreview } from '../app/core/bod-definitions.ts';
+import {
+  standardBodDefinitions,
+  type BodDefinition,
+  type BodDefinitionPreview,
+} from '../app/core/bod-definitions.ts';
 
 test('BoD exact-version preview and apply preserve independent records and reopen', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ordo-bod-'));

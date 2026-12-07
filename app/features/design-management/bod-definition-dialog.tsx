@@ -66,7 +66,7 @@ export function BodDefinitionDialog({ snapshot, busy, onClose, onApply }: Props)
 
   return (
     <Dialog
-      title="표준 BoD 선택"
+      title="BoD 정의 선택"
       description="신규 빈 항목을 추가하거나 기존 항목을 명시적으로 연결합니다. 기존 프로젝트 값은 변경하지 않습니다."
       busy={busy || pending}
       onClose={onClose}
@@ -169,6 +169,12 @@ export function BodDefinitionDialog({ snapshot, busy, onClose, onApply }: Props)
                     {issue}
                   </div>
                 ))}
+                <div className="muted">
+                  입력: {definition.value_kind} {definition.unit} / 적용: {definition.applicability}
+                </div>
+                {definition.alternatives.length > 0 && (
+                  <div className="muted">대안: {definition.alternatives.join(' / ')}</div>
+                )}
                 <div className="muted">
                   근거: {definition.evidence} / 승인: {definition.approval}
                 </div>

@@ -128,7 +128,9 @@ export const bodDefinitionVersions = sqliteTable(
     definition_key: text().notNull(),
     version: integer().notNull(),
     definition_json: text().notNull(),
-    source_kind: text({ enum: ['standard', 'user', 'organization'] }).notNull().default('standard'),
+    source_kind: text({ enum: ['standard', 'user', 'organization'] })
+      .notNull()
+      .default('standard'),
   },
   (t) => [
     primaryKey({ columns: [t.definition_key, t.version] }),

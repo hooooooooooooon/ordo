@@ -47,14 +47,12 @@ test('standard BoD preview and confirmed apply persist exact version', async ({
   await page.goto('/');
   await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(project.project.id);
   await page.getByRole('navigation').getByRole('button', { name: 'BoD', exact: true }).click();
-  await page.getByRole('button', { name: '표준 BoD 선택' }).click();
-  const dialog = page.getByRole('dialog', { name: '표준 BoD 선택' });
+  await page.getByRole('button', { name: 'BoD 정의 선택' }).click();
+  const dialog = page.getByRole('dialog', { name: 'BoD 정의 선택' });
   await dialog.getByRole('checkbox', { name: /전산실 설계 바닥하중/ }).check();
   await expect(dialog.getByRole('button', { name: '선택 BoD 적용' })).toBeDisabled();
   await dialog.getByRole('button', { name: '미리보기' }).click();
-  await expect(
-    dialog.locator('[aria-label="BoD 적용 미리보기"]').getByText('신규'),
-  ).toBeVisible();
+  await expect(dialog.locator('[aria-label="BoD 적용 미리보기"]').getByText('신규')).toBeVisible();
   await dialog.getByRole('button', { name: '선택 BoD 적용' }).click();
   await expect(dialog).toHaveCount(0);
   const table = page.getByRole('table', { name: 'BoD 목록' });
@@ -86,8 +84,8 @@ test('explicit existing BoD mapping keeps selected project value and identity', 
   await page.goto('/');
   await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(project.project.id);
   await page.getByRole('navigation').getByRole('button', { name: 'BoD', exact: true }).click();
-  await page.getByRole('button', { name: '표준 BoD 선택' }).click();
-  const dialog = page.getByRole('dialog', { name: '표준 BoD 선택' });
+  await page.getByRole('button', { name: 'BoD 정의 선택' }).click();
+  const dialog = page.getByRole('dialog', { name: 'BoD 정의 선택' });
   await dialog.getByRole('checkbox', { name: /IT Load/ }).check();
   await dialog.getByRole('button', { name: '미리보기' }).click();
   await expect(dialog.getByText('제목 충돌')).toBeVisible();
@@ -103,4 +101,42 @@ test('explicit existing BoD mapping keeps selected project value and identity', 
   expect(saved.bod.length).toBe(project.bod.length);
   expect(saved.bodBindings?.[0]?.bod_id).toBe(legacy.id);
   expect(saved.bod.find((row) => row.id === legacy.id)?.value).toBe('3.5');
+});
+
+test('local BoD definition creation and version selection are independent of project records', async ({
+  page,
+  request,
+}) => {
+  const response = await request.post('/api', { data: { op: 'create', name: 'Local BoD UI' } });
+  const project: Snapshot = await response.json();
+  await page.goto('/');
+  await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(project.project.id);
+  await page.getByRole('navigation').getByRole('button', { name: 'BoD', exact: true }).click();
+  await page.getByRole('button', { name: '로컬 BoD 정의 관리' }).click();
+  const editor = page.getByRole('dialog', { name: '로컬 BoD 정의 관리' });
+  await editor.getByRole('combobox', { name: '저장 범위' }).selectOption('organization');
+  await editor.getByRole('textbox', { name: '정의명' }).fill('Synthetic local UI');
+  await editor.getByRole('textbox', { name: '공종' }).fill('기계');
+  await editor.getByRole('textbox', { name: '설계단계' }).fill('기본계획');
+  await editor.getByRole('textbox', { name: '적용 조건' }).fill('Synthetic applicability');
+  await editor.getByRole('textbox', { name: '증빙 요구' }).fill('Synthetic evidence');
+  await editor.getByRole('textbox', { name: '승인 요구' }).fill('Synthetic approval');
+  await editor.getByRole('button', { name: '정의 저장' }).click();
+  await expect(editor).toHaveCount(0);
+  const unchanged: Snapshot = await (
+    await request.get('/api?project=' + encodeURIComponent(project.project.id))
+  ).json();
+  expect(unchanged).toEqual(project);
+  await page.getByRole('button', { name: 'BoD 정의 선택' }).click();
+  const picker = page.getByRole('dialog', { name: 'BoD 정의 선택' });
+  await picker.getByRole('checkbox', { name: /Synthetic local UI/ }).check();
+  await picker.getByRole('button', { name: '미리보기' }).click();
+  await expect(picker.getByRole('button', { name: '선택 BoD 적용' })).toBeEnabled();
+  await picker.getByRole('button', { name: '선택 BoD 적용' }).click();
+  await expect(picker).toHaveCount(0);
+  const saved: Snapshot = await (
+    await request.get('/api?project=' + encodeURIComponent(project.project.id))
+  ).json();
+  expect(saved.bodBindings?.[0]?.definition_key).toMatch(/^BOD-ORGANIZATION-/);
+  expect(saved.bod.length).toBe(project.bod.length + 1);
 });

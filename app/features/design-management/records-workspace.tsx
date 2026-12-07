@@ -55,7 +55,7 @@ export function RecordsWorkspace({
               로컬 BoD 정의 관리
             </Button>
             <Button disabled={busy} onClick={() => setSelecting(true)}>
-              표준 BoD 선택
+              BoD 정의 선택
             </Button>
           </>
         )}

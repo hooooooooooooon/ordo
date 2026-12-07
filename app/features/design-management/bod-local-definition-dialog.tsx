@@ -165,7 +165,10 @@ export function BodLocalDefinitionDialog({ busy, onClose, onSave }: Props) {
             try {
               const input = {
                 ...draft,
-                alternatives: alternatives.split('\n').map((item) => item.trim()).filter(Boolean),
+                alternatives: alternatives
+                  .split('\n')
+                  .map((item) => item.trim())
+                  .filter(Boolean),
               };
               if (await onSave(input)) onClose();
               else setError('저장 실패. 상태 메시지를 확인하세요.');
