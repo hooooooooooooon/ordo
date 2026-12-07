@@ -25,7 +25,8 @@ export function canGenerateSchedule(snapshot: Snapshot) {
 }
 
 export function previewScheduleTemplate(snapshot: Snapshot, input: ScheduleTemplateInput) {
-  if (!canGenerateSchedule(snapshot)) throw Error('기존 일정 또는 이력이 있는 프로젝트에는 적용할 수 없습니다.');
+  if (!canGenerateSchedule(snapshot))
+    throw Error('기존 일정 또는 이력이 있는 프로젝트에는 적용할 수 없습니다.');
   if (
     input.profile !== DC_PROFILE ||
     input.version !== DC_PROFILE_VERSION ||

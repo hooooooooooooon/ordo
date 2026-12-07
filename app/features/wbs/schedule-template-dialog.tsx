@@ -46,7 +46,12 @@ export function ScheduleTemplateDialog({ snapshot, busy, actions, onClose }: Pro
       <div className="form-grid">
         <label>
           착수 기준일
-          <Input type="date" value={date} disabled={busy} onChange={(e) => setDate(e.target.value)} />
+          <Input
+            type="date"
+            value={date}
+            disabled={busy}
+            onChange={(e) => setDate(e.target.value)}
+          />
         </label>
         <label>
           <input
@@ -61,7 +66,10 @@ export function ScheduleTemplateDialog({ snapshot, busy, actions, onClose }: Pro
       </div>
       {preview && (
         <div className="body">
-          <p>WBS {preview.wbs.length} · Activity {preview.activities.length} · 관계 {preview.dependencies.length}</p>
+          <p>
+            WBS {preview.wbs.length} · Activity {preview.activities.length} · 관계{' '}
+            {preview.dependencies.length}
+          </p>
           <p>체크리스트 {preview.checklistCount}개 연결 (기존 항목의 수행값은 유지)</p>
           <p>예상 종료 경계일: {preview.cpm.finish === null ? '—' : fromDay(preview.cpm.finish)}</p>
           {!!preview.cpm.targetOverrunDays && (
@@ -72,17 +80,26 @@ export function ScheduleTemplateDialog({ snapshot, busy, actions, onClose }: Pro
             <ul>
               {preview.cpm.rows.map((row) => (
                 <li key={row.id}>
-                  {row.id} · {names.get(row.id)} · {row.duration}일 · Float {row.totalFloat}일{row.critical ? ' · CP' : ''}
+                  {row.id} · {names.get(row.id)} · {row.duration}일 · Float {row.totalFloat}일
+                  {row.critical ? ' · CP' : ''}
                 </li>
               ))}
             </ul>
           </details>
-          <p className="muted">새 WBS 및 일정만 생성하며 기존 일정의 덮어쓰기와 자동 Baseline 확정은 하지 않습니다.</p>
+          <p className="muted">
+            새 WBS 및 일정만 생성하며 기존 일정의 덮어쓰기와 자동 Baseline 확정은 하지 않습니다.
+          </p>
         </div>
       )}
-      {(error || previewError) && <p role="alert" className="ui-validation">{error || previewError}</p>}
+      {(error || previewError) && (
+        <p role="alert" className="ui-validation">
+          {error || previewError}
+        </p>
+      )}
       <div className="ui-dialog-actions">
-        <Button disabled={busy} onClick={onClose}>취소</Button>
+        <Button disabled={busy} onClick={onClose}>
+          취소
+        </Button>
         <Button
           variant="primary"
           disabled={busy || !preview || revision !== snapshot.project.revision}

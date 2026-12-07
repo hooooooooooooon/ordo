@@ -1163,7 +1163,13 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
         db.prepare(
           'UPDATE activity_controls SET activity_code=?,wbs_id=?,wbs_sort_order=? WHERE project_id=? AND activity_id=?',
         ).run(task.code, wbs, nextWbsOrder(p, wbs), p, id);
-        history(p, 'activity_controls', id, before, get('SELECT * FROM activity_controls WHERE activity_id=?', id));
+        history(
+          p,
+          'activity_controls',
+          id,
+          before,
+          get('SELECT * FROM activity_controls WHERE activity_id=?', id),
+        );
         activityIds.set(a.id, id);
         for (let n = 1; n <= task.checklistCount; n++) {
           const key = 'DCN1-' + task.code + '-' + String(n).padStart(2, '0');
@@ -1175,9 +1181,19 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
             insert('checklists', instance);
             checklist = instance.id;
             checklistIds.set(key, checklist);
-            history(p, 'checklists', checklist, null, get('SELECT * FROM checklists WHERE id=?', checklist));
+            history(
+              p,
+              'checklists',
+              checklist,
+              null,
+              get('SELECT * FROM checklists WHERE id=?', checklist),
+            );
           }
-          insert('activity_checklists', { project_id: p, activity_id: id, checklist_id: checklist });
+          insert('activity_checklists', {
+            project_id: p,
+            activity_id: id,
+            checklist_id: checklist,
+          });
           linked.push(checklist);
         }
       }

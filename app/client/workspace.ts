@@ -327,7 +327,8 @@ export function createWorkspaceController(
     setDefaultCalendar: (calendar_id) => command({ op: 'calendar_default', calendar_id }),
     setActivityCalendar: (activity_id, calendar_id) =>
       command({ op: 'activity_calendar', patch: { activity_id, calendar_id } }),
-    generateSchedule: (input) => command({ op: 'schedule_template_apply', ...input, confirmed: true }),
+    generateSchedule: (input) =>
+      command({ op: 'schedule_template_apply', ...input, confirmed: true }),
     saveWbs: (patch) => command({ op: 'wbs_save', patch }),
     reorderWbs: (wbs_id, direction) => command({ op: 'wbs_reorder', wbs_id, direction }),
     reorderWbsActivity: (activity_id, direction) =>

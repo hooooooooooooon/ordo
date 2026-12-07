@@ -10,7 +10,12 @@ test('DC template derives a parallel CPM network and atomically imports checklis
   try {
     let p = store.command({ op: 'create', name: 'DC template' }) as Snapshot;
     const other = store.command({ op: 'create', name: 'Independent' }) as Snapshot;
-    const input = { profile: 'DC-NEW', version: 1, anchor: toDay('2026-12-07'), includeReview: true } as const;
+    const input = {
+      profile: 'DC-NEW',
+      version: 1,
+      anchor: toDay('2026-12-07'),
+      includeReview: true,
+    } as const;
     const preview = previewScheduleTemplate(p, input);
     const withoutReview = previewScheduleTemplate(p, { ...input, includeReview: false });
     assert.equal(withoutReview.activities.length, preview.activities.length - 1);
@@ -20,7 +25,12 @@ test('DC template derives a parallel CPM network and atomically imports checklis
     assert.equal(p.checklists.length, 66);
     assert.equal(preview.cpm.violations.length, 0);
     assert.deepEqual(store.snapshot(p.project.id), p);
-    const op = { op: 'schedule_template_apply', project: p.project.id, revision: p.project.revision, ...input };
+    const op = {
+      op: 'schedule_template_apply',
+      project: p.project.id,
+      revision: p.project.revision,
+      ...input,
+    };
     assert.throws(() => store.command(op));
     assert.throws(() => store.command({ ...op, confirmed: true, revision: -1 }));
     assert.throws(() => store.command({ ...op, confirmed: true, version: 99 }));

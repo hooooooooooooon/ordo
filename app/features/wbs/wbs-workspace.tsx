@@ -176,7 +176,10 @@ export function WbsWorkspace({ snapshot, busy, actions, onCreate }: Props) {
   return (
     <section className="react-workspace">
       <WorkspaceHeading title="WBS" description="프로젝트 작업분류 · 공종과 독립">
-        <Button disabled={busy || !canGenerateSchedule(snapshot)} onClick={() => setTemplateOpen(true)}>
+        <Button
+          disabled={busy || !canGenerateSchedule(snapshot)}
+          onClick={() => setTemplateOpen(true)}
+        >
           표준 공정 생성
         </Button>
         <Button variant="primary" disabled={busy} onClick={() => setDraft({ ...blank })}>
@@ -184,7 +187,12 @@ export function WbsWorkspace({ snapshot, busy, actions, onCreate }: Props) {
         </Button>
       </WorkspaceHeading>
       {templateOpen && (
-        <ScheduleTemplateDialog snapshot={snapshot} busy={busy} actions={actions} onClose={() => setTemplateOpen(false)} />
+        <ScheduleTemplateDialog
+          snapshot={snapshot}
+          busy={busy}
+          actions={actions}
+          onClose={() => setTemplateOpen(false)}
+        />
       )}
       {draft && (
         <form
