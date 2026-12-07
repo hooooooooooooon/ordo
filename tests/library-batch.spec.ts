@@ -84,7 +84,9 @@ test('filter and explicitly apply BoD review definitions without overwriting rec
     .click();
   await page.getByRole('combobox', { name: '프로필 필터' }).selectOption('DC-BOD');
   await page.getByRole('searchbox', { name: '라이브러리 검색' }).fill('DCB1-E05');
-  await expect(page.getByText('UPS 백업 지속시간 산정', { exact: true })).toBeVisible();
+  const row = page.getByRole('row').filter({ hasText: 'DCB1-E05' });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText('UPS 백업 지속시간 산정');
   await page.getByRole('button', { name: '현재 필터 미적용 전체 선택 (1)' }).click();
   await page.getByRole('button', { name: '선택 항목 적용 (1)' }).click();
   const dialog = page.getByRole('dialog');
