@@ -1355,7 +1355,9 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       current.bod,
       current.bodBindings ?? [],
     );
-    const token = createHash('sha256').update(JSON.stringify([p, rev, rows])).digest('hex');
+    const token = createHash('sha256')
+      .update(JSON.stringify([p, rev, rows]))
+      .digest('hex');
     return { project: p, revision: rev, rows, token } satisfies BodDefinitionPreview;
   }
   function applyBodDefinitions(p: string, rev: number, o: Record<string, unknown>) {

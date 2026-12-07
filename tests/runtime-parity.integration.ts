@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Snapshot } from '../app/core/model.ts';
+import type { BodDefinitionPreview } from '../app/core/bod-definitions.ts';
 
 async function availablePort(): Promise<number> {
   const server = createServer();
@@ -66,6 +67,10 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
   let forecastApplied: Snapshot | undefined;
   let templateOriginal: Snapshot | undefined;
   let templateApplied: Snapshot | undefined;
+  let bodOriginal: Snapshot | undefined;
+  let bodApplied: Snapshot | undefined;
+  let bodPreview: BodDefinitionPreview | undefined;
+  const bodItems = [{ definition_key: 'BOD-DC-003', version: 1 }];
   async function post(
     base: string,
     body: object,
@@ -178,6 +183,14 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
       await forecastCommand('forecast_save', { name: 'Frozen forecast' });
       forecastOriginal = f;
       templateOriginal = (await post(base, { op: 'create', name: 'Template parity' }))!;
+      bodOriginal = (await post(base, { op: 'create', name: 'BoD parity' }))!;
+      bodPreview = (await post(base, {
+        op: 'bod_definition_preview',
+        project: bodOriginal.project.id,
+        revision: bodOriginal.project.revision,
+        items: bodItems,
+      })) as unknown as BodDefinitionPreview;
+      assert.equal(bodPreview.rows[0]?.status, 'add');
     });
     await runServer('scripts/offline.ts', db, async (base) => {
       assert.ok(applied);
@@ -218,6 +231,24 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
       }))!;
       assert.equal(reversed.checklists.length, beforeImport.checklists.length + 2);
       assert.deepEqual(reversed.activities, beforeImport.activities);
+
+      assert.ok(bodOriginal && bodPreview);
+      assert.deepEqual(await read(base, bodOriginal.project.id), bodOriginal);
+      const bodCommand = {
+        op: 'bod_definition_apply',
+        project: bodOriginal.project.id,
+        revision: bodOriginal.project.revision,
+        preview_project: bodPreview.project,
+        preview_revision: bodPreview.revision,
+        preview_token: bodPreview.token,
+        items: bodItems,
+        confirmed: true,
+      };
+      await post(base, { ...bodCommand, preview_token: 'changed' }, 409);
+      bodApplied = (await post(base, bodCommand))!;
+      assert.equal(bodApplied.bodBindings?.[0]?.definition_key, 'BOD-DC-003');
+      assert.equal(bodApplied.bod.length, bodOriginal.bod.length + 1);
+      await post(base, bodCommand, 409);
 
       assert.ok(templateOriginal);
       const template = await read(base, templateOriginal.project.id);
@@ -317,6 +348,8 @@ test('compiled SSR and offline servers reopen the same immutable plan and accept
       assert.equal(p.plannedReversals?.length, 2);
       assert.equal(p.activities.find((a) => a.id === 'a')?.start_day, 4);
 
+      assert.ok(bodApplied);
+      assert.deepEqual(await read(base, bodApplied.project.id), bodApplied);
       assert.ok(templateApplied);
       assert.deepEqual(await read(base, templateApplied.project.id), templateApplied);
       assert.ok(forecastOriginal && forecastApplied);

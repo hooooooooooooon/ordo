@@ -38,7 +38,10 @@ test('React records dialog persists new BoD and project rename; cancel preserves
   expect((await request.get('/api?project=' + encodeURIComponent(p.project.id))).ok()).toBeTruthy();
 });
 
-test('standard BoD preview and confirmed apply persist exact version', async ({ page, request }) => {
+test('standard BoD preview and confirmed apply persist exact version', async ({
+  page,
+  request,
+}) => {
   const response = await request.post('/api', { data: { op: 'create', name: 'BoD version test' } });
   const project: Snapshot = await response.json();
   await page.goto('/');

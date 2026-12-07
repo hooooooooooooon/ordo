@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { fromDay, toDay, type Bod, type BodBinding, type Decision, type Deliverable } from '../../core/model.ts';
+import {
+  fromDay,
+  toDay,
+  type Bod,
+  type BodBinding,
+  type Decision,
+  type Deliverable,
+} from '../../core/model.ts';
 import type { RecordTable, RecordPatch } from '../../client/workspace-contract.ts';
 import { Input } from '../../components/ui/input.tsx';
 import { Button } from '../../components/ui/button.tsx';

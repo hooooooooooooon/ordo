@@ -17,7 +17,10 @@ type Props = {
 };
 
 export function BodDefinitionDialog({ snapshot, busy, onClose, onApply }: Props) {
-  const [source] = useState(() => ({ id: snapshot.project.id, revision: snapshot.project.revision }));
+  const [source] = useState(() => ({
+    id: snapshot.project.id,
+    revision: snapshot.project.revision,
+  }));
   const [definitions, setDefinitions] = useState<BodDefinition[]>([]);
   const [selected, setSelected] = useState<BodSelection[]>([]);
   const [preview, setPreview] = useState<BodDefinitionPreview | null>(null);
@@ -84,7 +87,10 @@ export function BodDefinitionDialog({ snapshot, busy, onClose, onApply }: Props)
                   );
                   setSelected(
                     event.target.checked
-                      ? [...remaining, { definition_key: item.definition_key, version: item.version }]
+                      ? [
+                          ...remaining,
+                          { definition_key: item.definition_key, version: item.version },
+                        ]
                       : remaining,
                   );
                   setPreview(null);

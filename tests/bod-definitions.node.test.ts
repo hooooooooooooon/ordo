@@ -43,9 +43,7 @@ test('BoD exact-version preview and apply preserve independent records and reope
       }),
     );
     assert.throws(() => s.command({ ...input, op: 'bod_definition_apply', confirmed: false }));
-    assert.throws(() =>
-      s.command({ ...input, op: 'bod_definition_apply', items: items.slice(1) }),
-    );
+    assert.throws(() => s.command({ ...input, op: 'bod_definition_apply', items: items.slice(1) }));
     assert.deepEqual(s.snapshot(a.project.id), a);
     const applied = s.command({ ...input, op: 'bod_definition_apply' }) as Snapshot;
     assert.equal(applied.project.revision, a.project.revision + 1);
@@ -79,5 +77,62 @@ test('BoD exact-version preview and apply preserve independent records and reope
   } finally {
     s.db.close();
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('BoD conflicts and mid-batch SQLite failure do not change the project', () => {
+  const s = openStore(':memory:');
+  try {
+    let p = s.command({ op: 'create', name: 'Conflict test' }) as Snapshot;
+    const items = standardBodDefinitions.slice(0, 2).map(({ definition_key, version }) => ({
+      definition_key,
+      version,
+    }));
+    p = s.command({
+      op: 'save',
+      project: p.project.id,
+      revision: p.project.revision,
+      table: 'bod',
+      patches: [{ title: standardBodDefinitions[0]!.title, value: 'legacy value' }],
+    }) as Snapshot;
+    const input = {
+      project: p.project.id,
+      revision: p.project.revision,
+      preview_project: p.project.id,
+      preview_revision: p.project.revision,
+      confirmed: true,
+      items,
+    };
+    const conflict = s.command({ ...input, op: 'bod_definition_preview' }) as BodDefinitionPreview;
+    assert.deepEqual(
+      conflict.rows.map((row) => row.status),
+      ['title_conflict', 'add'],
+    );
+    assert.throws(() =>
+      s.command({ ...input, op: 'bod_definition_apply', preview_token: conflict.token }),
+    );
+    assert.deepEqual(s.snapshot(p.project.id), p);
+    const clean = { ...input, items: items.slice(1) };
+    const preview = s.command({ ...clean, op: 'bod_definition_preview' }) as BodDefinitionPreview;
+    s.db.exec(
+      "CREATE TEMP TRIGGER reject_bod_binding BEFORE INSERT ON bod_bindings BEGIN SELECT RAISE(ABORT,'test rollback'); END",
+    );
+    assert.throws(() =>
+      s.command({ ...clean, op: 'bod_definition_apply', preview_token: preview.token }),
+    );
+    assert.deepEqual(s.snapshot(p.project.id), p);
+    s.db.exec('DROP TRIGGER reject_bod_binding');
+    const result = s.command({
+      ...clean,
+      op: 'bod_definition_apply',
+      preview_token: preview.token,
+    }) as Snapshot;
+    assert.equal(result.bodBindings?.length, 1);
+    assert.equal(
+      result.bod.find((row) => row.title === standardBodDefinitions[0]!.title)?.value,
+      'legacy value',
+    );
+  } finally {
+    s.db.close();
   }
 });
