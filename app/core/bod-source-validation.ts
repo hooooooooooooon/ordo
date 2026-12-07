@@ -15,6 +15,7 @@ const registerSchema = z.object({
         name: z.string().min(1),
         meaningful_rows: z.array(z.number().int().min(4)),
         cells: z.array(z.object({ ref: cellRef, value: nullableText })),
+        merges: z.array(z.string().regex(/^[A-F][1-9][0-9]*:[A-F][1-9][0-9]*$/)),
       }),
     )
     .min(1),
@@ -26,6 +27,9 @@ const itemSchema = z.object({
   source_cells: fields(cellRef),
   raw: fields(nullableText),
   topic: z.string().min(1),
+  classification: nullableText,
+  section: nullableText,
+  review_content: nullableText,
   record_type: z.enum(['bod_review', 'note']),
   privacy: z.literal('LOCAL_ONLY'),
   status: z.literal('EXTRACTED'),
@@ -41,6 +45,22 @@ const itemSchema = z.object({
 });
 type CandidateDefinition = { template_key: string; version: number };
 const columns = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
+
+function anchorFor(ref: string, merges: readonly string[]) {
+  const column = ref.charCodeAt(0);
+  const row = Number(ref.slice(1));
+  for (const merge of merges) {
+    const [a, b] = merge.split(':') as [string, string];
+    if (
+      column >= a.charCodeAt(0) &&
+      column <= b.charCodeAt(0) &&
+      row >= Number(a.slice(1)) &&
+      row <= Number(b.slice(1))
+    )
+      return a;
+  }
+  return ref;
+}
 
 // Read-only preflight. Never return private source strings or write project records.
 export function validateBodSource(
@@ -61,6 +81,7 @@ export function validateBodSource(
       {
         number: i + 1,
         rows: new Set(sheet.meaningful_rows),
+        merges: sheet.merges,
         cells: new Map(sheet.cells.map((cell) => [cell.ref, cell.value])),
       },
     ]),
@@ -90,16 +111,22 @@ export function validateBodSource(
     for (const column of columns) {
       if ((sheet.cells.get(column + item.row) ?? null) !== item.raw[column])
         throw Error('Raw source cell mismatch');
-      if (item.source_cells[column] !== column + item.row && !sheet.cells.has(item.source_cells[column]))
-        throw Error('Missing merged source anchor');
+      if (item.source_cells[column] !== anchorFor(column + item.row, sheet.merges))
+        throw Error('Invalid merged source anchor');
     }
     if (item.record_type === 'bod_review') {
       reviews++;
+      const source = (column: (typeof columns)[number]) =>
+        sheet.cells.get(item.source_cells[column]) ?? null;
       if (
-        (sheet.cells.get(item.source_cells.E) ?? null) !== item.selected_project_value ||
-        (sheet.cells.get(item.source_cells.F) ?? null) !== item.selection_rationale
+        source('A') !== item.classification ||
+        source('B') !== item.section ||
+        source('C') !== item.topic ||
+        source('D') !== item.review_content ||
+        source('E') !== item.selected_project_value ||
+        source('F') !== item.selection_rationale
       )
-        throw Error('Selected value or rationale mismatch');
+        throw Error('Normalized source field mismatch');
     } else {
       notes++;
       if (item.selected_project_value !== null || item.selection_rationale !== null)
@@ -115,5 +142,11 @@ export function validateBodSource(
     }
   }
   if (seen.size !== expected) throw Error('Incomplete source coverage');
-  return { sheets: sheets.size, records: seen.size, reviews, notes, candidateDefinitions: candidates.size };
+  return {
+    sheets: sheets.size,
+    records: seen.size,
+    reviews,
+    notes,
+    candidateDefinitions: candidates.size,
+  };
 }
