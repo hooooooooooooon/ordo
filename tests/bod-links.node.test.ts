@@ -58,11 +58,13 @@ test('BoD links are scoped, versioned, reversible and independent of schedule an
     assert.deepEqual(p.deliverables, original.deliverables);
     assert.deepEqual(p.bod, original.bod);
     assert.throws(() => op(command('activity', p.activities[0]!.id)));
+    assert.throws(() => op({ op: 'save', table: 'bod', patches: [{ id: bod_id, deleted: true }] }));
     assert.throws(() =>
-      op({ op: 'save', table: 'bod', patches: [{ id: bod_id, deleted: true }] }),
-    );
-    assert.throws(() =>
-      op({ op: 'save', table: 'activities', patches: [{ id: p.activities[0]!.id, deleted: true }] }),
+      op({
+        op: 'save',
+        table: 'activities',
+        patches: [{ id: p.activities[0]!.id, deleted: true }],
+      }),
     );
     assert.deepEqual(s.snapshot(p.project.id), p);
     const copy = s.command({ op: 'duplicate', project: p.project.id, name: 'Copy' }) as Snapshot;

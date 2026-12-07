@@ -417,7 +417,10 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
             table === 'bod'
               ? 'bod_id'
               : Object.values(bodLinkTargets).find((target) => target.table === table)?.column;
-          if (linkField && get(`SELECT 1 FROM bod_links WHERE project_id=? AND ${linkField}=?`, p, id))
+          if (
+            linkField &&
+            get(`SELECT 1 FROM bod_links WHERE project_id=? AND ${linkField}=?`, p, id)
+          )
             throw Error('연결된 BoD 관계를 먼저 명시적으로 해제하세요.');
           if (table === 'activities') {
             if (get('SELECT 1 FROM activity_progress WHERE project_id=? AND activity_id=?', p, id))
@@ -1523,11 +1526,7 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       );
       if (raw.on) {
         if (old) throw new Conflict('이미 연결된 BoD 관계');
-        const binding = get(
-          'SELECT * FROM bod_bindings WHERE project_id=? AND bod_id=?',
-          p,
-          bodId,
-        );
+        const binding = get('SELECT * FROM bod_bindings WHERE project_id=? AND bod_id=?', p, bodId);
         const id = randomUUID();
         const link: Row = {
           id,

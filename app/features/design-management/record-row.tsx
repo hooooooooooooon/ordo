@@ -22,15 +22,7 @@ type Props = {
   onManageLinks?(): void;
   onSave(patch: RecordPatch): Promise<boolean>;
 };
-export function RecordRow({
-  table,
-  item,
-  binding,
-  busy,
-  linkCount,
-  onManageLinks,
-  onSave,
-}: Props) {
+export function RecordRow({ table, item, binding, busy, linkCount, onManageLinks, onSave }: Props) {
   const [title, setTitle] = useState(item.title);
   const [value, setValue] = useState('value' in item ? item.value : '');
   const [unit, setUnit] = useState('unit' in item ? item.unit : '');
