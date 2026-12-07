@@ -111,13 +111,52 @@ export const checklists = sqliteTable(
     check('checklist_flag', sql`${t.applicable} in (0,1)`),
   ],
 );
-export const bod = sqliteTable('bod', {
-  id: id(),
-  project_id: pid(),
-  title: text().notNull(),
-  ...common(),
-  status: str('status', '미확정'),
-});
+export const bod = sqliteTable(
+  'bod',
+  {
+    id: id(),
+    project_id: pid(),
+    title: text().notNull(),
+    ...common(),
+    status: str('status', '미확정'),
+  },
+  (t) => [uniqueIndex('bod_project_identity').on(t.project_id, t.id)],
+);
+export const bodDefinitionVersions = sqliteTable(
+  'bod_definition_versions',
+  {
+    definition_key: text().notNull(),
+    version: integer().notNull(),
+    definition_json: text().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.definition_key, t.version] }),
+    check('bod_definition_version', sql`${t.version}>=1`),
+    check('bod_definition_json', sql`json_valid(${t.definition_json})`),
+  ],
+);
+export const bodBindings = sqliteTable(
+  'bod_bindings',
+  {
+    project_id: text().notNull(),
+    bod_id: text().notNull(),
+    definition_key: text().notNull(),
+    version: integer().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.project_id, t.bod_id] }),
+    unique().on(t.project_id, t.definition_key),
+    check('bod_binding_version', sql`${t.version}>=1`),
+    foreignKey({
+      columns: [t.project_id, t.bod_id],
+      foreignColumns: [bod.project_id, bod.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.definition_key, t.version],
+      foreignColumns: [bodDefinitionVersions.definition_key, bodDefinitionVersions.version],
+    }),
+  ],
+);
 export const decisions = sqliteTable('decisions', {
   id: id(),
   project_id: pid(),

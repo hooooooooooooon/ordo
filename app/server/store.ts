@@ -10,6 +10,12 @@ import {
   type Project,
   type LibraryDefinition,
 } from '../core/model.ts';
+import {
+  standardBodDefinitions,
+  parseBodSelections,
+  previewBodDefinitions,
+  type BodDefinition,
+} from '../core/bod-definitions.ts';
 import { checkDay, compileCalendar } from '../core/calendar.ts';
 import { captureBaseline, validateProgress, type ProgressPatch } from '../core/project-controls.ts';
 import { validateConstraints, type ConstraintRecord } from '../core/constraints.ts';
@@ -158,6 +164,31 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       insertVersion(item);
     }
   });
+  tx(() => {
+    for (const definition of standardBodDefinitions) {
+      const key = definition.definition_key;
+      const version = definition.version;
+      const json = JSON.stringify(definition);
+      const existing = get(
+        'SELECT definition_json FROM bod_definition_versions WHERE definition_key=? AND version=?',
+        key,
+        version,
+      );
+      if (existing) {
+        if (existing.definition_json !== json) throw Error('BoD definition version changed');
+      } else {
+        insert('bod_definition_versions', {
+          definition_key: key,
+          version,
+          definition_json: json,
+        });
+      }
+    }
+  });
+  const bodDefinitions = () =>
+    all('SELECT definition_json FROM bod_definition_versions ORDER BY definition_key,version').map(
+      (row) => JSON.parse(String(row.definition_json)) as BodDefinition,
+    );
   function checklistFromDefinition(p: string, item: LibraryDefinition) {
     return {
       id: randomUUID(),
@@ -216,6 +247,10 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       activities: repo.activities(p),
       checklists: repo.checklists(p),
       bod: repo.bod(p),
+      bodBindings: all(
+        'SELECT * FROM bod_bindings WHERE project_id=? ORDER BY definition_key',
+        p,
+      ) as unknown as NonNullable<Snapshot['bodBindings']>,
       decisions: repo.decisions(p),
       deliverables: repo.deliverables(p),
       dependencies: repo.dependencies(p),
@@ -1038,6 +1073,12 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
           insert(t, row);
         }
       }
+      for (const binding of s.bodBindings ?? [])
+        insert('bod_bindings', {
+          ...binding,
+          project_id: id,
+          bod_id: map.get(binding.bod_id)!,
+        });
       // The default trigger populated the copy's unassigned ranks. Move them
       // above every source rank before restoring the original group membership.
       const offset = s.activityControls.reduce(
@@ -1303,11 +1344,65 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       });
     });
   }
+  function bodPreview(p: string, rev: number, raw: unknown) {
+    const current = snapshot(p);
+    if (!Number.isSafeInteger(rev) || current.project.revision !== rev)
+      throw new Conflict('BoD preview revision conflict');
+    return {
+      project: p,
+      revision: rev,
+      rows: previewBodDefinitions(
+        parseBodSelections(raw),
+        bodDefinitions(),
+        current.bod,
+        current.bodBindings ?? [],
+      ),
+    };
+  }
+  function applyBodDefinitions(p: string, rev: number, o: Record<string, unknown>) {
+    if (
+      o.confirmed !== true ||
+      o.preview_project !== p ||
+      o.preview_revision !== rev ||
+      o.revision !== rev
+    )
+      throw Error('BoD apply requires confirmed project and revision');
+    return mutate(p, rev, () => {
+      const preview = bodPreview(p, rev, o.items);
+      if (preview.rows.some((row) => row.status !== 'add'))
+        throw new Conflict('BoD definition already applied or title conflict');
+      for (const { definition } of preview.rows) {
+        const id = randomUUID();
+        insert('bod', {
+          id,
+          project_id: p,
+          title: definition.title,
+          unit: definition.unit,
+        });
+        const binding = {
+          project_id: p,
+          bod_id: id,
+          definition_key: definition.definition_key,
+          version: definition.version,
+        };
+        insert('bod_bindings', binding);
+        history(p, 'bod', id, null, get('SELECT * FROM bod WHERE id=?', id));
+        history(p, 'bod_bindings', id, null, binding);
+      }
+    });
+  }
   function command(raw: unknown): unknown {
     const o = object(raw);
     const p = String(o.project ?? ''),
       rev = Number(o.revision);
     switch (o.op) {
+      case 'bod_definition_list':
+        return bodDefinitions();
+      case 'bod_definition_preview':
+        if (o.revision !== rev) throw Error('BoD revision required');
+        return bodPreview(p, rev, o.items);
+      case 'bod_definition_apply':
+        return applyBodDefinitions(p, rev, o);
       case 'library_list':
         return libraryList();
       case 'library_save':

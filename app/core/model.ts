@@ -64,6 +64,12 @@ export type Bod = {
   evidence: string;
   target_day: number | null;
 };
+export type BodBinding = {
+  project_id: string;
+  bod_id: string;
+  definition_key: string;
+  version: number;
+};
 export type Decision = {
   id: string;
   project_id: string;
@@ -167,6 +173,7 @@ export type Snapshot = {
   activities: Activity[];
   checklists: Checklist[];
   bod: Bod[];
+  bodBindings?: BodBinding[];
   decisions: Decision[];
   deliverables: Deliverable[];
   dependencies: Dependency[];

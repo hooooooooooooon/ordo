@@ -1,0 +1,142 @@
+import type { Bod, BodBinding } from './model.ts';
+
+export type BodDefinition = {
+  definition_key: string;
+  version: number;
+  title: string;
+  discipline: string;
+  stage: string;
+  value_kind: 'number' | 'text' | 'choice';
+  unit: string;
+  alternatives: readonly string[];
+  applicability: string;
+  evidence: string;
+  approval: string;
+};
+
+// Generic subjects only. No selected project values or technical defaults.
+export const standardBodDefinitions: readonly BodDefinition[] = [
+  {
+    definition_key: 'BOD-DC-001',
+    version: 1,
+    title: '전력 수전 조건',
+    discipline: '전기',
+    stage: '기본계획',
+    value_kind: 'text',
+    unit: '',
+    alternatives: [],
+    applicability: '전력 공급 조건을 확정하는 프로젝트',
+    evidence: '공급 협의 및 수전계통 자료',
+    approval: '발주자 및 전기 설계 책임자',
+  },
+  {
+    definition_key: 'BOD-DC-002',
+    version: 1,
+    title: '전산실 환경 설계 조건',
+    discipline: '기계',
+    stage: '기본설계',
+    value_kind: 'text',
+    unit: '',
+    alternatives: [],
+    applicability: '전산 장비 환경 조건 검토 대상',
+    evidence: '장비 요구 조건과 공조 설계 근거',
+    approval: '운영자 및 기계 설계 책임자',
+  },
+  {
+    definition_key: 'BOD-DC-003',
+    version: 1,
+    title: '전산실 설계 바닥하중',
+    discipline: '구조',
+    stage: '기본설계',
+    value_kind: 'number',
+    unit: 'kN/m²',
+    alternatives: [],
+    applicability: '전산 장비가 배치되는 구조 바닥',
+    evidence: '장비 하중 자료 및 구조 검토서',
+    approval: '구조 설계 책임자',
+  },
+  {
+    definition_key: 'BOD-DC-004',
+    version: 1,
+    title: '장비 반입 및 교체 전략',
+    discipline: '건축',
+    stage: '기본계획',
+    value_kind: 'text',
+    unit: '',
+    alternatives: [],
+    applicability: '장비 반입 및 유지보수 경로가 필요한 시설',
+    evidence: '장비 제원, 반입 동선 및 교체 검토',
+    approval: '발주자, 건축 및 관련 설계 책임자',
+  },
+  {
+    definition_key: 'BOD-DC-005',
+    version: 1,
+    title: '통신 인입 경로 구성',
+    discipline: '통신',
+    stage: '기본계획',
+    value_kind: 'text',
+    unit: '',
+    alternatives: [],
+    applicability: '외부 통신 연결이 필요한 시설',
+    evidence: '사업자 협의, 인입 경로 및 장애 검토',
+    approval: '운영자 및 통신 설계 책임자',
+  },
+  {
+    definition_key: 'BOD-DC-006',
+    version: 1,
+    title: '전산실 화재 감지 전략',
+    discipline: '소방',
+    stage: '기본설계',
+    value_kind: 'text',
+    unit: '',
+    alternatives: [],
+    applicability: '전산실 화재 감지 설계 대상',
+    evidence: '위험 검토 및 관련 기준과 설비 계통',
+    approval: '소방 설계 책임자 및 필요 승인 주체',
+  },
+];
+
+export type BodSelection = { definition_key: string; version: number };
+
+export function parseBodSelections(raw: unknown): BodSelection[] {
+  if (!Array.isArray(raw) || raw.length < 1 || raw.length > 1000)
+    throw Error('BoD selection required');
+  const seen = new Set<string>();
+  return raw.map((item: unknown) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item))
+      throw Error('Invalid BoD selection');
+    const { definition_key, version } = item as Record<string, unknown>;
+    if (
+      typeof definition_key !== 'string' ||
+      !definition_key.trim() ||
+      definition_key.length > 300 ||
+      typeof version !== 'number' ||
+      !Number.isSafeInteger(version) ||
+      version < 1 ||
+      seen.has(definition_key)
+    )
+      throw Error('Invalid or duplicate BoD definition version');
+    seen.add(definition_key);
+    return { definition_key, version };
+  });
+}
+
+export function previewBodDefinitions(
+  selections: readonly BodSelection[],
+  definitions: readonly BodDefinition[],
+  instances: readonly Bod[],
+  bindings: readonly BodBinding[],
+) {
+  return selections.map(({ definition_key, version }) => {
+    const definition = definitions.find(
+      (item) => item.definition_key === definition_key && item.version === version,
+    );
+    if (!definition) throw Error('Unknown BoD definition version');
+    const binding = bindings.find((item) => item.definition_key === definition_key);
+    const legacyMatches = instances
+      .filter((item) => item.title === definition.title)
+      .map((item) => item.id);
+    const status = binding ? 'existing' : legacyMatches.length ? 'title_conflict' : 'add';
+    return { definition, status, existing: binding ?? null, legacyMatches };
+  });
+}
