@@ -251,7 +251,9 @@ export function reviewScheduleTemplate(snapshot: Snapshot, input: ScheduleTempla
   const rows: Row[] = [];
   const wbsByCode = new Map(snapshot.wbs.map((node) => [node.code, node]));
   const wbsById = new Map(snapshot.wbs.map((node) => [node.id, node]));
-  const controls = new Map(snapshot.activityControls.map((control) => [control.activity_code, control]));
+  const controls = new Map(
+    snapshot.activityControls.map((control) => [control.activity_code, control]),
+  );
   const activities = new Map(snapshot.activities.map((activity) => [activity.id, activity]));
   const matched = new Map<string, string>();
   for (const node of reference.wbs) {
@@ -264,7 +266,11 @@ export function reviewScheduleTemplate(snapshot: Snapshot, input: ScheduleTempla
       kind: 'WBS',
       code: node.code,
       status: !existing ? 'missing' : same ? 'matched' : 'review',
-      detail: !existing ? node.name : same ? '코드·명칭·상위 분류 일치' : '명칭 또는 상위 분류 차이',
+      detail: !existing
+        ? node.name
+        : same
+          ? '코드·명칭·상위 분류 일치'
+          : '명칭 또는 상위 분류 차이',
     });
   }
   for (const task of reference.tasks) {
@@ -284,7 +290,11 @@ export function reviewScheduleTemplate(snapshot: Snapshot, input: ScheduleTempla
       kind: 'Activity',
       code: task.code,
       status: !activity ? 'missing' : same ? 'matched' : 'review',
-      detail: !activity ? task.name : same ? '구조 일치 · 저장 기간 유지' : '명칭·공종·분류·적용성 또는 Milestone 차이',
+      detail: !activity
+        ? task.name
+        : same
+          ? '구조 일치 · 저장 기간 유지'
+          : '명칭·공종·분류·적용성 또는 Milestone 차이',
     });
   }
   for (const relation of reference.dependencies) {
@@ -300,7 +310,11 @@ export function reviewScheduleTemplate(snapshot: Snapshot, input: ScheduleTempla
       kind: 'Relation',
       code: relation.id,
       status: exact ? 'matched' : candidates.length ? 'review' : 'missing',
-      detail: exact ? '관계 유형·Lag 일치' : candidates.length ? '관계 유형 또는 Lag 차이' : '표준 관계 미존재',
+      detail: exact
+        ? '관계 유형·Lag 일치'
+        : candidates.length
+          ? '관계 유형 또는 Lag 차이'
+          : '표준 관계 미존재',
     });
   }
   const referenceWbsCodes = new Set(reference.wbs.map((node) => node.code));

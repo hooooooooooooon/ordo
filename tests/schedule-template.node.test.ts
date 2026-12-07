@@ -2,7 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openStore } from '../app/server/store.ts';
 import { toDay, type Snapshot } from '../app/core/model.ts';
-import { previewChecklistProfile, previewScheduleTemplate, reviewScheduleTemplate } from '../app/core/schedule-template.ts';
+import {
+  previewChecklistProfile,
+  previewScheduleTemplate,
+  reviewScheduleTemplate,
+} from '../app/core/schedule-template.ts';
 import { compileCalendar, WEEKDAYS } from '../app/core/calendar.ts';
 import { analyzeProjectCpm } from '../app/core/project-cpm.ts';
 

@@ -22,7 +22,14 @@ type Props = {
   reviewOnly?: boolean;
 };
 
-export function ScheduleTemplateDialog({ snapshot, busy, actions, onClose, onApplied, reviewOnly = false }: Props) {
+export function ScheduleTemplateDialog({
+  snapshot,
+  busy,
+  actions,
+  onClose,
+  onApplied,
+  reviewOnly = false,
+}: Props) {
   const [date, setDate] = useState(fromDay(today()));
   const [version, setVersion] = useState<1 | 2>(2);
   const [includeReview, setIncludeReview] = useState(false);
@@ -221,15 +228,24 @@ export function ScheduleTemplateDialog({ snapshot, busy, actions, onClose, onApp
       )}
       {comparison && (
         <div className="body" aria-label="표준 비교 결과">
-          <p>구조 일치 {comparison.matched} · 누락 {comparison.missing} · 검토 {comparison.conflicts}</p>
-          <p>표준 외 WBS {comparison.extraWbs} · Activity {comparison.extraActivities}</p>
-          <p className="muted">표준 기준 CPM은 기존 일정의 재계산 결과가 아닙니다. 일치 판정은 구조 비교이며 저장 기간, 진척, 실제 승인과 별개입니다.</p>
+          <p>
+            구조 일치 {comparison.matched} · 누락 {comparison.missing} · 검토 {comparison.conflicts}
+          </p>
+          <p>
+            표준 외 WBS {comparison.extraWbs} · Activity {comparison.extraActivities}
+          </p>
+          <p className="muted">
+            표준 기준 CPM은 기존 일정의 재계산 결과가 아닙니다. 일치 판정은 구조 비교이며 저장 기간,
+            진척, 실제 승인과 별개입니다.
+          </p>
           <details>
             <summary>코드 기반 비교 상세</summary>
             <ul>
               {comparison.rows.map((row) => (
                 <li key={row.kind + ':' + row.code}>
-                  {row.kind} {row.code} · {row.status === 'matched' ? '일치' : row.status === 'missing' ? '누락' : '검토'} · {row.detail}
+                  {row.kind} {row.code} ·{' '}
+                  {row.status === 'matched' ? '일치' : row.status === 'missing' ? '누락' : '검토'} ·{' '}
+                  {row.detail}
                 </li>
               ))}
             </ul>
