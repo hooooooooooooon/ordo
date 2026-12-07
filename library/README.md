@@ -17,3 +17,7 @@ Selected Library batch application is explicit and atomic: exact keys/versions, 
 ### DC profile checklist-only application
 
 Existing projects can add only missing checklist definitions via the same versioned task-selection policy as schedule generation. Cooling, review and certification selections do not delete or disable previously imported rows; existing values, links and schedules remain unchanged. Legal applicability requires PM confirmation. An empty schedule can subsequently reuse those checklist IDs in the generated task network.
+
+### DC-BOD v1 — optional design review
+
+37 DCB1 definitions add generic decision-review guidance for BoD topics. They are separate from the DC-NEW network and default D01 seed. Library filter DC-BOD and the existing exact-version selection/batch apply are the only supported project application paths. Review guidance is not a final BoD selection or a legal determination. No source-specific values, rationale or source identifiers are stored in standard definitions. See [source-driven knowledge](../docs/knowledge/README.md) for local preflight and coverage contract. Independent versioned BoD definitions and project provenance remain follow-up work.
