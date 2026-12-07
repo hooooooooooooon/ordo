@@ -52,7 +52,9 @@ test('standard BoD preview and confirmed apply persist exact version', async ({
   await dialog.getByRole('checkbox', { name: /전산실 설계 바닥하중/ }).check();
   await expect(dialog.getByRole('button', { name: '선택 BoD 적용' })).toBeDisabled();
   await dialog.getByRole('button', { name: '미리보기' }).click();
-  await expect(dialog.getByText('신규', { exact: false })).toBeVisible();
+  await expect(
+    dialog.locator('[aria-label="BoD 적용 미리보기"]').getByText('신규'),
+  ).toBeVisible();
   await dialog.getByRole('button', { name: '선택 BoD 적용' }).click();
   await expect(dialog).toHaveCount(0);
   const table = page.getByRole('table', { name: 'BoD 목록' });
