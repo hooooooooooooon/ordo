@@ -66,3 +66,40 @@ test('apply checklist profile without modifying an existing schedule', async ({
   expect(saved.links).toEqual(initial.links);
   expect(saved.project.revision).toBe(initial.project.revision + 1);
 });
+
+test('filter and explicitly apply BoD review definitions without overwriting records', async ({
+  page,
+  request,
+}) => {
+  const response = await request.post('/api', {
+    data: { op: 'create', name: 'BoD review browser', demo: true },
+  });
+  expect(response.ok()).toBeTruthy();
+  const before: Snapshot = await response.json();
+  await page.goto('/');
+  await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(before.project.id);
+  await page
+    .getByRole('navigation', { name: '작업공간' })
+    .getByRole('button', { name: 'Library', exact: true })
+    .click();
+  await page.getByRole('combobox', { name: '프로필 필터' }).selectOption('DC-BOD');
+  await page.getByRole('searchbox', { name: '라이브러리 검색' }).fill('DCB1-E05');
+  await expect(page.getByText('UPS 백업 지속시간 산정', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '현재 필터 미적용 전체 선택 (1)' }).click();
+  await page.getByRole('button', { name: '선택 항목 적용 (1)' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: '일괄 적용' }).click();
+  await expect(dialog).toHaveCount(0);
+  const saved: Snapshot = await (
+    await request.get('/api?project=' + encodeURIComponent(before.project.id))
+  ).json();
+  expect(saved.checklists).toHaveLength(before.checklists.length + 1);
+  expect(saved.checklists.find((c) => c.template_key === 'DCB1-E05')).toMatchObject({
+    source_version: 1,
+    value: '',
+  });
+  expect(saved.bod).toEqual(before.bod);
+  expect(saved.activities).toEqual(before.activities);
+  expect(saved.dependencies).toEqual(before.dependencies);
+  expect(saved.links).toEqual(before.links);
+});
