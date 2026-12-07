@@ -63,3 +63,42 @@ test('standard BoD preview and confirmed apply persist exact version', async ({
   expect(saved.bodBindings?.[0]?.definition_key).toBe('BOD-DC-003');
   expect(saved.bod.find((item) => item.id === saved.bodBindings?.[0]?.bod_id)?.value).toBe('');
 });
+
+test('explicit existing BoD mapping keeps selected project value and identity', async ({
+  page,
+  request,
+}) => {
+  const response = await request.post('/api', { data: { op: 'create', name: 'Legacy BoD test' } });
+  const project: Snapshot = await response.json();
+  const legacy = project.bod.find((row) => row.title === 'IT Load')!;
+  const edited = await request.post('/api', {
+    data: {
+      op: 'save',
+      project: project.project.id,
+      revision: project.project.revision,
+      table: 'bod',
+      patches: [{ id: legacy.id, value: '3.5' }],
+    },
+  });
+  expect(edited.ok()).toBeTruthy();
+  await page.goto('/');
+  await page.getByRole('combobox', { name: '프로젝트 선택' }).selectOption(project.project.id);
+  await page.getByRole('navigation').getByRole('button', { name: 'BoD', exact: true }).click();
+  await page.getByRole('button', { name: '표준 BoD 선택' }).click();
+  const dialog = page.getByRole('dialog', { name: '표준 BoD 선택' });
+  await dialog.getByRole('checkbox', { name: /IT Load/ }).check();
+  await dialog.getByRole('button', { name: '미리보기' }).click();
+  await expect(dialog.getByText('제목 충돌')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: '선택 BoD 적용' })).toBeDisabled();
+  await dialog.getByRole('combobox', { name: 'IT Load 연결 대상' }).selectOption(legacy.id);
+  await dialog.getByRole('button', { name: '미리보기' }).click();
+  await expect(dialog.getByText('기존 항목 연결', { exact: false })).toBeVisible();
+  await dialog.getByRole('button', { name: '선택 BoD 적용' }).click();
+  await expect(dialog).toHaveCount(0);
+  const saved: Snapshot = await (
+    await request.get('/api?project=' + encodeURIComponent(project.project.id))
+  ).json();
+  expect(saved.bod.length).toBe(project.bod.length);
+  expect(saved.bodBindings?.[0]?.bod_id).toBe(legacy.id);
+  expect(saved.bod.find((row) => row.id === legacy.id)?.value).toBe('3.5');
+});

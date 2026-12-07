@@ -8,6 +8,7 @@ import type { Snapshot } from '../../core/model.ts';
 import { api } from '../../client/api-client.ts';
 import { Dialog } from '../../components/ui/dialog.tsx';
 import { Button } from '../../components/ui/button.tsx';
+import { Select } from '../../components/ui/select.tsx';
 
 type Props = {
   snapshot: Snapshot;
@@ -66,14 +67,14 @@ export function BodDefinitionDialog({ snapshot, busy, onClose, onApply }: Props)
   return (
     <Dialog
       title="표준 BoD 선택"
-      description="선택한 정의의 빈 프로젝트 항목만 추가합니다. 실제 설계값은 별도로 입력하고 승인해야 합니다."
+      description="신규 빈 항목을 추가하거나 기존 항목을 명시적으로 연결합니다. 기존 프로젝트 값은 변경하지 않습니다."
       busy={busy || pending}
       onClose={onClose}
     >
       <div className="grid gap-2">
         {definitions.map((item) => (
-          <label key={item.definition_key + ':' + item.version} className="grid gap-1">
-            <span>
+          <div key={item.definition_key + ':' + item.version} className="grid gap-1">
+            <label>
               <input
                 type="checkbox"
                 checked={selected.some(
@@ -97,18 +98,69 @@ export function BodDefinitionDialog({ snapshot, busy, onClose, onApply }: Props)
                 }}
               />{' '}
               {item.title} · v{item.version}
-            </span>
+            </label>
             <span className="muted">
               {item.discipline} / {item.stage} · {item.definition_key}
             </span>
-          </label>
+            {selected.some(
+              (entry) =>
+                entry.definition_key === item.definition_key && entry.version === item.version,
+            ) && (
+              <Select
+                aria-label={item.title + ' 연결 대상'}
+                disabled={disabled}
+                value={
+                  selected.find((entry) => entry.definition_key === item.definition_key)?.bod_id ?? ''
+                }
+                options={[
+                  { value: '', label: '신규 항목 생성' },
+                  ...snapshot.bod.map((row) => ({
+                    value: row.id,
+                    label: row.title + (row.unit ? ' (' + row.unit + ')' : ''),
+                    disabled: snapshot.bodBindings?.some((binding) => binding.bod_id === row.id),
+                  })),
+                ]}
+                onChange={(event) => {
+                  const bod_id = event.target.value;
+                  setSelected(
+                    selected.map((entry) =>
+                      entry.definition_key === item.definition_key
+                        ? {
+                            definition_key: entry.definition_key,
+                            version: entry.version,
+                            ...(bod_id ? { bod_id } : {}),
+                          }
+                        : entry,
+                    ),
+                  );
+                  setPreview(null);
+                }}
+              />
+            )}
+          </div>
         ))}
         {preview && (
           <div className="grid gap-1" aria-label="BoD 적용 미리보기">
-            {preview.rows.map(({ definition, status }) => (
+            {preview.rows.map(({ definition, status, target, issues }) => (
               <div key={definition.definition_key}>
                 <strong>{definition.title}</strong> ·{' '}
-                {status === 'add' ? '신규' : status === 'existing' ? '기존 적용' : '제목 충돌'}
+                {{
+                  add: '신규',
+                  bind: '기존 항목 연결',
+                  existing: '기존 적용',
+                  title_conflict: '제목 충돌',
+                  binding_conflict: '연결 충돌',
+                }[status]}
+                {target && (
+                  <div className="muted">
+                    프로젝트: {target.title} · {target.value || '미입력'} {target.unit}
+                  </div>
+                )}
+                {issues.map((issue) => (
+                  <div key={issue} role="alert">
+                    {issue}
+                  </div>
+                ))}
                 <div className="muted">
                   근거: {definition.evidence} / 승인: {definition.approval}
                 </div>
@@ -128,7 +180,11 @@ export function BodDefinitionDialog({ snapshot, busy, onClose, onApply }: Props)
         </Button>
         <Button
           variant="primary"
-          disabled={disabled || !preview || preview.rows.some((row) => row.status !== 'add')}
+          disabled={
+            disabled ||
+            !preview ||
+            preview.rows.some((row) => row.status !== 'add' && row.status !== 'bind')
+          }
           onClick={async () => {
             if (!preview) return;
             setPending(true);

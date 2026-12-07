@@ -12,6 +12,7 @@ import {
 } from '../core/model.ts';
 import {
   standardBodDefinitions,
+  bodValueIssues,
   parseBodSelections,
   previewBodDefinitions,
   type BodDefinition,
@@ -355,6 +356,22 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
           else db.prepare(`DELETE FROM ${table} WHERE id=? AND project_id=?`).run(id, p);
           history(p, table, id, old, null);
           continue;
+        }
+        if (table === 'bod' && old) {
+          const bound = get(
+            'SELECT v.definition_json FROM bod_bindings b JOIN bod_definition_versions v ON v.definition_key=b.definition_key AND v.version=b.version WHERE b.project_id=? AND b.bod_id=?',
+            p,
+            id,
+          );
+          if (bound) {
+            const definition = JSON.parse(String(bound.definition_json)) as BodDefinition;
+            const issues = bodValueIssues(
+              definition,
+              String(fields.value ?? old.value),
+              String(fields.unit ?? old.unit),
+            );
+            if (issues.length) throw Error(issues.join(' / '));
+          }
         }
         if (table === 'checklists') {
           if (!old) {
@@ -1371,16 +1388,19 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
     return mutate(p, rev, () => {
       const preview = bodPreview(p, rev, o.items);
       if (o.preview_token !== preview.token) throw new Conflict('BoD preview selection conflict');
-      if (preview.rows.some((row) => row.status !== 'add'))
-        throw new Conflict('BoD definition already applied or title conflict');
-      for (const { definition } of preview.rows) {
-        const id = randomUUID();
-        insert('bod', {
-          id,
-          project_id: p,
-          title: definition.title,
-          unit: definition.unit,
-        });
+      if (preview.rows.some((row) => row.status !== 'add' && row.status !== 'bind'))
+        throw new Conflict('BoD definition or instance conflict');
+      for (const { definition, target, status } of preview.rows) {
+        const id = status === 'bind' ? target!.id : randomUUID();
+        if (status === 'add') {
+          insert('bod', {
+            id,
+            project_id: p,
+            title: definition.title,
+            unit: definition.unit,
+          });
+          history(p, 'bod', id, null, get('SELECT * FROM bod WHERE id=?', id));
+        }
         const binding = {
           project_id: p,
           bod_id: id,
@@ -1388,7 +1408,6 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
           version: definition.version,
         };
         insert('bod_bindings', binding);
-        history(p, 'bod', id, null, get('SELECT * FROM bod WHERE id=?', id));
         history(p, 'bod_bindings', id, null, binding);
       }
     });

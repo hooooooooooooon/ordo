@@ -14,7 +14,7 @@ test('BoD exact-version preview and apply preserve independent records and reope
   try {
     const a = s.command({ op: 'create', name: 'A', demo: true }) as Snapshot;
     const b = s.command({ op: 'create', name: 'B' }) as Snapshot;
-    const items = standardBodDefinitions.map(({ definition_key, version }) => ({
+    const items = standardBodDefinitions.slice(0, 6).map(({ definition_key, version }) => ({
       definition_key,
       version,
     }));
@@ -132,6 +132,58 @@ test('BoD conflicts and mid-batch SQLite failure do not change the project', () 
       result.bod.find((row) => row.title === standardBodDefinitions[0]!.title)?.value,
       'legacy value',
     );
+  } finally {
+    s.db.close();
+  }
+});
+
+test('explicit legacy binding preserves the record and validates subsequent typed values', () => {
+  const s = openStore(':memory:');
+  try {
+    let p = s.command({ op: 'create', name: 'Legacy binding' }) as Snapshot;
+    const id = p.bod.find((row) => row.title === 'IT Load')!.id;
+    const other = s.command({ op: 'create', name: 'Other project' }) as Snapshot;
+    p = s.command({
+      op: 'save',
+      project: p.project.id,
+      revision: p.project.revision,
+      table: 'bod',
+      patches: [{ id, value: '3.5', owner: 'Synthetic owner', evidence: 'Synthetic evidence' }],
+    }) as Snapshot;
+    const input = {
+      project: p.project.id,
+      revision: p.project.revision,
+      preview_project: p.project.id,
+      preview_revision: p.project.revision,
+      confirmed: true,
+      items: [{ definition_key: 'BOD-DC-007', version: 1, bod_id: id }],
+    };
+    const wrongProject = s.command({
+      ...input,
+      op: 'bod_definition_preview',
+      items: [{ ...input.items[0]!, bod_id: other.bod[0]!.id }],
+    }) as BodDefinitionPreview;
+    assert.equal(wrongProject.rows[0]?.status, 'binding_conflict');
+    const preview = s.command({ ...input, op: 'bod_definition_preview' }) as BodDefinitionPreview;
+    assert.equal(preview.rows[0]?.status, 'bind');
+    const result = s.command({
+      ...input,
+      op: 'bod_definition_apply',
+      preview_token: preview.token,
+    }) as Snapshot;
+    assert.deepEqual(result.bod, p.bod);
+    assert.equal(result.bodBindings?.[0]?.bod_id, id);
+    const change = {
+      op: 'save',
+      project: p.project.id,
+      revision: result.project.revision,
+      table: 'bod',
+    };
+    assert.throws(() => s.command({ ...change, patches: [{ id, value: 'not numeric' }] }));
+    assert.throws(() => s.command({ ...change, patches: [{ id, unit: 'kW' }] }));
+    assert.deepEqual(s.snapshot(p.project.id), result);
+    const edited = s.command({ ...change, patches: [{ id, value: '4.2' }] }) as Snapshot;
+    assert.equal(edited.bod.find((row) => row.id === id)?.value, '4.2');
   } finally {
     s.db.close();
   }
