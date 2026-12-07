@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openStore } from '../app/server/store.ts';
 import type { Snapshot } from '../app/core/model.ts';
-import { standardBodDefinitions, type BodDefinitionPreview } from '../app/core/bod-definitions.ts';
+import { standardBodDefinitions, type BodDefinition, type BodDefinitionPreview } from '../app/core/bod-definitions.ts';
 
 test('BoD exact-version preview and apply preserve independent records and reopen', () => {
   const dir = mkdtempSync(join(tmpdir(), 'ordo-bod-'));
@@ -26,7 +26,10 @@ test('BoD exact-version preview and apply preserve independent records and reope
       confirmed: true,
       items,
     };
-    assert.deepEqual(s.command({ op: 'bod_definition_list' }), standardBodDefinitions);
+    assert.deepEqual(
+      s.command({ op: 'bod_definition_list' }),
+      standardBodDefinitions.map((item) => ({ ...item, source_kind: 'standard' })),
+    );
     const preview = s.command({
       ...request,
       op: 'bod_definition_preview',
@@ -186,5 +189,78 @@ test('explicit legacy binding preserves the record and validates subsequent type
     assert.equal(edited.bod.find((row) => row.id === id)?.value, '4.2');
   } finally {
     s.db.close();
+  }
+});
+
+test('local BoD definitions retain immutable exact versions and reject scope changes', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ordo-bod-local-'));
+  const file = join(dir, 'store.sqlite');
+  let s = openStore(file);
+  try {
+    const draft = {
+      source_kind: 'organization',
+      title: 'Synthetic local criterion',
+      discipline: '기계',
+      stage: '기본계획',
+      value_kind: 'choice',
+      unit: '',
+      alternatives: ['A', 'B'],
+      applicability: 'Synthetic applicability',
+      evidence: 'Synthetic evidence',
+      approval: 'Synthetic approval',
+    };
+    const first = s.command({ op: 'bod_definition_save', ...draft }) as BodDefinition;
+    assert.equal(first.version, 1);
+    assert.equal(first.source_kind, 'organization');
+    const change = {
+      op: 'bod_definition_save',
+      ...draft,
+      definition_key: first.definition_key,
+      expected_version: first.version,
+      title: 'Synthetic revised criterion',
+    };
+    const second = s.command(change) as BodDefinition;
+    assert.equal(second.version, 2);
+    assert.throws(() => s.command(change));
+    assert.throws(() => s.command({ ...change, expected_version: 2, source_kind: 'user' }));
+    assert.throws(() =>
+      s.command({ ...change, definition_key: 'BOD-DC-003', expected_version: 1 }),
+    );
+    const p = s.command({ op: 'create', name: 'Local project' }) as Snapshot;
+    const input = {
+      project: p.project.id,
+      revision: p.project.revision,
+      preview_project: p.project.id,
+      preview_revision: p.project.revision,
+      confirmed: true,
+      items: [{ definition_key: first.definition_key, version: 1 }],
+    };
+    const preview = s.command({ ...input, op: 'bod_definition_preview' }) as BodDefinitionPreview;
+    const result = s.command({
+      ...input,
+      op: 'bod_definition_apply',
+      preview_token: preview.token,
+    }) as Snapshot;
+    const id = result.bodBindings![0]!.bod_id;
+    assert.equal(result.bod.find((item) => item.id === id)?.title, first.title);
+    const update = {
+      op: 'save',
+      project: p.project.id,
+      revision: result.project.revision,
+      table: 'bod',
+    };
+    assert.throws(() => s.command({ ...update, patches: [{ id, value: 'C' }] }));
+    const saved = s.command({ ...update, patches: [{ id, value: 'A' }] }) as Snapshot;
+    assert.equal(saved.bod.find((item) => item.id === id)?.value, 'A');
+    s.db.close();
+    s = openStore(file);
+    assert.deepEqual(s.snapshot(p.project.id), saved);
+    const local = (s.command({ op: 'bod_definition_list' }) as BodDefinition[]).filter(
+      (item) => item.definition_key === first.definition_key,
+    );
+    assert.deepEqual(local, [first, second]);
+  } finally {
+    s.db.close();
+    rmSync(dir, { recursive: true, force: true });
   }
 });

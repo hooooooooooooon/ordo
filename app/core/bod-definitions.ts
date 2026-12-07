@@ -3,6 +3,7 @@ import type { Bod, BodBinding } from './model.ts';
 export type BodDefinition = {
   definition_key: string;
   version: number;
+  source_kind?: 'standard' | 'user' | 'organization';
   title: string;
   discipline: string;
   stage: string;
@@ -12,6 +13,15 @@ export type BodDefinition = {
   applicability: string;
   evidence: string;
   approval: string;
+};
+
+export type LocalBodDefinitionInput = Omit<
+  BodDefinition,
+  'definition_key' | 'version' | 'source_kind'
+> & {
+  source_kind: 'user' | 'organization';
+  definition_key?: string;
+  expected_version?: number;
 };
 
 // Generic subjects only. No selected project values or technical defaults.

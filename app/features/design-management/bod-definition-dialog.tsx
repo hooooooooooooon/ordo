@@ -100,7 +100,12 @@ export function BodDefinitionDialog({ snapshot, busy, onClose, onApply }: Props)
               {item.title} · v{item.version}
             </label>
             <span className="muted">
-              {item.discipline} / {item.stage} · {item.definition_key}
+              {item.discipline} / {item.stage} · {item.definition_key} ·{' '}
+              {item.source_kind === 'organization'
+                ? '조직 로컬'
+                : item.source_kind === 'user'
+                  ? '사용자 로컬'
+                  : '표준'}
             </span>
             {selected.some(
               (entry) =>

@@ -338,6 +338,22 @@ export function createWorkspaceController(
     saveActivityControl: (patch) => command({ op: 'activity_control_save', patch }),
     saveDependency: (patch) => save('dependencies', [patch]),
     saveRecord: (table, patch) => save(table, [patch]),
+    saveBodDefinition: async (input) => {
+      if (busy || disposed) return false;
+      busy = true;
+      emit();
+      try {
+        await api({ op: 'bod_definition_save', ...input });
+        say('로컬 BoD 정의 저장 완료');
+        return true;
+      } catch (error) {
+        say(String(error), true);
+        return false;
+      } finally {
+        busy = false;
+        emit();
+      }
+    },
     applyBodDefinitions: (preview, items) => {
       if (data?.project.id !== preview.project || data.project.revision !== preview.revision)
         return Promise.resolve(false);

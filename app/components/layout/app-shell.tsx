@@ -88,6 +88,8 @@ export function AppShell() {
     saveDependency: (patch) => controller.current?.saveDependency(patch) ?? Promise.resolve(false),
     saveRecord: (table, patch) =>
       controller.current?.saveRecord(table, patch) ?? Promise.resolve(false),
+    saveBodDefinition: (input) =>
+      controller.current?.saveBodDefinition(input) ?? Promise.resolve(false),
     applyBodDefinitions: (preview, items) =>
       controller.current?.applyBodDefinitions(preview, items) ?? Promise.resolve(false),
     renameProject: (name) => controller.current?.renameProject(name) ?? Promise.resolve(false),
@@ -229,6 +231,7 @@ export function AppShell() {
               busy={state.busy}
               onSave={actions.saveRecord}
               onApplyBod={actions.applyBodDefinitions}
+              onSaveBodDefinition={actions.saveBodDefinition}
             />
           )}
           {checklist && state.snapshot && (

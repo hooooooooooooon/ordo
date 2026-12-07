@@ -10,6 +10,7 @@ const input = z
       'save',
       'link',
       'bod_definition_list',
+      'bod_definition_save',
       'bod_definition_preview',
       'bod_definition_apply',
       'library_list',

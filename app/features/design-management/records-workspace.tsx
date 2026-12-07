@@ -5,7 +5,12 @@ import { WorkspaceHeading } from '../../components/layout/workspace-heading.tsx'
 import { DataTable } from '../../components/shared/data-table.tsx';
 import { NameDialog } from '../../components/shared/name-dialog.tsx';
 import { Button } from '../../components/ui/button.tsx';
-import type { BodDefinitionPreview, BodSelection } from '../../core/bod-definitions.ts';
+import type {
+  BodDefinitionPreview,
+  BodSelection,
+  LocalBodDefinitionInput,
+} from '../../core/bod-definitions.ts';
+import { BodLocalDefinitionDialog } from './bod-local-definition-dialog.tsx';
 import { BodDefinitionDialog } from './bod-definition-dialog.tsx';
 import { RecordRow } from './record-row.tsx';
 
@@ -16,10 +21,20 @@ type Props = {
   busy: boolean;
   onSave(table: RecordTable, patch: RecordPatch): Promise<boolean>;
   onApplyBod(preview: BodDefinitionPreview, items: BodSelection[]): Promise<boolean>;
+  onSaveBodDefinition(input: LocalBodDefinitionInput): Promise<boolean>;
 };
-export function RecordsWorkspace({ table, title, snapshot, busy, onSave, onApplyBod }: Props) {
+export function RecordsWorkspace({
+  table,
+  title,
+  snapshot,
+  busy,
+  onSave,
+  onApplyBod,
+  onSaveBodDefinition,
+}: Props) {
   const [adding, setAdding] = useState(false);
   const [selecting, setSelecting] = useState(false);
+  const [editingDefinitions, setEditingDefinitions] = useState(false);
   const rows = snapshot[table];
   const columns = [
     '항목',
@@ -35,9 +50,14 @@ export function RecordsWorkspace({ table, title, snapshot, busy, onSave, onApply
     <section className="react-workspace">
       <WorkspaceHeading title={title} description="독립 관리 개체">
         {table === 'bod' && (
-          <Button disabled={busy} onClick={() => setSelecting(true)}>
-            표준 BoD 선택
-          </Button>
+          <>
+            <Button disabled={busy} onClick={() => setEditingDefinitions(true)}>
+              로컬 BoD 정의 관리
+            </Button>
+            <Button disabled={busy} onClick={() => setSelecting(true)}>
+              표준 BoD 선택
+            </Button>
+          </>
         )}
         <Button variant="primary" disabled={busy} onClick={() => setAdding(true)}>
           + 항목
@@ -65,6 +85,13 @@ export function RecordsWorkspace({ table, title, snapshot, busy, onSave, onApply
             </div>
           ))}
         </div>
+      )}
+      {editingDefinitions && (
+        <BodLocalDefinitionDialog
+          busy={busy}
+          onClose={() => setEditingDefinitions(false)}
+          onSave={onSaveBodDefinition}
+        />
       )}
       {selecting && (
         <BodDefinitionDialog

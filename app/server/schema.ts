@@ -128,11 +128,13 @@ export const bodDefinitionVersions = sqliteTable(
     definition_key: text().notNull(),
     version: integer().notNull(),
     definition_json: text().notNull(),
+    source_kind: text({ enum: ['standard', 'user', 'organization'] }).notNull().default('standard'),
   },
   (t) => [
     primaryKey({ columns: [t.definition_key, t.version] }),
     check('bod_definition_version', sql`${t.version}>=1`),
     check('bod_definition_json', sql`json_valid(${t.definition_json})`),
+    check('bod_definition_scope', sql`${t.source_kind} in ('standard','user','organization')`),
   ],
 );
 export const bodBindings = sqliteTable(

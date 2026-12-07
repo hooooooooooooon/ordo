@@ -172,12 +172,13 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       const version = definition.version;
       const json = JSON.stringify(definition);
       const existing = get(
-        'SELECT definition_json FROM bod_definition_versions WHERE definition_key=? AND version=?',
+        'SELECT definition_json,source_kind FROM bod_definition_versions WHERE definition_key=? AND version=?',
         key,
         version,
       );
       if (existing) {
-        if (existing.definition_json !== json) throw Error('BoD definition version changed');
+        if (existing.source_kind !== 'standard' || existing.definition_json !== json)
+          throw Error('BoD definition version changed');
       } else {
         insert('bod_definition_versions', {
           definition_key: key,
@@ -187,10 +188,66 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
       }
     }
   });
-  const bodDefinitions = () =>
-    all('SELECT definition_json FROM bod_definition_versions ORDER BY definition_key,version').map(
-      (row) => JSON.parse(String(row.definition_json)) as BodDefinition,
-    );
+  const bodDefinitions = (): BodDefinition[] =>
+    all(
+      'SELECT definition_json,source_kind FROM bod_definition_versions ORDER BY definition_key,version',
+    ).map((row) => ({
+      ...(JSON.parse(String(row.definition_json)) as BodDefinition),
+      source_kind: row.source_kind as BodDefinition['source_kind'],
+    }));
+  function saveBodDefinition(o: Record<string, unknown>) {
+    return tx(() => {
+      const scope = o.source_kind;
+      if (scope !== 'user' && scope !== 'organization') throw Error('로컬 정의 범위 오류');
+      const key =
+        o.definition_key === undefined
+          ? 'BOD-' + scope.toUpperCase() + '-' + randomUUID()
+          : nonempty(o.definition_key);
+      const prev = get(
+        'SELECT version,source_kind FROM bod_definition_versions WHERE definition_key=? ORDER BY version DESC LIMIT 1',
+        key,
+      );
+      if (
+        o.definition_key !== undefined &&
+        (!prev || prev.source_kind !== scope || prev.version !== o.expected_version)
+      )
+        throw new Conflict('BoD 정의 버전 또는 범위 충돌');
+      if (o.definition_key === undefined && o.expected_version !== undefined)
+        throw Error('신규 정의에는 이전 버전이 없습니다.');
+      const value_kind = o.value_kind;
+      if (value_kind !== 'number' && value_kind !== 'text' && value_kind !== 'choice')
+        throw Error('BoD 입력 유형 오류');
+      if (typeof o.unit !== 'string' || o.unit.length > 80) throw Error('BoD 단위 오류');
+      if (!Array.isArray(o.alternatives) || o.alternatives.length > 50)
+        throw Error('BoD 선택지 오류');
+      const alternatives = o.alternatives.map(nonempty);
+      if (
+        new Set(alternatives).size !== alternatives.length ||
+        (value_kind === 'choice' && alternatives.length < 2)
+      )
+        throw Error('BoD 선택지 중복 또는 부족');
+      const definition: BodDefinition = {
+        definition_key: key,
+        version: Number(prev?.version ?? 0) + 1,
+        title: nonempty(o.title),
+        discipline: nonempty(o.discipline),
+        stage: nonempty(o.stage),
+        value_kind,
+        unit: o.unit.trim(),
+        alternatives,
+        applicability: nonempty(o.applicability),
+        evidence: nonempty(o.evidence),
+        approval: nonempty(o.approval),
+      };
+      insert('bod_definition_versions', {
+        definition_key: key,
+        version: definition.version,
+        definition_json: JSON.stringify(definition),
+        source_kind: scope,
+      });
+      return { ...definition, source_kind: scope };
+    });
+  }
   function checklistFromDefinition(p: string, item: LibraryDefinition) {
     return {
       id: randomUUID(),
@@ -1419,6 +1476,8 @@ export function openStore(path = process.env.DESIGN_PM_DB ?? resolve('data/desig
     switch (o.op) {
       case 'bod_definition_list':
         return bodDefinitions();
+      case 'bod_definition_save':
+        return saveBodDefinition(o);
       case 'bod_definition_preview':
         if (o.revision !== rev) throw Error('BoD revision required');
         return bodPreview(p, rev, o.items);
